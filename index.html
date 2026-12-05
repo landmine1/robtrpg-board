@@ -235,7 +235,8 @@ details.sk p{margin:4px 0}
 <style>
 .mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .slot{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px;padding-top:8px;border-top:1px dashed var(--ln)}
-.slot .f{display:grid;gap:5px}
+.slot .f{display:grid;gap:5px}.slot{cursor:pointer;border-radius:10px;transition:box-shadow .15s}.slot.act{box-shadow:0 0 0 2px #e4b440 inset;background:rgba(228,180,64,.08);padding:8px 6px 6px}
+[data-int]{cursor:pointer}.it[data-int]:hover{outline:2px solid #e4b440;outline-offset:-2px}.spdb em[data-int]{pointer-events:auto;cursor:pointer}.spdb em[data-int]:hover{outline:2px solid #ffd86b}
 .slot select{width:100%;min-height:38px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:4px 6px;font-size:14px}
 .slot .row{display:flex;gap:5px}.slot .row select{flex:1}
 .wp{font-size:12px;color:var(--mu)}.wp b{color:var(--ink);font-size:14px}
@@ -266,6 +267,7 @@ details.sk p{margin:4px 0}
 .tm{font-style:normal;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.tm.b{background:var(--tl)}.tm.r{background:var(--red)}
 .tag.mine{background:var(--tl);color:#fff}.tag.free{background:transparent;border:1px dashed var(--ln)}.tag.rdy{background:#2e7d4f;color:#fff}
 .hidepk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+@media(max-width:900px){.board{display:flex;flex-direction:column}.board>#claimBox{order:1}.board>#lblMates{order:3}.board>#mates{order:4}.board>#lblFoes{order:5;margin-top:14px}.board>#foes{order:6}}
 </style>
     <div class="claim" id="claimBox" hidden></div>
     <div class="lbl" id="lblFoes">적 · 이번 턴 의도</div>
@@ -1624,11 +1626,12 @@ const ARENA = (() => {
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
     const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
-    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = 34 - c * 11 - (r % 2) * 3; const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
+    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? 17 : 11;
+    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 35 : 34) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss)) {
       const c2 = m <= 3 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
-      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [66 + c * 11 + (r % 2) * 3, r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
+      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [(narrow ? 65 : 66) + c * cg + (r % 2) * (narrow ? 2 : 3), r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
@@ -1729,7 +1732,7 @@ const ARENA = (() => {
         <div class="np"><b>${esc(u.boss ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
           <span class="mb hp"><i style="width:${Math.max(0, u.hp) / u.mhp * 100}%"></i></span><span class="mb sg"><i style="width:${Math.max(0, u.st) / u.mst * 100}%"></i></span>
           <span class="mcs">${chips}</span></div>
-        <div class="spdb">${(ENGINE.canAct(u) ? u.spdDice : []).map(v => `<em>${v}</em>`).join('')}</div>
+        <div class="spdb">${(ENGINE.canAct(u) ? u.spdDice : []).map((v, j) => `<em ${side === 'e' || (S.opts && S.opts.mode === 'pvp') ? `data-int="${esc(id)}-${j}" title="누르면 고른 칸이 이 주사위와 합해요"` : ''}>${v}</em>`).join('')}</div>
       </div>`;
     }).join('');
     fitTokens();
@@ -2068,7 +2071,7 @@ function renderFoes() {
       ${bars(u, 'e')}${resLine(b.res)}
       <div class="mem">${esc(b.mem)} ${u.mem || 0} ${'<i></i>'.repeat(Math.min(12, u.mem || 0))}</div>
       <div class="chips">${chipsOf(u)}</div>
-      <div class="intents">${its.length ? its.map(x => { const sk = b.sk[x.ref], kn = skKnown(id, x.ref), hid = gmSeesAll() && !REV(id, 's:' + x.ref); return `<div class="it ${pickedBy[x.id] ? 'hl' : ''}"><span class="spd">${x.spd}</span><span>${kn ? `<b>${esc(sk.n)}</b> <span class="hint">${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.clashP ? ' (합 +' + sk.clashP + ')' : ''}${sk.w ? ' · 가중치 ' + sk.w : ''}</span>${hid ? ' <span class="tag">비공개</span>' : ''}` : '<b>알 수 없는 기술</b> <span class="hint">주사위 ?</span>'}${pickedBy[x.id] ? `<br><span class="hint">↔ ${esc(pickedBy[x.id])}이(가) 합</span>` : ''}</span><span class="tg">→ ${esc(S.units[x.tgt] ? S.units[x.tgt].name : '?')}</span></div>`; }).join('') : '<span class="hint">이번 턴 행동 없음</span>'}</div>
+      <div class="intents">${its.length ? its.map(x => { const sk = b.sk[x.ref], kn = skKnown(id, x.ref), hid = gmSeesAll() && !REV(id, 's:' + x.ref); return `<div class="it ${pickedBy[x.id] ? 'hl' : ''}" data-int="${x.id}" title="누르면 고른 칸이 이 주사위와 합해요"><span class="spd">${x.spd}</span><span>${kn ? `<b>${esc(sk.n)}</b> <span class="hint">${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.clashP ? ' (합 +' + sk.clashP + ')' : ''}${sk.w ? ' · 가중치 ' + sk.w : ''}</span>${hid ? ' <span class="tag">비공개</span>' : ''}` : '<b>알 수 없는 기술</b> <span class="hint">주사위 ?</span>'}${pickedBy[x.id] ? `<br><span class="hint">↔ ${esc(pickedBy[x.id])}이(가) 합</span>` : ''}</span><span class="tg">→ ${esc(S.units[x.tgt] ? S.units[x.tgt].name : '?')}</span></div>`; }).join('') : '<span class="hint">이번 턴 행동 없음</span>'}</div>
       <details class="sk" data-keep="sk-${id}" ${keepOpen['sk-' + id] ? 'open' : ''}><summary>스킬·패시브 보기 (${revItems(id).filter(x => REV(id, x[0])).length}개 공개)</summary>${shown.length ? shown.map(x => x[3].replace('</p>', REV(id, x[0]) ? '</p>' : ' <span class="tag">비공개</span></p>')).join('') : '<p class="hint">아직 공개된 스킬·패시브가 없어요.</p>'}</details>
       ${revealPanel(id)}${gmTools(u)}</article>`;
   }).join('');
@@ -2100,6 +2103,7 @@ function clashOptions(id, spd, sl, kind) {
   return o;
 }
 function renderTeam(ids, el) {
+  ids = role.mode === 'multi' ? [...ids].sort((x, y) => (mine(y) ? 1 : 0) - (mine(x) ? 1 : 0)) : ids;
   $(el).innerHTML = ids.map(id => {
     const u = S.units[id], r = R(id), ed = canEditUnit(id) && S.phase === 'plan' && !S.result && !anim, pk = getPick(id), see = canSee(id);
     const side = u.side === 'enemy' ? 'enemy' : 'ally';
@@ -2121,7 +2125,8 @@ function renderTeam(ids, el) {
       const tgtSel = kind === '공격' && !sl.clash ? `<select data-u="${id}" data-i="${i}" data-f="tgt" ${ed ? '' : 'disabled'} aria-label="대상">${oppOf(id).filter(e => E.alive(S.units[e])).map(e => `<option value="${e}" ${e === sl.tgt ? 'selected' : ''}>대상: ${esc(S.units[e].name)}</option>`).join('')}</select>` : '';
       const wp = sl.sk && kind === '공격' && !sl.clash ? '<div class="wp">일방 공격: 상대가 리액션으로 막을 수 있어요</div>' : '';
       const desc = sk ? `<div class="hint">${esc(sk.txt)}${sk.note ? ' · ' + esc(sk.note) : ''}</div>` : sl.sk ? `<div class="hint">${esc(r.w[+sl.sk.slice(1)].txt)}</div>` : '';
-      return `<div class="slot"><span class="spd ${side === 'enemy' ? '' : 'a'}">${spd}</span><div class="f"><select data-u="${id}" data-i="${i}" data-f="sk" ${ed ? '' : 'disabled'} aria-label="행동">${opts}</select>
+      const act = ed && lastSlot[id] === i;
+      return `<div class="slot ${act ? 'act' : ''}" data-pick="${id}" data-i="${i}"><span class="spd ${side === 'enemy' ? '' : 'a'}">${spd}</span><div class="f"><select data-u="${id}" data-i="${i}" data-f="sk" ${ed ? '' : 'disabled'} aria-label="행동">${opts}</select>
         ${showW ? `<select data-u="${id}" data-i="${i}" data-f="w" ${ed ? '' : 'disabled'} aria-label="무기">${r.w.map((w, k) => `<option value="${k}" ${k === (sl.w || 0) ? 'selected' : ''}>무기: ${esc(w.n)}</option>`).join('')}</select>` : ''}
         ${clashSel}${tgtSel}${wp}${desc}</div></div>`;
     }).join('') : `<p class="hint">${u.down ? '전투 불능' : u.stag ? '흐트러짐: 이번 턴 행동 불가' : ''}</p>`;
@@ -2170,7 +2175,7 @@ function skillList(u, r, ed) {
   const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => !s.mys).map(([s, i]) => btn('s' + i, s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ' · 빛 0'}${s.wOnly !== undefined ? ' · ' + r.w[s.wOnly].n + ' 전용' : ''}`, s.txt + (s.note ? ' (' + s.note + ')' : ''), (s.l || 0) > u.lt));
   const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${u.mys ? '' : ' · 잠김'}`, s.txt, !u.mys, 'm'));
   const lockTxt = r.mys ? `신비 「${r.mys.n}」: ${u.mys ? '발현 중' : (MYS_COND[r.mys.cond] || '조건 충족 시 발현')}` : '';
-  return `<details class="skl" ${ed ? 'open' : ''}><summary>무기·기술 ${r.w.length + r.sk.length}개 <span class="hint">${can ? '누르면 고른 속도 칸에 들어가요' : ''}</span></summary>
+  return `<details class="skl" ${ed ? 'open' : ''}><summary>무기·기술 ${r.w.length + r.sk.length}개 <span class="hint">${can ? '누르면 노란 테두리 칸에 들어가요 · 적 주사위를 누르면 합' : ''}</span></summary>
     <div class="skg">${ws.join('')}${sks.join('')}</div>
     ${mys.length || lockTxt ? `<div class="hint" style="margin-top:6px">${esc(lockTxt)}</div><div class="skg">${mys.join('')}</div>` : ''}
     ${!r.sk.length ? '<p class="hint">시트에 기술이 비어 있어요.</p>' : ''}</details>`;
@@ -2185,7 +2190,39 @@ function applySk(uid, i, ref) {
   if (k === '공격' && !sl.tgt) sl.tgt = oppOf(uid).find(x => E.alive(S.units[x]));
   setPick(uid, pk);
 }
-document.addEventListener('focusin', e => { const el = e.target; if (el.dataset && el.dataset.u && el.dataset.i !== undefined) lastSlot[el.dataset.u] = +el.dataset.i; });
+document.addEventListener('focusin', e => { const el = e.target; if (el.dataset && el.dataset.u && el.dataset.i !== undefined) setActive(el.dataset.u, +el.dataset.i, false); });
+let activeU = null;
+function setActive(uid, i, rerender) {
+  if (lastSlot[uid] === i && activeU === uid) return; lastSlot[uid] = i; activeU = uid;
+  document.querySelectorAll('.slot.act').forEach(x => x.classList.remove('act'));
+  const el = document.querySelector(`.slot[data-pick="${CSS.escape(uid)}"][data-i="${i}"]`); if (el) el.classList.add('act');
+  if (rerender) render();
+}
+document.addEventListener('click', e => {
+  const sl = e.target.closest('.slot[data-pick]'); if (!sl || !S || e.target.closest('select')) return;
+  if (canEditUnit(sl.dataset.pick)) setActive(sl.dataset.pick, +sl.dataset.i, false);
+});
+function clashTo(target) {
+  if (!S || S.phase !== 'plan' || S.result || anim) return;
+  let uid = activeU && canEditUnit(activeU) && E.canAct(S.units[activeU]) ? activeU : null;
+  if (!uid) { const mineList = (role.mode === 'solo' ? E.controllable(S) : myUnits()).filter(id => E.canAct(S.units[id]) && (!isPvp() || oppOf(id).includes(target.uid))); uid = mineList[0]; }
+  if (!uid) { $('stInfo').textContent = '먼저 내 캐릭터의 속도 칸을 눌러 골라 주세요.'; return; }
+  if (isPvp() && !oppOf(uid).includes(target.uid)) { $('stInfo').textContent = '같은 팀 주사위와는 합할 수 없어요.'; return; }
+  const u = S.units[uid]; let i = lastSlot[uid]; if (i === undefined || i >= u.spdDice.length) i = 0;
+  if (!isPvp()) { const it = S.intents.find(x => x.id === target.id); if (!it || !E.canClash(S, uid, u.spdDice[i], it)) { $('stInfo').textContent = `${u.name}의 [${u.spdDice[i]}] 칸으로는 이 주사위와 합할 수 없어요. 더 빠르고, 나를 노리지 않아요.`; return; } }
+  const pk = JSON.parse(JSON.stringify(getPick(uid))); pk.slots[i] = pk.slots[i] || {}; const slt = pk.slots[i];
+  if (!slt.sk || kindOf(R(uid), slt.sk) === '행동') { slt.sk = 'w0'; slt.w = 0; }
+  for (const k of pk.slots.keys()) if (k !== i && pk.slots[k] && pk.slots[k].clash === target.id) pk.slots[k].clash = null;
+  slt.clash = target.id; slt.tgt = target.uid;
+  setPick(uid, pk);
+  $('stInfo').textContent = `${u.name} [${u.spdDice[i]}] ↔ ${S.units[target.uid].name} 합 지정`;
+  const nx = u.spdDice.findIndex((_, k) => k > i && !(pk.slots[k] && pk.slots[k].sk)); if (nx >= 0) setActive(uid, nx, false);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-int]'); if (!b || !S) return;
+  const id = b.dataset.int, it = S.intents.find(x => x.id === id);
+  clashTo(it ? { id, uid:it.uid } : { id, uid:id.slice(0, id.lastIndexOf('-')) });
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-assign]'); if (!b || !S) return;
   const uid = b.dataset.assign; if (!canEditUnit(uid)) return;
@@ -2193,7 +2230,8 @@ document.addEventListener('click', e => {
   let i = lastSlot[uid];
   if (i === undefined || i >= u.spdDice.length) { i = u.spdDice.findIndex((_, k) => !(pk.slots[k] && pk.slots[k].sk)); if (i < 0) i = 0; }
   applySk(uid, i, b.dataset.ref);
-  lastSlot[uid] = (i + 1) % u.spdDice.length;
+  const pk2 = getPick(uid), nx = u.spdDice.findIndex((_, k) => !(pk2.slots[k] && pk2.slots[k].sk));
+  setActive(uid, nx >= 0 ? nx : (i + 1) % u.spdDice.length, true);
 });
 
 
