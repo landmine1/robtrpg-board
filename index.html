@@ -440,7 +440,8 @@ const ROSTER = [
    { n:'지정&처형', t:'공격', l:4, wOnly:1, f:'mx+4 p+3 use: s.stg3 hit: t.bleedC1 dmg1', txt:'큰 거 한 방 전용. 최댓값 +4, 위력 +3, 출혈 횟수 1 / 흐트러짐 3' },
    { n:'꼭 해내고 말겠어.', t:'방어', l:0, mys:1, f:'mx+2 use: s.dmg3 s.stg3', txt:'신비 기술. 방어 최댓값 +2 / 자신 체력·흐트러짐 3' },
    { n:'에헤이, 조졌네. 이거!', t:'회피', l:0, mys:1, f:'p+1 use: s.haste1', txt:'신비 기술. 회피 위력 +1 / 다음 턴 신속 1' },
-   { n:'한번. 해보자고.', t:'공격', l:0, mys:1, f:'mx+4', txt:'신비 기술. 공격 최댓값 +4' } ],
+   { n:'한번. 해보자고.', t:'공격', l:0, mys:1, f:'mx+4', txt:'신비 기술. 공격 최댓값 +4' },
+   { n:'내가 돌아왔다.', t:'방어', l:0, mys:1, f:'mx+4', txt:'신비 기술. 방어 최댓값 +4' } ],
   sup:{ n:'빠르고 신속하게', tgt:'slow', onKill:2, f:'haste2', txt:'적 2명 처치 시 속도가 가장 낮은 아군 신속 2' } },
 
 { id:'kokona', tab:'코코나', grp:'svet', n:'코코나', sub:'3급 해결사', g:'Ⅳ', hp:78, st:52, sp:30, lt:7, spd:0, res:'NNN/NWW',
@@ -470,7 +471,8 @@ const ROSTER = [
    { n:'밸런스 붕괴! 라고 해야겠지?', t:'공격', l:3, wOnly:1, f:'area5 ilg6 mx+3 p+3 use: s.bleed1 s.bleedC2', txt:'빛의 검 전용. 광역 5인, 리액션 안 쓰면 위력 +6' },
    { n:'「Rosetta Finale」', t:'공격', l:0, mys:1, f:'area5 mx+4 hit: t.bleed3 t.bleedC2 use: s.bleedC4', txt:'신비 기술. 광역 5인, 출혈 3/2' },
    { n:'만개하는 꽃잎', t:'공격', l:0, mys:1, f:'if:s.bleed>=10:p+7 mx+5 use: s.stg1', txt:'신비 기술. 자신 출혈 10 이상이면 위력 +7, 최댓값 +5' },
-   { n:'미안~ 그런건 안맞아서어~', t:'회피', l:0, mys:1, f:'p+4 use: s.sheal10 s.bleedC1 ewin: t.frag4', txt:'신비 기술. 회피 위력 +4, 흐트러짐 10 회복, 성공시 취약 4' } ],
+   { n:'미안~ 그런건 안맞아서어~', t:'회피', l:0, mys:1, f:'p+4 use: s.sheal10 s.bleedC1 ewin: t.frag4', txt:'신비 기술. 회피 위력 +4, 흐트러짐 10 회복, 성공시 취약 4' },
+   { n:'「La Marseyeuse de Rose」', t:'공격', l:0, mys:1, f:'ilg6 area5 unb hit: t.para1 use: s.dmg8', txt:'신비 기술. 일격(이번 턴 리액션 불가, 위력 +6), 광역 5인, 파괴 불가, 적중시 다음 턴 마비 1 / 자신 체력 8 감소' } ],
   sup:{ n:'감미롭고 진한 향기', tgt:'low', from:1, every:1, f:'healPct5', txt:'매 턴 체력이 가장 낮은 아군 최대 체력 5% 회복' },
   gift:{ n:'붉은 장미', f:'roseGift', txt:'수비 성공시 다음 턴 공격 위력 +2, 부여 출혈 횟수 +1' } },
 
@@ -570,12 +572,19 @@ const ROSTER = [
    { n:'잊을수 없는 그날의 기억', t:'공격', l:0, mys:1, f:'w3 crit+200 x2 p-2 dis use: s.trem6', txt:'신비 기술. 크리티컬 +200%, 2연속(불리함, 위력 -2)' } ] },
 
 { id:'shoichi', tab:'쇼이치', grp:'rei', n:'아즈마 쇼이치', sub:'(전) 회사원', g:'Ⅳ', hp:84, st:48, sp:24, lt:7, spd:0, res:'NNN/NNN',
-  w:[{ n:'월식', ty:'참', d:[[1,8,6]], f:'hit: t.bleed1 t.tremC1', note:'시트에 수치가 없어 출혈 1, 진동 횟수 1로 가정', txt:'출혈·진동 계열' },
-     { n:'악의', ty:'관', d:[[1,6,8]], f:'hit: t.rup2 t.smoke1', note:'시트에 수치가 없어 파열 2, 연기 1로 가정', txt:'파열·연기 계열' }],
+  w:[{ n:'월식', ty:'참', d:[[1,8,6]], f:'mx+2 hit: t.bleed2 t.bleedC1', txt:'최댓값 +2, 적중시 출혈 2, 출혈 횟수 1' },
+     { n:'악의', ty:'관', d:[[1,6,8]], f:'p+2 hit: t.rup2 use: s.dmg2 s.smoke2', txt:'위력 +2, 적중시 파열 2 / 사용시 자신 체력 2 감소, 연기 2' }],
   c:{ n:'히트맨', pa:[1,6,3], gu:[1,5,2], ev:[1,8,6], f:'dr2' },
   pas:'win: t.bleed4 winHeal4', pasTxt:'구밀복검: 참격 합 승리시 출혈 4, 관통 합 승리시 체력 4 회복',
   mys:{ n:'정당한 거래', cond:'kill', wmod:'p+1 mx+2 hit: s.haste1', txt:'적 처치 후 발현. 위력 +1, 최댓값 +2, 적중시 신속 1' },
-  sk:[] }
+  /* 시트에 기술이 비어 있어 새로 만든 것 (이터널 리턴의 쇼이치 기술 흐름: 협상 적중 → 비약 → 무자비 → 비약 여러 번). 단검 = 쇼이치가 모아 두는 자원 */
+  sk:[
+   { n:'협상', t:'공격', l:1, wOnly:0, f:'p+1 hit: s.blade1 s.pw1', txt:'월식 전용. 위력 +1, 적중시 단검 1 획득, 다음 턴 위력 +1', made:1 },
+   { n:'비약', t:'공격', l:1, f:'mx+2 spend:blade1:x2 spend:blade1:x3 spend:blade1:x4', txt:'최댓값 +2. 단검을 1개씩 써서 최대 3번 더 달려든다 (단검 1: 2연타 · 2: 3연타 · 3: 4연타)', made:1 },
+   { n:'위험한 거래', t:'회피', l:1, f:'mx+2 ewin: s.blade1 t.frag2', txt:'회피 최댓값 +2, 회피 성공시 단검 1 획득, 상대 다음 턴 취약 2', made:1 },
+   { n:'무자비', t:'공격', l:3, f:'area3 p+2 use: s.blade4 hit: t.bind1', txt:'광역 3인, 위력 +2. 쓰자마자 단검 4개를 흩뿌린다(단검 4 획득), 적중시 다음 턴 속박 1', made:1 },
+   { n:'청산', t:'공격', l:0, mys:1, f:'spend:blade2:p+2 spend:blade2:p+2 spend:blade2:p+2 crit+30 hit: t.bleed3 t.bleedC2', txt:'신비 기술. 단검 2개마다 위력 +2 (최대 6개 · +6), 크리티컬 피해 +30%, 적중시 출혈 3/2', made:1 },
+   { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:t.hp<=50:p+4 hit: t.rup3 s.blade2', txt:'신비 기술. 악의 전용. 일격(이번 턴 리액션 불가, 위력 +4), 대상 체력 50% 이하면 위력 +4, 적중시 파열 3, 단검 2 획득', made:1 } ] }
 ];
 
 /* 보스. hpX·stX 는 시트의 x*n-1 공식의 x. 코인 [최소,최대,보정] */
@@ -632,7 +641,7 @@ const SELF_DEF = ['heal','sheal','charge','poise','poiseC','memNext','mem','pw',
 const RES_MUL = { F:2, W:1.5, N:1, E:0.5, R:0.25, I:0 };
 const RES_NAME = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' };
 const TY_IDX = { '참':0, '관':1, '타':2 };
-const ST_NAME = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
+const ST_NAME = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
 const PAIRED = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
 
 let RNG = Math.random;
@@ -1389,24 +1398,24 @@ if (typeof module !== 'undefined') module.exports = ENGINE;
 const FIG = (() => {
   /* 생김새 (시트의 의상·무기 이름을 보고 정한 기본값) — b: 체형 m/f/o, hs: 머리 모양, hc: 머리색, o: 옷 종류, c1/c2/c3: 옷 색, wp: 무기 그림 */
   const LOOKS = {
-    adrian:  { b:'m', hs:'short', hc:'#3b2a20', o:'suit',    c1:'#1d2230', c2:'#151821', c3:'#c9a24a', wp:'saber' },
+    adrian:  { b:'m', hs:'short', hc:'#a07a55', ec:'#7fbf4d', o:'suit',    c1:'#1d2230', c2:'#151821', c3:'#c9a24a', wp:'saber' },
     isao:    { b:'m', hs:'tied',  hc:'#1c1a1a', o:'coat',    c1:'#8a2a22', c2:'#2a1d1a', c3:'#d9a441', wp:'dao' },
-    andrea:  { b:'f', hs:'bob',   hc:'#d8b25c', o:'coat',    c1:'#b59a77', c2:'#3c3530', c3:'#7fd2ff', wp:'sword' },
+    andrea:  { b:'f', hs:'long',  hc:'#a8835e', ec:'#a58be0', o:'coat',    c1:'#b59a77', c2:'#3c3530', c3:'#7fd2ff', wp:'sword' },
     isiyuma: { b:'f', hs:'pony',  hc:'#23263f', o:'robe',    c1:'#2e3346', c2:'#1a1c26', c3:'#9aa7c7', wp:'katana' },
     blue:    { b:'m', hs:'short', hc:'#3a6ea5', o:'suit',    c1:'#2b3444', c2:'#1b212c', c3:'#6fb0ff', wp:'cane' },
-    miyaka:  { b:'f', hs:'long',  hc:'#1a1416', o:'robe',    c1:'#9c2430', c2:'#2a1416', c3:'#e7c46a', wp:'katana' },
-    flow:    { b:'f', hs:'messy', hc:'#e9e2d4', o:'gown',    c1:'#eceae6', c2:'#2c2f3a', c3:'#ff7ab8', wp:'sword' },
-    dachia:  { b:'f', hs:'bob',   hc:'#8b7aa8', o:'coat',    c1:'#3b2f2a', c2:'#1d1816', c3:'#c79a52', wp:'club' },
-    anna:    { b:'f', hs:'long',  hc:'#d9cbe6', o:'dress',   c1:'#1c1418', c2:'#3a1c28', c3:'#b23a5a', wp:'rapier' },
-    human:   { b:'m', hs:'short', hc:'#5a4636', o:'padding', c1:'#4b5a46', c2:'#2a2e28', c3:'#e2d9c3', wp:'sword' },
+    miyaka:  { b:'f', hs:'long',  hc:'#1a1416', ec:'#8f2a33', o:'robe',    c1:'#9c2430', c2:'#2a1416', c3:'#e7c46a', wp:'katana' },
+    flow:    { b:'f', hs:'mlong', hc:'#18181d', ec:'#7ec8ff', o:'coat', c1:'#2b2f3f', c2:'#1a1c24', c3:'#ff7ab8', wp:'sword' },
+    dachia:  { b:'f', hs:'messy', hc:'#2f9c94', ec:'#e0b43c', o:'coat',    c1:'#3b2f2a', c2:'#1d1816', c3:'#c79a52', wp:'club' },
+    anna:    { b:'f', hs:'braid', hc:'#eeeae4', ec:'#8a3fa8', o:'dress',   c1:'#1c1418', c2:'#3a1c28', c3:'#b23a5a', wp:'rapier' },
+    human:   { b:'m', hs:'curly', hc:'#5a4636', glasses:1, o:'padding', c1:'#4b5a46', c2:'#2a2e28', c3:'#e2d9c3', wp:'sword' },
     kokona:  { b:'f', hs:'pony',  hc:'#e48aa6', o:'suit',    c1:'#33405a', c2:'#222836', c3:'#ffd86b', wp:'pistol' },
-    dunamis: { b:'f', hs:'hood',  hc:'#b0182e', o:'cloak',   c1:'#141015', c2:'#1f1418', c3:'#d1213e', wp:'rapier', bc:'#d1213e' },
+    dunamis: { b:'f', hs:'hood',  hc:'#151214', ec:'#d1213e', o:'cloak',   c1:'#141015', c2:'#1f1418', c3:'#d1213e', wp:'rapier', bc:'#d1213e' },
     rei:     { b:'f', hs:'long',  hc:'#6a4532', o:'coat',    c1:'#a8875c', c2:'#3a2f28', c3:'#7a1f2b', wp:'pistol' },
     aoi:     { b:'f', hs:'bob',   hc:'#7b5bb5', o:'hoodie',  c1:'#ecebf0', c2:'#3b3550', c3:'#9b7bff', wp:'gauntlet' },
-    scarlet: { b:'f', hs:'long',  hc:'#a3121f', o:'dress',   c1:'#1a0c0f', c2:'#5a0d17', c3:'#e0203a', wp:'katana', bc:'#e0203a' },
+    scarlet: { b:'f', hs:'long',  hc:'#22284a', ec:'#f0c419', ahoge:1, o:'dress',   c1:'#1a0c0f', c2:'#5a0d17', c3:'#e0203a', wp:'katana', bc:'#e0203a' },
     lucy:    { b:'f', hs:'pony',  hc:'#e3c37a', o:'suit',    c1:'#2c2a3c', c2:'#e9e4da', c3:'#c9a24a', wp:'whip' },
     moka:    { b:'f', hs:'short', hc:'#7a5236', o:'overall', c1:'#d07a2c', c2:'#4b4e55', c3:'#f2d14b', wp:'chainsaw' },
-    garcia:  { b:'o', hs:'slick', hc:'#9c9a96', o:'suit',    c1:'#3b3a38', c2:'#24231f', c3:'#b5893c', wp:'gauntlet', beard:1 },
+    garcia:  { b:'m', hs:'bob',   hc:'#8fc6e8', hc2:'#ead27c', ec:'#2fbf8a', o:'suit', c1:'#2f3340', c2:'#1d2029', c3:'#b5893c', wp:'gauntlet' },
     yoruka:  { b:'f', hs:'long',  hc:'#3d2b52', o:'gown',    c1:'#e8e6e2', c2:'#2b2d33', c3:'#9b6cff', wp:'dagger' },
     shoichi: { b:'m', hs:'short', hc:'#151313', o:'suit',    c1:'#1a1a1d', c2:'#111113', c3:'#9b1b25', wp:'sword' }
   };
@@ -1432,29 +1441,33 @@ const FIG = (() => {
 
   /* ---- 머리 ---- */
   function hairBack(L, h) {
-    const [x, y] = h, c = shade(L.hc, .82);
+    const [x, y] = h, c = L.hg || shade(L.hc, .82);
     switch (L.hs) {
       case 'long': return `<path d="M${x - 8} ${y - 5} C${x - 15} ${y + 8} ${x - 14} ${y + 32} ${x - 8} ${y + 44} L${x + 1} ${y + 38} C${x - 3} ${y + 24} ${x + 1} ${y + 10} ${x + 7} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
       case 'pony': return `<path d="M${x - 7} ${y - 4} C${x - 19} ${y - 2} ${x - 22} ${y + 18} ${x - 15} ${y + 32} C${x - 14} ${y + 20} ${x - 11} ${y + 8} ${x - 5} ${y + 3} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/><circle cx="${x - 8}" cy="${y - 2}" r="1.8" fill="${L.c3}"/>`;
       case 'tied': return `<circle cx="${x - 4}" cy="${y - 11}" r="4.2" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
       case 'bob': return `<path d="M${x - 9} ${y - 3} C${x - 12} ${y + 8} ${x - 9} ${y + 13} ${x - 4} ${y + 13} L${x + 3} ${y + 10} L${x + 6} ${y} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+      case 'braid': return `<path d="M${x - 7} ${y - 4} C${x - 13} ${y} ${x - 12} ${y + 8} ${x - 9} ${y + 10} Z" fill="${c}" stroke="${LINE}" stroke-width="1"/>` + [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="${x - 9 + i * .6}" cy="${y + 12 + i * 5.2}" rx="3" ry="3.4" fill="${c}" stroke="${LINE}" stroke-width=".9"/>`).join('') + `<path d="M${x - 6} ${y + 42} l-1 4 l3 0 Z" fill="${c}" stroke="${LINE}" stroke-width=".8"/><circle cx="${x - 6.2}" cy="${y + 41}" r="1.4" fill="${L.c3}"/>`;
+      case 'mlong': return `<path d="M${x - 8} ${y - 5} L${x - 16} ${y + 6} L${x - 12} ${y + 8} L${x - 17} ${y + 20} L${x - 11} ${y + 19} L${x - 14} ${y + 32} L${x - 7} ${y + 26} L${x - 6} ${y + 36} L${x} ${y + 22} L${x + 4} ${y + 10} L${x + 7} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1" stroke-linejoin="round"/>`;
       case 'messy': return `<path d="M${x - 9} ${y - 4} L${x - 14} ${y + 4} L${x - 10} ${y + 6} L${x - 13} ${y + 13} L${x - 6} ${y + 11} L${x - 2} ${y + 14} L${x + 4} ${y + 6} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
       case 'hood': return `<path d="M${x - 12} ${y - 4} C${x - 12} ${y - 16} ${x + 9} ${y - 17} ${x + 11} ${y - 3} L${x + 9} ${y + 12} C${x + 2} ${y + 18} ${x - 10} ${y + 18} ${x - 13} ${y + 10} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.2"/>`;
       default: return '';
     }
   }
   function hairFront(L, h) {
-    const [x, y] = h, c = L.hc;
+    const [x, y] = h, c = L.hg || L.hc;
     if (L.hs === 'hood') return `<path d="M${x - 9} ${y + 3} C${x - 4} ${y - 2} ${x + 2} ${y - 3} ${x + 5} ${y + 1} L${x + 3} ${y - 3} L${x + 1} ${y + 1} L${x - 2} ${y - 3} Z" fill="${c}"/><path d="M${x - 12} ${y - 2} C${x - 12} ${y - 15} ${x + 9} ${y - 16} ${x + 11} ${y - 3} C${x + 12} ${y + 3} ${x + 10} ${y + 6} ${x + 9} ${y + 10} C${x + 8} ${y} ${x + 4} ${y - 9} ${x - 3} ${y - 9} C${x - 8} ${y - 8} ${x - 10} ${y - 3} ${x - 10} ${y + 2} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.2"/><path d="M${x + 9} ${y + 8} C${x + 9} ${y} ${x + 5} ${y - 7} ${x} ${y - 8}" fill="none" stroke="${L.c3}" stroke-width="1.2"/>`;
     if (L.hs === 'slick') return `<path d="M${x - 9.5} ${y + 2} C${x - 11} ${y - 12} ${x + 8} ${y - 14} ${x + 9.5} ${y - 3} C${x + 4} ${y - 7} ${x - 3} ${y - 6} ${x - 6} ${y + 1} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
     const bang = L.hs === 'messy'
       ? `L${x + 10} ${y - 1} L${x + 7} ${y + 1} L${x + 8} ${y + 5} L${x + 4} ${y + 1} L${x + 2} ${y + 5} L${x} ${y - 1} L${x - 3} ${y + 3}`
       : `L${x + 9.6} ${y - 1} L${x + 7.4} ${y + 3.6} L${x + 5.6} ${y - 0.4} L${x + 3.4} ${y + 3.2} L${x + 1.6} ${y - 1.4} L${x - 1.6} ${y + 1.6}`;
+    const curly = L.hs === 'curly' ? [[-9, -4], [-8, -9], [-3, -12], [2, -12.6], [7, -9.6], [-10, 1]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="3.4" fill="${c}" stroke="${LINE}" stroke-width=".9"/>`).join('') : '';
     const sp = L.hs === 'short' ? `<path d="M${x - 9.6} ${y - 4} C${x - 12} ${y + 2} ${x - 11} ${y + 6} ${x - 8} ${y + 8} L${x - 6} ${y + 3} Z" fill="${shade(c, .9)}" stroke="${LINE}" stroke-width="1" stroke-linejoin="round"/>` : '';
     const side = (L.hs === 'long' || L.hs === 'bob') ? `<path d="M${x + 6} ${y - 3} C${x + 10} ${y + 4} ${x + 9} ${y + 10} ${x + 7} ${y + 14} L${x + 5} ${y + 6} Z" fill="${c}" stroke="${LINE}" stroke-width="1"/>` : '';
     const hl = `<path d="M${x - 5} ${y - 7.6} Q${x + 1} ${y - 10.6} ${x + 6.4} ${y - 6.6}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.3" stroke-linecap="round"/>`;
     const strand = `<path d="M${x - 2} ${y - 9} Q${x - 4} ${y - 3} ${x - 6} ${y + 1} M${x + 3} ${y - 9.6} Q${x + 3} ${y - 4} ${x + 1.6} ${y - 1}" fill="none" stroke="${shade(c, .7)}" stroke-width=".7"/>`;
-    return `${sp}<path d="M${x - 9.8} ${y + 3} C${x - 11} ${y - 12} ${x + 8} ${y - 15} ${x + 10.6} ${y - 4} ${bang} L${x - 6} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1" stroke-linejoin="round"/>${strand}${hl}${side}`;
+    const ah = L.ahoge ? `<path d="M${x + 1} ${y - 10.5} C${x + 2} ${y - 17} ${x + 8} ${y - 18} ${x + 6} ${y - 13}" fill="none" stroke="${c === L.hc ? L.hc : L.hc}" stroke-width="1.8" stroke-linecap="round"/>` : '';
+    return `${ah}${curly}${sp}<path d="M${x - 9.8} ${y + 3} C${x - 11} ${y - 12} ${x + 8} ${y - 15} ${x + 10.6} ${y - 4} ${bang} L${x - 6} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1" stroke-linejoin="round"/>${strand}${hl}${side}`;
   }
   function head(L, h, n, pose) {
     const [x, y] = h, eyeClosed = pose === 'hit' || pose === 'stag';
@@ -1467,7 +1480,7 @@ const FIG = (() => {
     return `${limb([n, [x - 1, y + 6]], 4.6, SKIN)}
       <path d="M${x - 8.6} ${y} C${x - 8.6} ${y - 11} ${x + 8.6} ${y - 11} ${x + 8.8} ${y} C${x + 9} ${y + 4} ${x + 8} ${y + 7} ${x + 5} ${y + 9.4} C${x + 2} ${y + 11} ${x - 3} ${y + 10} ${x - 6} ${y + 7} C${x - 8} ${y + 5} ${x - 8.6} ${y + 3} ${x - 8.6} ${y} Z" fill="${SKIN}" stroke="${LINE}" stroke-width="1.2"/>
       <path d="M${x - 6} ${y + 7} C${x - 2} ${y + 10} ${x + 2} ${y + 10.6} ${x + 5} ${y + 9.4}" fill="none" stroke="${shade(SKIN, .78)}" stroke-width="1"/>
-      ${eye}${brow}${mouth}${beard}`;
+      ${eye}${brow}${mouth}${beard}${L.glasses ? `<path d="M${x - 3.6} ${y - .6} H${x + .6} V${y + 2.4} Q${x - 1.6} ${y + 3.6} ${x - 3.6} ${y + 2.2} Z M${x + 2} ${y - .8} H${x + 7.2} V${y + 2.4} Q${x + 4.6} ${y + 4} ${x + 2} ${y + 2.4} Z" fill="#121216" stroke="${LINE}" stroke-width=".6"/><path d="M${x + .6} ${y} H${x + 2}" stroke="${LINE}" stroke-width=".8"/>` : ''}`;
   }
 
   /* ---- 몸통·옷 ---- */
@@ -1543,14 +1556,16 @@ const FIG = (() => {
     J.sF[1] += 1; J.sB[1] += 1;
     return J;
   }
-  function human(L, pose) {
+  function human(L, pose, key) {
+    let defs = '';
+    if (L.hc2) { const id = 'hg_' + (key || 'x'); defs = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${L.hc}"/><stop offset="1" stop-color="${L.hc2}"/></linearGradient></defs>`; L = Object.assign({}, L, { hg:`url(#${id})` }); }
     const J = widen(P[pose] || P.idle, L), back = shade(L.c1, .72), pant = L.o === 'dress' ? '#1b1a1f' : L.c2;
     const t = torso(L, J);
     const hw = L.b === 'f' ? 4.6 : 4, hipF = [J.hip[0] + hw, J.hip[1]], hipB = [J.hip[0] - hw, J.hip[1]];
     const shoe = (f, k) => { const dir = f[0] >= k[0] - 2 ? 1 : 1; return `<path d="M${f[0] - 3} ${f[1] - 3} L${f[0] + 5 * dir} ${f[1] - 2.4} Q${f[0] + 7 * dir} ${f[1]} ${f[0] + 4 * dir} ${f[1] + .8} L${f[0] - 3} ${f[1] + .8} Z" fill="#17151a" stroke="${LINE}" stroke-width=".8"/>`; };
     const hand = (p, c) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.9" fill="${c || SKIN}" stroke="${LINE}" stroke-width=".9"/>`;
     const gl = L.wp === 'gauntlet';
-    return [
+    return defs + [
       `<ellipse cx="${(J.fF[0] + J.fB[0]) / 2}" cy="146" rx="${Math.abs(J.fF[0] - J.fB[0]) / 2 + 12}" ry="3.2" fill="rgba(0,0,0,.35)"/>`,
       hairBack(L, J.h),
       limb([J.sB, J.eB, J.hB], 7, back), hand(J.hB),
@@ -1590,7 +1605,7 @@ const FIG = (() => {
 
   function svg(u, side, pose) {
     pose = pose || 'idle';
-    const inner = u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose);
+    const inner = u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose, u.ref);
     return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
   }
   return { svg, LOOKS, POSES:Object.keys(P) };
@@ -1725,8 +1740,8 @@ const ARENA = (() => {
     box.innerHTML = ids.map(id => {
       const u = S.units[id], side = u.side === 'enemy' ? 'e' : 'a';
       const pt = S.portraits && S.portraits[id];
-      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
-        .map(([k, v]) => `<i class="mc ${['str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
+      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['blade','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
+        .map(([k, v]) => `<i class="mc ${['blade','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
       return `<div class="tok ${side} ${u.boss ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%">
         <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${FIG.svg(u, side, u.stag ? 'stag' : 'idle')}</div>
         <div class="np"><b>${esc(u.boss ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
@@ -1808,7 +1823,7 @@ const ARENA = (() => {
   const nm = id => (S.units[id] || {}).name || '';
   const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
   const KIND = { 방어:'방어!', 회피:'회피!', 패링:'반격!' };
-  const STN = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
+  const STN = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
 
   /* ---------- 타임라인 재생 ---------- */
   async function play(state, evs, opts) {
@@ -2015,7 +2030,7 @@ function chipsOf(u) {
   const out = [];
   for (const [k, v] of Object.entries(u.s)) {
     if (!v || Object.values(PAIR).includes(k)) continue;
-    const nm = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || k;
+    const nm = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || k;
     out.push(`<span class="chip ${BAD.includes(k) ? 'bad' : 'good'}">${esc(nm)} ${v}${PAIR[k] ? '·' + (u.s[PAIR[k]] || 0) : ''}</span>`);
   }
   for (const [k, v] of Object.entries(u.nx || {})) if (v) out.push(`<span class="chip nx">다음 턴 ${esc(k === 'frag' ? '취약' : k === 'weak' ? '허약' : k === 'str' ? '힘' : k === 'haste' ? '신속' : k === 'bind' ? '속박' : k === 'para' ? '마비' : k === 'prot' ? '보호' : k === 'sprot' ? '흐트 보호' : k === 'end' ? '인내' : k === 'disarm' ? '무장해제' : k === 'dmgUp' ? '피해량+' : k === 'seal' ? '봉인' : k)} ${v}</span>`);
@@ -2172,8 +2187,8 @@ function skillList(u, r, ed) {
   const can = ed && E.canAct(u) && u.spdDice.length;
   const btn = (ref, name, meta, txt, lock, cls) => `<button class="skb ${cls || ''}" data-assign="${u.id}" data-ref="${ref}" ${!can || lock ? 'disabled' : ''} title="${esc(txt)}"><b>${esc(name)}</b><small>${esc(meta)}</small><span>${esc(txt)}</span></button>`;
   const ws = r.w.map((w, i) => btn('w' + i, w.n, `기본 공격 · ${w.ty} · ${w.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(', ')}${w.ammo ? ' · 탄 ' + w.ammo : ''}`, w.txt || '', false, 'w'));
-  const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => !s.mys).map(([s, i]) => btn('s' + i, s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ' · 빛 0'}${s.wOnly !== undefined ? ' · ' + r.w[s.wOnly].n + ' 전용' : ''}`, s.txt + (s.note ? ' (' + s.note + ')' : ''), (s.l || 0) > u.lt));
-  const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${u.mys ? '' : ' · 잠김'}`, s.txt, !u.mys, 'm'));
+  const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => !s.mys).map(([s, i]) => btn('s' + i, s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ' · 빛 0'}${s.wOnly !== undefined ? ' · ' + r.w[s.wOnly].n + ' 전용' : ''}${s.made ? ' · 새로 만든 기술' : ''}`, s.txt + (s.note ? ' (' + s.note + ')' : ''), (s.l || 0) > u.lt));
+  const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${u.mys ? '' : ' · 잠김'}${s.made ? ' · 새로 만든 기술' : ''}`, s.txt, !u.mys, 'm'));
   const lockTxt = r.mys ? `신비 「${r.mys.n}」: ${u.mys ? '발현 중' : (MYS_COND[r.mys.cond] || '조건 충족 시 발현')}` : '';
   return `<details class="skl" ${ed ? 'open' : ''}><summary>무기·기술 ${r.w.length + r.sk.length}개 <span class="hint">${can ? '누르면 노란 테두리 칸에 들어가요 · 적 주사위를 누르면 합' : ''}</span></summary>
     <div class="skg">${ws.join('')}${sks.join('')}</div>
