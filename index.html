@@ -939,12 +939,13 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   add(A.mods.p, '기술');
   if (A.clashP && oppA) add(A.clashP, '합 시작');
   if (!A.flags.ign && !(oppA && oppA.flags.ign)) {
-    if (isAtk) { add(st(u, 'str') + convStr(u), '힘'); add(-st(u, 'weak'), '허약'); }
+    if (isAtk) { add(st(u, 'str'), '힘'); add(convStr(u), '힘(전환)'); add(-st(u, 'weak'), '허약'); }
     else { add(st(u, 'end'), '인내'); add(-st(u, 'disarm'), '무장해제'); }
     if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) : 0)), '상대 위력 감소');
     if (opp) add(-st(opp, 'oppPw'), '상대 지원');
-    for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '조건');
-    if (!u.boss) for (const c of pasOf(u).conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '패시브');
+    const cn = c => (c.who === 't' ? '상대 ' : '') + (c.stat === 'hp' ? '체력' : ST_NAME[c.stat] || c.stat);
+    for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, cn(c) + ' 조건');
+    if (!u.boss) for (const c of pasOf(u).conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '패시브(' + cn(c) + ')');
   }
   add(st(u, 'pw'), '지원');
   if (!u.boss) {
@@ -1302,11 +1303,12 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu') pct += 10;
   if (t.ref === 'hikari') pct -= 10; if (t.ref === 'tairitsu') pct += 20;
   if (!u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
+  const smk = hp > 0 ? smoke : 0;
   hp = Math.floor(hp * pct / 100); sg = Math.floor(sg * pct / 100);
   t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
   const resTxt = t.stag ? '흐트러짐 상태(×2)' : `${RES_NAME[res[ty]]}`;
-  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt})`);
-  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
+  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''})`);
+  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
   afterDamage(S, t, u);
 }
 
@@ -1535,6 +1537,7 @@ const ARENA = (() => {
           if (e.crit) { pop(e.u, '크리티컬!', 'crit', -26); flash('rgba(255,210,80,.35)'); shake(9); SFX.crit(); } else { SFX.hit(); if (e.hp >= 20) shake(5); }
           pop(e.u, `-${e.hp}`, 'hp' + (e.res === 'W' || e.res === 'F' ? ' weak' : e.res === 'E' || e.res === 'R' ? ' res' : ''));
           if (e.sg) pop(e.u, `흐트 -${e.sg}`, 'sg', 22);
+          if (e.smk) pop(e.u, `연기 +${e.smk}`, 'stc', 44);
           if (e.res === 'W' || e.res === 'F') pop(e.u, e.res === 'F' ? '취약!' : '약점!', 'kind', -46);
           await W(e.crit ? 420 : 280); break; }
         case 'dot': setBars(e.u, e.hpA, e.stA); if (e.hp || e.sg) pop(e.u, `${e.why || ''} -${e.hp || e.sg}`, 'dot'); await W(170); break;
