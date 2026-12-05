@@ -184,6 +184,8 @@ details.sk p{margin:4px 0}
 .tok .np .pl{font-size:9px;color:#ffd86b;line-height:1}.ln.pair{stroke:#4fb3ab;stroke-dasharray:none;opacity:.85;stroke-width:3}
 .tok{position:absolute;transform:translate(-50%,-50%);width:clamp(54px,7vw,78px);text-align:center;z-index:2;transition:opacity .4s}
 .tok.boss{width:clamp(78px,10vw,112px)}
+.revl{display:grid;gap:4px;margin:6px 0}.revl label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}.revl input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;margin:0;flex:none;accent-color:#4fb3ab}.revl small{color:var(--mut,#777);min-width:34px}
+.arena.dense .tok{width:clamp(46px,5.4vw,62px)}.arena.dense .tok.boss{width:clamp(70px,8vw,96px)}
 .tok .fig{position:relative}.tok .fig svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .tok.e .fig svg{transform:scaleX(-1)}
 .tok .pt{position:absolute;left:50%;top:0;width:46%;aspect-ratio:1;object-fit:cover;border-radius:50%;transform:translateX(-58%);border:2px solid #fff;z-index:1}
@@ -1150,6 +1152,7 @@ function doOneSided(S, a) {
   const tgts = [main];
   const extra = Math.max(A.mods.area || 0, A.w || 0) - 1;
   if (extra > 0) for (const f of foes) if (!tgts.includes(f) && tgts.length <= extra) tgts.push(f);
+  if (tgts.length > 1) logl(S, 'eff', `  ${A.mods.area ? '광역' : '가중치 ' + A.w}: ${tgts.map(t => t.name).join(', ')} 공격`);
   evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd, tg:tgts.map(t => t.id), nd:A.dice.length });
   fireTrig(S, u, A, main, 'use', {});
   tgts.forEach((t, k) => {
@@ -1230,6 +1233,19 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
     fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
     if ((win.A.kind === '공격' || win.A.kind === '패링') && alive(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
+    // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격
+    const extra = !isReaction && win.A.kind === '공격' ? Math.max(win.A.mods.area || 0, win.A.w || 0) - 1 : 0;
+    if (extra > 0) {
+      const others = teamOf(S, win.u.side === 'ally' ? 'enemy' : 'ally').map(i => S.units[i]).filter(f => alive(f) && f !== lose.u).slice(0, extra);
+      for (const f of others) {
+        if (!alive(win.u) || !alive(f)) continue;
+        logl(S, 'eff', `  ${win.A.mods.area ? '광역' : '가중치 ' + win.A.w}: ${win.u.name} → ${f.name}도 공격`);
+        const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)) });
+        const R = win.A.mods.area ? pickReaction(S, f, win.u) : null;
+        if (R) { evt(S, { t:'react', u:f.id, n:R.name, k:R.kind, vs:win.u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, win.u, AA, f, R, true); }
+        else { evt(S, { t:'charge', u:win.u.id, tgt:f.id }); hitSeq(S, win.u, AA, f, {}); }
+      }
+    }
   }
   for (const Z of sides) if (Z !== win && Z.unb.length && alive(Z.u)) {
     const O = Z === X ? Y : X; if (!alive(O.u)) continue;
@@ -1391,11 +1407,11 @@ const ARENA = (() => {
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
     const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
-    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = 34 - c * 11 - (r % 2) * 3; const y = rows === 1 ? 58 : 30 + r * (56 / (rows - 1)); P[id] = [x, y]; });
+    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = 34 - c * 11 - (r % 2) * 3; const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss)) {
       const c2 = m <= 3 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
-      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [66 + c * 11 + (r % 2) * 3, r2 === 1 ? 58 : 30 + r * (56 / (r2 - 1))]; });
+      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [66 + c * 11 + (r % 2) * 3, r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
@@ -1415,8 +1431,28 @@ const ARENA = (() => {
       <circle cx="30" cy="15" r="10" fill="#e9dccb" stroke="${trim}" stroke-width="2"/></svg>`;
   }
   let OPT = {};
+  /* 한 줄에 몇 명이 서는지에 따라 전투판 높이를 늘리고, 토큰이 판 밖으로 나가지 않게 맞춘다 */
+  function rowsOf(n) { const c = n <= 3 ? 1 : n <= 8 ? 2 : 3; return Math.ceil(n / c); }
+  function sizeArena() {
+    const rows = Math.max(rowsOf(S.allies.length), S.enemies.some(id => !S.units[id].boss) ? rowsOf(S.enemies.length) : 1);
+    const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
+    ar.style.height = rows <= 1 ? '' : `max(clamp(300px,40vw,440px), ${rows * (rows >= 3 ? 128 : 165) + 50}px)`;
+  }
+  function fitTokens() {
+    const ar = $('arena'); if (!ar) return; const a = ar.getBoundingClientRect(), pad = 6;
+    for (const el of document.querySelectorAll('#toks .tok')) {
+      let top = Infinity, bot = -Infinity;
+      for (const c of [el, el.querySelector('.spdb'), el.querySelector('.np')]) { if (!c) continue; const r = c.getBoundingClientRect(); if (r.height) { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); } }
+      if (!isFinite(top)) continue;
+      let d = 0;
+      if (bot > a.bottom - pad) d = (a.bottom - pad) - bot;
+      if (top + d < a.top + pad) d = (a.top + pad) - top;
+      if (d) el.style.top = (parseFloat(getComputedStyle(el).top) + d) + 'px';
+    }
+  }
   function build(state, getPick, opt) {
     S = state; if (!S) return; OPT = opt || {};
+    sizeArena();
     const P = homes(S), box = $('toks');
     const ids = [...S.allies, ...S.enemies];
     box.innerHTML = ids.map(id => {
@@ -1432,7 +1468,8 @@ const ARENA = (() => {
         <div class="spdb">${(ENGINE.canAct(u) ? u.spdDice : []).map(v => `<em>${v}</em>`).join('')}</div>
       </div>`;
     }).join('');
-    requestAnimationFrame(() => drawLines(getPick, OPT.see));
+    fitTokens();
+    requestAnimationFrame(() => { fitTokens(); drawLines(getPick, OPT.see); });
   }
   function center(id) {
     const a = $('arena').getBoundingClientRect(), el = $('tk-' + id); if (!el) return [0, 0];
@@ -1721,19 +1758,51 @@ function bars(u, side) {
 function resLine(res) { const T = ['참','관','타'], N = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' }; return `<div class="res">${T.map((t, i) => `<span>${t} ${N[res[i]]}${res[i] !== res[4 + i] ? '/' + N[res[4 + i]] : ''}</span>`).join(' · ')}</div>`; }
 
 /* ---------- 적 ---------- */
+/* ---------- 적 스킬·패시브 공개 ---------- */
+const REV = (uid, key) => !!(S && S.reveal && S.reveal[uid] && S.reveal[uid][key]);
+const gmSeesAll = () => role.gm && role.mode === 'multi';
+const skKnown = (uid, ref) => REV(uid, 's:' + ref) || gmSeesAll();
+function revItems(uid) {
+  const b = BOSSES[S.units[uid].ref];
+  return [...b.txt.map((t, i) => ['p' + i, '패시브', t.split(':')[0], `<p>${esc(t)}</p>`]),
+    ...Object.entries(b.sk).map(([k, sk]) => ['s:' + k, '스킬', sk.n, `<p><b>${esc(sk.n)}</b> ${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.w ? ' · 가중치 ' + sk.w : ''} — ${esc(sk.txt)}</p>`]),
+    ['react', '반응', b.react.n, `<p><b>${esc(b.react.n)}</b> — ${esc(b.react.txt)}</p>`]];
+}
+function revealPanel(uid) {
+  if (!role.gm) return '';
+  const items = revItems(uid), on = items.filter(x => REV(uid, x[0])).length;
+  return `<details class="gm" data-keep="rev-${uid}" ${keepOpen['rev-' + uid] ? 'open' : ''}><summary>공개 설정 (GM) · ${on}/${items.length} 공개</summary>
+    <div class="revl">${items.map(([k, kind, n]) => `<label><input type="checkbox" data-rev="${uid}" data-key="${esc(k)}" ${REV(uid, k) ? 'checked' : ''}> <small>${kind}</small> ${esc(n)}</label>`).join('')}</div>
+    <div class="g"><button data-revall="${uid}" data-v="1">모두 공개</button><button data-revall="${uid}" data-v="0">모두 숨기기</button></div></details>`;
+}
+const keepOpen = {};
+document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.keep) keepOpen[d.dataset.keep] = d.open; }, true);
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset || el.dataset.rev === undefined || !S || !role.gm) return;
+  S.reveal = S.reveal || {}; const m = S.reveal[el.dataset.rev] = S.reveal[el.dataset.rev] || {};
+  if (el.checked) m[el.dataset.key] = 1; else delete m[el.dataset.key];
+  commit();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-revall]'); if (!b || !S || !role.gm) return;
+  const id = b.dataset.revall; S.reveal = S.reveal || {}; S.reveal[id] = {};
+  if (b.dataset.v === '1') for (const [k] of revItems(id)) S.reveal[id][k] = 1;
+  commit();
+});
 function renderFoes() {
   if (!S || isPvp()) return;
   $('foes').innerHTML = S.enemies.map(id => {
     const u = S.units[id], b = BOSSES[u.ref];
     const its = S.intents.filter(x => x.uid === id);
     const pickedBy = {}; for (const a of S.allies) getPick(a).slots.forEach(sl => { if (sl && sl.clash) pickedBy[sl.clash] = S.units[a].name; });
+    const shown = revItems(id).filter(x => REV(id, x[0]) || gmSeesAll());
     return `<article class="card enemy ${E.alive(u) ? '' : 'off'}"><h3>${esc(u.name)} <small>${esc(b.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.out ? '<span class="tag">전투 제외</span>' : ''}</h3>
       ${bars(u, 'e')}${resLine(b.res)}
       <div class="mem">${esc(b.mem)} ${u.mem || 0} ${'<i></i>'.repeat(Math.min(12, u.mem || 0))}</div>
       <div class="chips">${chipsOf(u)}</div>
-      <div class="intents">${its.length ? its.map(x => { const sk = b.sk[x.ref]; return `<div class="it ${pickedBy[x.id] ? 'hl' : ''}"><span class="spd">${x.spd}</span><span><b>${esc(sk.n)}</b> <span class="hint">${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.clashP ? ' (합 +' + sk.clashP + ')' : ''}</span>${pickedBy[x.id] ? `<br><span class="hint">↔ ${esc(pickedBy[x.id])}이(가) 합</span>` : ''}</span><span class="tg">→ ${esc(S.units[x.tgt] ? S.units[x.tgt].name : '?')}</span></div>`; }).join('') : '<span class="hint">이번 턴 행동 없음</span>'}</div>
-      <details class="sk"><summary>스킬·패시브 보기</summary>${b.txt.map(t => `<p>${esc(t)}</p>`).join('')}${Object.values(b.sk).map(s => `<p><b>${esc(s.n)}</b> ${s.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')} — ${esc(s.txt)}</p>`).join('')}<p><b>${esc(b.react.n)}</b> — ${esc(b.react.txt)}</p></details>
-      ${gmTools(u)}</article>`;
+      <div class="intents">${its.length ? its.map(x => { const sk = b.sk[x.ref], kn = skKnown(id, x.ref), hid = gmSeesAll() && !REV(id, 's:' + x.ref); return `<div class="it ${pickedBy[x.id] ? 'hl' : ''}"><span class="spd">${x.spd}</span><span>${kn ? `<b>${esc(sk.n)}</b> <span class="hint">${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.clashP ? ' (합 +' + sk.clashP + ')' : ''}${sk.w ? ' · 가중치 ' + sk.w : ''}</span>${hid ? ' <span class="tag">비공개</span>' : ''}` : '<b>알 수 없는 기술</b> <span class="hint">주사위 ?</span>'}${pickedBy[x.id] ? `<br><span class="hint">↔ ${esc(pickedBy[x.id])}이(가) 합</span>` : ''}</span><span class="tg">→ ${esc(S.units[x.tgt] ? S.units[x.tgt].name : '?')}</span></div>`; }).join('') : '<span class="hint">이번 턴 행동 없음</span>'}</div>
+      <details class="sk" data-keep="sk-${id}" ${keepOpen['sk-' + id] ? 'open' : ''}><summary>스킬·패시브 보기 (${revItems(id).filter(x => REV(id, x[0])).length}개 공개)</summary>${shown.length ? shown.map(x => x[3].replace('</p>', REV(id, x[0]) ? '</p>' : ' <span class="tag">비공개</span></p>')).join('') : '<p class="hint">아직 공개된 스킬·패시브가 없어요.</p>'}</details>
+      ${revealPanel(id)}${gmTools(u)}</article>`;
   }).join('');
 }
 
@@ -1755,7 +1824,7 @@ function renderMates() {
 function clashOptions(id, spd, sl, kind) {
   if (!isPvp()) {
     const elig = S.intents.filter(x => E.canClash(S, id, spd, x) && E.alive(S.units[x.uid]));
-    return elig.map(x => `<option value="${x.id}" ${x.id === sl.clash ? 'selected' : ''}>합 ↔ ${esc(x.name)} [${x.spd}]${x.tgt === id ? ' (나를 노림)' : ''}</option>`).join('');
+    return elig.map(x => `<option value="${x.id}" ${x.id === sl.clash ? 'selected' : ''}>합 ↔ ${esc(S.units[x.uid].name.split(' ')[0])} [${x.spd}] ${esc(skKnown(x.uid, x.ref) ? x.name : '알 수 없는 기술')}${x.tgt === id ? ' (나를 노림)' : ''}</option>`).join('');
   }
   let o = '';
   for (const oid of oppOf(id)) { const ou = S.units[oid]; if (!E.canAct(ou)) continue;
