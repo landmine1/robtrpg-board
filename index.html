@@ -1068,6 +1068,12 @@ function resolveRound(S) {
     const ok = b.intent ? canClash(S, a.uid, a.spd, S.intents.find(x => x.id === b.id)) : (a.spd >= b.spd || b.clash === a.id || b.tgt === a.uid);
     if (ok) { a.pair = b.id; b.pair = a.id; }
   }
+  // 고른 합이 안 걸린 이유를 기록
+  for (const a of acts.filter(x => x.clash && !x.pair && !x.intent)) {
+    const b = byId[a.clash], nm = S.units[a.uid].name;
+    const why = !b ? '상대가 그 주사위로 아무 행동도 고르지 않았어요' : b.pair ? '그 주사위는 이미 다른 합에 걸렸어요' : '상대 주사위가 더 빠르고, 나를 노리지도 않았어요';
+    logl(S, 'note', `${nm} [${a.spd}]: 합 불발 (${why}) → 일방 공격`);
+  }
   acts.sort((x, y) => (Math.max(y.spd, y.pair ? byId[y.pair].spd : 0) - Math.max(x.spd, x.pair ? byId[x.pair].spd : 0)) || (x.side === 'ally' ? -1 : 1));
   for (const a of acts) {
     if (a.done) continue; a.done = 1;
@@ -1887,12 +1893,12 @@ document.addEventListener('change', e => {
   if (el.dataset.f === 'clash') { sl.clash = el.value || null; if (sl.clash) { const it = S.intents.find(x => x.id === sl.clash); if (it) sl.tgt = it.uid; else sl.tgt = sl.clash.slice(0, sl.clash.lastIndexOf('-')); } }
   setPick(uid, pk);
 });
-function takenClash(iid, uid, i) { for (const a of S.allies) { const p = getPick(a); for (let k = 0; k < p.slots.length; k++) if (p.slots[k] && p.slots[k].clash === iid && !(a === uid && k === i)) return true; } return false; }
+function takenClash(iid, uid, i) { for (const a of E.controllable(S)) { const p = getPick(a); for (let k = 0; k < p.slots.length; k++) if (p.slots[k] && p.slots[k].clash === iid && !(a === uid && k === i)) return true; } return false; }
 
 /* ---------- 합 진행 ---------- */
 $('goBtn').addEventListener('click', () => {
   if (!S || !role.gm || S.phase !== 'plan' || S.result || anim) return;
-  if (role.mode === 'multi') { S.picks = {}; for (const a of S.allies) S.picks[a] = getPick(a); }
+  if (role.mode === 'multi') { S.picks = {}; for (const a of E.controllable(S)) S.picks[a] = getPick(a); }
   const before = S.log.length;
   E.resolveRound(S);
   lastEvId++;
