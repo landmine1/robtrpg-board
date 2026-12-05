@@ -522,13 +522,15 @@ const ROSTER = [
   w:[{ n:'채찍', ty:'타', d:[[5,9,5]], f:'win: breakDie lose: s.frag2', txt:'합 승리시 상대 다음 주사위 1개 파괴 / 합 패배시 취약 2' },
      { n:'무늬가 새겨진 단검', ty:'참', d:[[3,8,5],[3,6,5]], f:'hit1: t.bleed2 t.bleedC1 hit2: t.bleed4 lose: s.weak1 s.disarm2', txt:'2개 주사위, 출혈 2/1, 출혈 4 / 패배시 허약 1, 무장해제 2' }],
   c:{ n:'여관 제복', gu:[1,6,4], ev:[1,6,3], f:'dr1' },
-  pas:'start: s.haste2 round: s.haste1! s.str1! hpLoss30:str:2 hpLoss30:haste:3', pasTxt:'신속화 시술: 전투 시작 신속 2, 매 턴 신속 1·힘 1, 체력 30% 잃을 때마다 힘 1·신속 1',
+  pas:'start: s.haste2 A.painConv2 round: s.haste1! s.str1! hpLoss30:str:2 hpLoss30:haste:3', pasTxt:'신속화 시술: 전투 시작 신속 2, 매 턴 신속 1·힘 1, 체력 30% 잃을 때마다 힘 1·신속 1 / 고통은 곧 행복!: 전투 시작시 모든 아군 고통 전환 2',
   mys:{ n:'사랑의 채찍', cond:'always', txt:'상시 발현' },
   sk:[
    { n:'제압', t:'공격', l:1, f:'hit: t.disarm4', note:'회피율 감소 5는 무장해제 4로 처리', txt:'적중시 회피 위력 감소(무장해제 4로 처리)' },
    { n:'휘감기', t:'공격', l:1, f:'hit: t.disarm4', txt:'적중시 무장해제 4' },
-   { n:'사랑의 채찍', t:'행동', l:1, f:'healRoll:5', txt:'체력이 가장 낮은 아군에게 (위력+매력 5)만큼 회복' },
-   { n:'듀얼 아리아', t:'공격', l:2, f:'p+2', note:'모카와 연계: GM이 수동 확인', txt:'모카와 연계 성공시 결속 주사위, 체력·흐트러짐 10 회복' } ],
+   { n:'사랑의 채찍', t:'행동', l:1, f:'healRoll:5', txt:'체력이 가장 낮은 아군에게 (위력+매력 5)만큼 회복, 체력 절반 이하였던 아군이면 상처 2 (턴 끝마다 1 감소)' },
+   { n:'듀얼 아리아', t:'공격', l:2, f:'p+2', note:'모카와 연계: GM이 수동 확인', txt:'모카와 연계 성공시 결속 주사위, 체력·흐트러짐 10 회복' },
+   { n:'아물지 않은 상처', t:'공격', l:0, mys:1, f:'scarP2', txt:'신비 기술. 아군이 가진 상처 하나당 위력 +2' },
+   { n:'고통은 곧 행복!', t:'행동', l:0, mys:1, f:'', note:'전투 시작할 때 자동으로 걸려요', txt:'신비 기술. 전투 시작시 모든 아군에게 고통 전환 2: 출혈·화상 피해를 받으면 대신 그 절반만큼 회복' } ],
   sup:{ n:'라이프 베리어', tgt:'all', from:2, every:2, f:'prot3', note:'공유 보호막 18은 보호 3으로 단순화', txt:'2턴마다 모든 아군 보호 (공유 보호막 18 단순화)' } },
 
 { id:'moka', tab:'모카', grp:'rei', n:'모카', sub:'달빛 여관 4급 해결사', g:'Ⅳ', hp:84, st:60, sp:24, lt:7, spd:0, res:'ENN/ENN',
@@ -540,7 +542,8 @@ const ROSTER = [
    { n:'강하게 베기!', t:'공격', l:1, f:'p+3 hit: t.frag2', txt:'위력 +3, 적중시 취약 2' },
    { n:'지이이이잉!', t:'공격', l:1, f:'p+3 hit: t.frag2', note:'방어력 감소는 취약으로 처리', txt:'위력 +3, 방어력 감소 2(취약으로 처리)' },
    { n:'갈기갈기 조각내기!', t:'공격', l:3, f:'w3 if:t.bleed>=5:p+3 hit2: t.bleedC2 if:t.bleed>=10:hit: t.para3', txt:'가중치 3, 대상 출혈 5 이상이면 위력 +3, 10 이상이면 마비 3' },
-   { n:'연계 공격!', t:'공격', l:2, f:'dmgPct50', note:'루시와 연계: GM이 수동 확인', txt:'루시와 연계시 피해량 +50%' } ],
+   { n:'연계 공격!', t:'공격', l:2, f:'dmgPct50', note:'루시와 연계: GM이 수동 확인', txt:'루시와 연계시 피해량 +50%' },
+   { n:'저놈 먼저 처리하자!', t:'공격', l:0, mys:1, f:'assist:slow assist:lucy', txt:'신비 기술. 공격이 끝나면 자신보다 느린 아군 1명이, 이어서 루시가 같은 대상에게 원호 공격(무기 공격 1회)' } ],
   sup:{ n:'엔진 재시동!', tgt:'low', from:2, every:2, f:'prot2!', note:'도발치·빈사 면역은 보호 2로 단순화', txt:'2턴마다 체력이 가장 낮은 아군 보호' } },
 
 { id:'garcia', tab:'가르시아', grp:'rei', n:'가르시아', sub:'코그 앤 기어 공방 주인', g:'Ⅴ', hp:90, st:68, sp:30, lt:8, spd:0, res:'NNE/NNE',
@@ -577,14 +580,15 @@ const ROSTER = [
   c:{ n:'히트맨', pa:[1,6,3], gu:[1,5,2], ev:[1,8,6], f:'dr2' },
   pas:'win: t.bleed4 winHeal4', pasTxt:'구밀복검: 참격 합 승리시 출혈 4, 관통 합 승리시 체력 4 회복',
   mys:{ n:'정당한 거래', cond:'kill', wmod:'p+1 mx+2 hit: s.haste1', txt:'적 처치 후 발현. 위력 +1, 최댓값 +2, 적중시 신속 1' },
-  /* 시트에 기술이 비어 있어 새로 만든 것 (이터널 리턴의 쇼이치 기술 흐름: 협상 적중 → 비약 → 무자비 → 비약 여러 번). 단검 = 쇼이치가 모아 두는 자원 */
+  /* 시트에 기술이 비어 있어 새로 만든 것. 이터널 리턴의 쇼이치 흐름(협상 적중 → 비약 → 무자비 → 비약 여러 번)을 효과표의 '충전'으로 옮김: 단검 = 충전.
+     포인트(Ⅳ 등급): 빛1 10 · 빛2 14 · 빛3 18 · 신비 30 — 효과표 비용으로 딱 맞춤 */
   sk:[
-   { n:'협상', t:'공격', l:1, wOnly:0, f:'p+1 hit: s.blade1 s.pw1', txt:'월식 전용. 위력 +1, 적중시 단검 1 획득, 다음 턴 위력 +1', made:1 },
-   { n:'비약', t:'공격', l:1, f:'mx+2 spend:blade1:x2 spend:blade1:x3 spend:blade1:x4', txt:'최댓값 +2. 단검을 1개씩 써서 최대 3번 더 달려든다 (단검 1: 2연타 · 2: 3연타 · 3: 4연타)', made:1 },
-   { n:'위험한 거래', t:'회피', l:1, f:'mx+2 ewin: s.blade1 t.frag2', txt:'회피 최댓값 +2, 회피 성공시 단검 1 획득, 상대 다음 턴 취약 2', made:1 },
-   { n:'무자비', t:'공격', l:3, f:'area3 p+2 use: s.blade4 hit: t.bind1', txt:'광역 3인, 위력 +2. 쓰자마자 단검 4개를 흩뿌린다(단검 4 획득), 적중시 다음 턴 속박 1', made:1 },
-   { n:'청산', t:'공격', l:0, mys:1, f:'spend:blade2:p+2 spend:blade2:p+2 spend:blade2:p+2 crit+30 hit: t.bleed3 t.bleedC2', txt:'신비 기술. 단검 2개마다 위력 +2 (최대 6개 · +6), 크리티컬 피해 +30%, 적중시 출혈 3/2', made:1 },
-   { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:t.hp<=50:p+4 hit: t.rup3 s.blade2', txt:'신비 기술. 악의 전용. 일격(이번 턴 리액션 불가, 위력 +4), 대상 체력 50% 이하면 위력 +4, 적중시 파열 3, 단검 2 획득', made:1 } ] }
+   { n:'협상', t:'공격', l:1, wOnly:0, f:'p+1 use: s.charge4 hit: t.bleed1', txt:'월식 전용. 위력 +1, 사용시 단검(충전) 4, 적중시 출혈 1', made:1, pts:'위력 증가 1(4) + 충전 획득 4(4) + 출혈 부여 1(2) = 10' },
+   { n:'비약', t:'공격', l:1, f:'mx+1 spend:charge4:x2&p-2 spend:charge4:x3&p-2', txt:'최댓값 +1. 단검(충전) 4개마다 한 번 더 달려든다: 4개 → 2연속(위력 -2), 8개 → 3연속(위력 -4)', made:1, pts:'충전–추가 공격 n=2(8) + 주사위 최댓값 증가 1(2) = 10' },
+   { n:'위험한 거래', t:'회피', l:1, f:'mx+1 use: s.charge2 ewin: t.frag2', txt:'회피 최댓값 +1, 사용시 단검(충전) 2, 회피 성공시 상대 다음 턴 취약 2', made:1, pts:'주사위 최댓값 증가 1(2) + 충전 획득 2(2) + 취약 부여 2(6) = 10' },
+   { n:'무자비', t:'공격', l:3, f:'areaAll p+1 use: s.charge4 hit: t.bind1', txt:'광역, 위력 +1. 쓰자마자 단검을 흩뿌린다(충전 4), 적중시 다음 턴 속박 1', made:1, pts:'광역(8) + 위력 증가 1(4) + 충전 획득 4(4) + 속박 부여 1(2) = 18' },
+   { n:'청산', t:'공격', l:0, mys:1, f:'spend:charge8:p+4 w2 ilg4 amp:bleed3 hit: t.bleed4 win: s.heal3', txt:'신비 기술. 단검(충전) 8 소모시 위력 +4, 가중치 2, 일격 4, 출혈 강화 3, 적중시 출혈 4, 합 승리시 체력 3 회복', made:1, pts:'충전–위력 n=4(8) + 출혈 부여 4(8) + 출혈 강화 3(3) + 공격 가중치 증가 1(4) + 일격 4(4) + 체력 회복 3(3) = 30' },
+   { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:s.hp<=50:p+2 oppP-2 use: s.charge6 hit: t.frag3 win: t.stg1', txt:'신비 기술. 악의 전용. 일격 4, 자신 체력 50% 이하면 위력 +2, 상대 위력 -2, 사용시 단검(충전) 6, 적중시 취약 3, 합 승리시 흐트러짐 피해 1', made:1, pts:'일격 4(4) + 위기 극복 2(2) + 상대 위력 감소 2(8) + 취약 부여 3(9) + 충전 획득 6(6) + 흐트러짐 피해 1(1) = 30' } ] }
 ];
 
 /* 보스. hpX·stX 는 시트의 x*n-1 공식의 x. 코인 [최소,최대,보정] */
@@ -641,7 +645,7 @@ const SELF_DEF = ['heal','sheal','charge','poise','poiseC','memNext','mem','pw',
 const RES_MUL = { F:2, W:1.5, N:1, E:0.5, R:0.25, I:0 };
 const RES_NAME = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' };
 const TY_IDX = { '참':0, '관':1, '타':2 };
-const ST_NAME = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
+const ST_NAME = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
 const PAIRED = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
 
 let RNG = Math.random;
@@ -667,7 +671,9 @@ function parseFx(str) {
     if ((m = tok.match(/^if:([st])\.(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:m[1], stat:m[2], op:m[3], val:+m[4], mod:m[5], amt:+m[6] }); continue; }
     if ((m = tok.match(/^if:([st])\.(\w+)(>=|<=|>|<)(\d+):(\w+\d?):$/))) { curCond = { who:m[1], stat:m[2], op:m[3], val:+m[4], trig:m[5], effs:[] }; (P.trig.cond = P.trig.cond || []).push(curCond); continue; }
     if ((m = tok.match(/^ifT:(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:'t', stat:m[1], op:m[2], val:+m[3], mod:m[4], amt:+m[5] }); continue; }
-    if ((m = tok.match(/^spend:([a-z]+)(\d+):(.+)$/))) { P.spends.push({ res:m[1], amt:+m[2], mod:parseFx(m[3]).m }); continue; }
+    if ((m = tok.match(/^spend:([a-z]+)(\d+):(.+)$/))) { P.spends.push({ res:m[1], amt:+m[2], mod:parseFx(m[3].replace(/&/g, ' ')).m }); continue; }
+    if ((m = tok.match(/^assist:(\w+)$/))) { (P.flags.assist = P.flags.assist || []).push(m[1]); continue; }
+    if ((m = tok.match(/^scarP(\d+)$/))) { P.m.scarP = +m[1]; continue; }
     if ((m = tok.match(/^\?([a-z]+)(\d+)$/))) { push({ gate:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^amp:([a-z]+)(\d+)$/))) { P.amp[m[1]] = (P.amp[m[1]] || 0) + (+m[2]); continue; }
     if ((m = tok.match(/^(p|mx|mn)([+-]\d+)$/))) { P.m[m[1]] += +m[2]; continue; }
@@ -738,7 +744,7 @@ function newBattle(allyIds, opts) {
   for (const id of controllable(S)) {
     const u = S.units[id], r = rosterById(u.ref);
     const P = parseFx(r.pas || '');
-    for (const e of (P.trig.start || [])) applyEff(S, u, u, e, {});
+    runEffs(S, u, u, P.trig.start || [], {});
     for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
   }
   if (S.opts.mode === 'pvp') logl(S, 'sys', `대련 시작: 청팀 ${S.allies.map(i => S.units[i].name).join(', ')} vs 홍팀 ${S.enemies.map(i => S.units[i].name).join(', ')}`);
@@ -832,7 +838,7 @@ function applyEff(S, src, t, e, ctx) {
     case 'burst': if (st(t, 'trem') > 0) { dealRaw(S, t, 0, st(t, 'trem'), `진동 폭발 (${st(t, 'trem')})`); } return;
     case 'burnDmg': { const b = Math.min(30, st(t, 'burn')); if (b) dealRaw(S, t, b, 0, `화상만큼 피해 ${b}`); return; }
     case 'breakDie': if (ctx.breakNext) ctx.breakNext(); return;
-    case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); return; }
+    case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; const low = t.hp <= t.mhp / 2; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); if (low && src.ref === 'lucy') { addSt(t, 'scar', 2, true); evt(S, { t:'st', u:t.id, k:'scar', v:2 }); logl(S, 'eff', `  ${t.name}에게 상처 2`); } return; }
     case 'pwNext': addSt(t, 'pw', v, false); return;
   }
   if (['bleed','burn','smoke','rup','trem'].includes(k) && t !== src && v > 0) {
@@ -847,6 +853,7 @@ function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp 
 /* 원시 피해 (상태이상·자해 등) */
 function dealRaw(S, u, hp, stg, why) {
   if (!alive(u)) return;
+  if (hp > 0 && st(u, 'painConv') > 0 && /^(출혈|화상)/.test(why || '')) { u.s.painConv--; const h = Math.floor(hp / 2); logl(S, 'eff', `고통 전환: ${u.name} ${why} 피해 ${hp} 대신 체력 ${h} 회복`); healU(S, u, h); return; }
   if (hp > 0) { u.hp -= hp; u.hit = 1; }
   if (stg > 0) u.st -= stg;
   if (why) logl(S, 'dmg', `${why}: ${u.name} ${hp ? '체력 -' + hp : ''}${hp && stg ? ', ' : ''}${stg ? '흐트러짐 -' + stg : ''}`);
@@ -955,6 +962,7 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   const parts = []; let p = 0;
   const add = (v, why) => { if (v) { p += v; parts.push((v > 0 ? '+' : '') + v + ' ' + why); } };
   add(A.mods.p, '기술');
+  if (A.mods.scarP) { const n = teamOf(S, u.side).map(i => S.units[i]).filter(alive).reduce((a, x) => a + st(x, 'scar'), 0); add(n * A.mods.scarP, `상처 ${n}개`); }
   if (A.clashP && oppA) add(A.clashP, '합 시작');
   if (!A.flags.ign && !(oppA && oppA.flags.ign)) {
     if (isAtk) { add(st(u, 'str'), '힘'); add(convStr(u), '힘(전환)'); add(-st(u, 'weak'), '허약'); }
@@ -1003,7 +1011,7 @@ function startRound(S) {
     } else {
       const r = rosterById(u.ref), P = pasOf(u);
       for (const q of P.pas.filter(q => q.k === 'hpLoss')) { const steps = Math.min(q.max, Math.floor((u.mhp - u.hp) / u.mhp * 100 / q.pct)); if (steps > 0) addSt(u, q.to, steps, true); }
-      const rp = parseFx(r.pas || ''); for (const e of (rp.trig.round || [])) applyEff(S, u, u, e, {});
+      const rp = parseFx(r.pas || ''); runEffs(S, u, u, rp.trig.round || [], {});
       if (hasPas(u, 'calmHeal') && !u.hit && S.round > 1) { healU(S, u, 1); u.st = Math.min(u.mst, u.st + 1); }
       if (S.opts.lightRegen && S.round > 1) u.lt = Math.min(u.mlt, u.lt + 1);
       if (r.mys && r.mys.cond === 'hp50' && u.hp <= u.mhp / 2) u.mys = true;
@@ -1150,6 +1158,25 @@ function passiveTrig(S, u, tgt, name) {
 
 /* 한쪽 공격 (리액션 가능) */
 function quoteOf(u, name) { return u.boss ? '' : ((typeof QUOTES !== 'undefined' && QUOTES[u.ref] && QUOTES[u.ref][name]) || ''); }
+/* 원호 공격: 공격이 끝난 뒤 다른 아군이 같은 대상을 무기로 한 번 더 친다 */
+function assistAttack(S, ally, t) {
+  if (!ally || !canAct(ally) || !alive(t)) return;
+  const A = buildAction(S, ally, 'w0'); A.name = '원호 공격'; A.noAmmo = 1;
+  logl(S, 'act', `  원호 공격: ${ally.name} → ${t.name}`);
+  evt(S, { t:'skill', u:ally.id, n:'원호 공격', q:'', k:'공격', tg:[t.id], nd:A.dice.length });
+  hitSeq(S, ally, A, t, {}); evt(S, { t:'end' });
+}
+function runAssists(S, u, A, t, spd) {
+  if (!A.flags || !A.flags.assist || !alive(u) || !alive(t)) return;
+  const team = teamOf(S, u.side).map(i => S.units[i]).filter(x => x !== u && canAct(x));
+  const used = new Set();
+  for (const k of A.flags.assist) {
+    let ally = null;
+    if (k === 'slow') ally = team.filter(x => !used.has(x) && Math.max(0, ...x.spdDice) < spd).sort((x, y) => Math.max(0, ...y.spdDice) - Math.max(0, ...x.spdDice))[0];
+    else ally = team.find(x => !used.has(x) && x.ref === k);
+    if (ally) { used.add(ally); assistAttack(S, ally, t); }
+  }
+}
 function doOneSided(S, a) {
   const u = S.units[a.uid];
   const A = prepAction(S, a); if (!A) return;
@@ -1179,6 +1206,7 @@ function doOneSided(S, a) {
     else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
   });
   evt(S, { t:'end' });
+  runAssists(S, u, A, main, a.spd);
 }
 function pickReaction(S, t, att) {
   if (!canAct(t) || t.noReact) return null;
@@ -1206,6 +1234,8 @@ function doClash(S, a, b) {
   else if (B.kind === '행동' && A.kind === '공격') hitSeq(S, ua, A, ub, {});
   else if (A.kind !== '행동' && B.kind !== '행동') clashSeq(S, ua, A, ub, B, false);
   evt(S, { t:'end' });
+  if (A.kind === '공격') runAssists(S, ua, A, ub, a.spd);
+  if (B.kind === '공격') runAssists(S, ub, B, ua, b.spd);
 }
 /* 림버스식 합: 진 쪽 주사위가 하나씩 깨지고, 이긴 주사위는 남아서 다음 주사위와 다시 붙는다 */
 function clashSeq(S, ua, A, ub, B, isReaction) {
@@ -1354,6 +1384,7 @@ function endRound(S) {
     if (!alive(u)) continue;
     if (st(u, 'tremC') > 0) addSt(u, 'tremC', -1, true);
     if (st(u, 'smoke') > 0) u.s.smoke--;
+    if (st(u, 'scar') > 0) u.s.scar--;
     if (st(u, 'regen') > 0) { healU(S, u, st(u, 'regen')); u.st = Math.min(u.mst, u.st + (u.ref ? 0 : 0)); addSt(u, 'regenC', -1, true); }
   }
   // 보스 패시브
@@ -1740,8 +1771,8 @@ const ARENA = (() => {
     box.innerHTML = ids.map(id => {
       const u = S.units[id], side = u.side === 'enemy' ? 'e' : 'a';
       const pt = S.portraits && S.portraits[id];
-      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['blade','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
-        .map(([k, v]) => `<i class="mc ${['blade','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
+      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['scar','painConv','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
+        .map(([k, v]) => `<i class="mc ${['painConv','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ scar:'상처', painConv:'고통전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
       return `<div class="tok ${side} ${u.boss ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%">
         <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${FIG.svg(u, side, u.stag ? 'stag' : 'idle')}</div>
         <div class="np"><b>${esc(u.boss ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
@@ -1823,7 +1854,7 @@ const ARENA = (() => {
   const nm = id => (S.units[id] || {}).name || '';
   const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
   const KIND = { 방어:'방어!', 회피:'회피!', 패링:'반격!' };
-  const STN = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
+  const STN = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
 
   /* ---------- 타임라인 재생 ---------- */
   async function play(state, evs, opts) {
@@ -2030,7 +2061,7 @@ function chipsOf(u) {
   const out = [];
   for (const [k, v] of Object.entries(u.s)) {
     if (!v || Object.values(PAIR).includes(k)) continue;
-    const nm = { blade:'단검', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || k;
+    const nm = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || k;
     out.push(`<span class="chip ${BAD.includes(k) ? 'bad' : 'good'}">${esc(nm)} ${v}${PAIR[k] ? '·' + (u.s[PAIR[k]] || 0) : ''}</span>`);
   }
   for (const [k, v] of Object.entries(u.nx || {})) if (v) out.push(`<span class="chip nx">다음 턴 ${esc(k === 'frag' ? '취약' : k === 'weak' ? '허약' : k === 'str' ? '힘' : k === 'haste' ? '신속' : k === 'bind' ? '속박' : k === 'para' ? '마비' : k === 'prot' ? '보호' : k === 'sprot' ? '흐트 보호' : k === 'end' ? '인내' : k === 'disarm' ? '무장해제' : k === 'dmgUp' ? '피해량+' : k === 'seal' ? '봉인' : k)} ${v}</span>`);
