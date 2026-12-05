@@ -182,8 +182,13 @@ details.sk p{margin:4px 0}
 .arena .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ln{fill:none;stroke:#e0454f;stroke-width:2;stroke-dasharray:6 6;opacity:.55}.ln.mine{stroke:#4fb3ab;opacity:.7}
 .tok .np .pl{font-size:9px;color:#ffd86b;line-height:1}.ln.pair{stroke:#4fb3ab;stroke-dasharray:none;opacity:.85;stroke-width:3}
-.tok{position:absolute;transform:translate(-50%,-50%);width:clamp(54px,7vw,78px);text-align:center;z-index:2;transition:opacity .4s}
-.tok.boss{width:clamp(78px,10vw,112px)}
+.tok{position:absolute;transform:translate(-50%,-50%);width:clamp(60px,7.6vw,88px);text-align:center;z-index:2;transition:opacity .4s}
+.tok.boss{width:clamp(84px,10.5vw,122px)}
+.cam{position:absolute;inset:0;transform-origin:0 0}.bg{position:absolute;inset:0;transition:filter .45s}.bg svg{display:block;width:100%;height:100%}
+.arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}
+.tok .fig svg{overflow:visible;width:150%!important;margin-left:-25%;margin-top:-28%}.tok.boss .fig svg{width:135%!important;margin-left:-17%;margin-top:-20%}
+.tok:not(.dead) .fig svg[data-pose=idle]{animation:breath 2.6s ease-in-out infinite;transform-origin:50% 100%}.tok.e:not(.dead) .fig svg[data-pose=idle]{animation-name:breathE}
+@keyframes breath{50%{transform:scaleY(1.012) translateY(-.6px)}}@keyframes breathE{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) scaleY(1.012) translateY(-.6px)}}.orb{animation:orb 3.2s ease-in-out infinite}.orb.o1{animation-delay:-.8s}.orb.o2{animation-delay:-1.6s}.orb.o3{animation-delay:-2.4s}@keyframes orb{50%{transform:translateY(-5px)}}
 .revl{display:grid;gap:4px;margin:6px 0}.revl label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}.revl input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;margin:0;flex:none;accent-color:#4fb3ab}.revl small{color:var(--mut,#777);min-width:34px}
 .arena.dense .tok{width:clamp(46px,5.4vw,62px)}.arena.dense .tok.boss{width:clamp(70px,8vw,96px)}
 .tok .fig{position:relative}.tok .fig svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
@@ -213,7 +218,7 @@ details.sk p{margin:4px 0}
 .cut{position:absolute;left:4%;right:4%;top:6%;z-index:7;opacity:0;pointer-events:none;background:rgba(10,8,9,.82);border-left:6px solid #4fb3ab;padding:8px 16px;display:grid;gap:2px}
 .cut.e{border-left:0;border-right:6px solid #e0454f;text-align:right}.cut.c{border-left:6px solid #f3ece2;text-align:center}
 .cut small{font-size:12px;opacity:.75}.cut b{font-family:"Gowun Batang",serif;font-size:clamp(20px,3vw,30px);line-height:1.15}.cut q{font-size:13px;opacity:.85}
-.cut.dual{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.cut.dual .cr{text-align:right}.cut.dual .cl{border-left:4px solid #4fb3ab;padding-left:8px}.cut.dual .cr{border-right:4px solid #e0454f;padding-right:8px}
+.cut.dual{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.cut.dual .qr{text-align:right}.cut.dual .ql{border-left:4px solid #4fb3ab;padding-left:8px}.cut.dual .qr{border-right:4px solid #e0454f;padding-right:8px}.cut .ql,.cut .qr{display:grid;gap:2px;min-width:0}
 .cut .cv{font-family:"Gowun Batang",serif;font-size:26px;color:#ffd86b}
 .ccnt{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:"Gowun Batang",serif;font-size:clamp(28px,5vw,46px);color:#ffd86b;text-shadow:0 3px 0 #000;opacity:0;z-index:5;pointer-events:none}
 .ccnt.on{animation:cc .5s ease-out forwards}@keyframes cc{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}100%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
@@ -222,7 +227,7 @@ details.sk p{margin:4px 0}
 @media(max-width:600px){.tok .np b{font-size:10px}.dice .dv{font-size:17px;min-width:30px}.cut b{font-size:18px}}
 </style>
     <div class="arena-wrap">
-      <div class="arena" id="arena"><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
+      <div class="arena" id="arena"><div class="cam" id="cam"><div class="bg" id="bg"></div><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
       <div class="actl"><span id="stInfo">행동을 고른 뒤 「합 진행」을 누르세요.</span>
         <span class="b"><button class="btn ghost" id="sfxBtn">효과음 켜짐</button><button class="btn ghost" id="spdBtn">연출 ×1</button><button class="btn ghost" id="skipBtn" hidden>건너뛰기</button><button class="btn red" id="goBtn">합 진행</button></span></div>
     </div>
@@ -914,7 +919,7 @@ function buildAction(S, u, ref, wi) {
     A.wi = wii; A.wname = w.n; A.ty = w.ty;
     if (!sk.dice) base = w.d;
     else base = sk.dice;
-    if (!sk.basic) { const WP = parseFx(w.f); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; if (WP.m.x && !A.mods.x) A.mods.x = WP.m.x, A.mods.p += WP.m.p; }
+    if (!sk.basic) { const WP = parseFx(w.f); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; } // 무기 연타(xN)는 기본 공격에만
     const r = rosterById(u.ref);
     if (u.mys && r.mys) {
       const wm = r.mys.wmod || (A.wi === 0 && r.mys.wmod0);
@@ -1378,6 +1383,218 @@ function winChance(S, uid, ref, wi, intent) {
 const ENGINE = { controllable, parseFx, newBattle, startRound, resolveRound, buildAction, skillOf, canClash, winChance, rosterById, st, alive, canAct, weaponFor, negCount, setRng: f => { RNG = f; } };
 if (typeof module !== 'undefined') module.exports = ENGINE;
 
+/* ===== 캐릭터 그림: 사람 비율의 2D 인형, 행동마다 자세가 바뀐다 ===== */
+const FIG = (() => {
+  /* 생김새 (시트의 의상·무기 이름을 보고 정한 기본값) — b: 체형 m/f/o, hs: 머리 모양, hc: 머리색, o: 옷 종류, c1/c2/c3: 옷 색, wp: 무기 그림 */
+  const LOOKS = {
+    adrian:  { b:'m', hs:'short', hc:'#3b2a20', o:'suit',    c1:'#1d2230', c2:'#151821', c3:'#c9a24a', wp:'saber' },
+    isao:    { b:'m', hs:'tied',  hc:'#1c1a1a', o:'coat',    c1:'#8a2a22', c2:'#2a1d1a', c3:'#d9a441', wp:'dao' },
+    andrea:  { b:'f', hs:'bob',   hc:'#d8b25c', o:'coat',    c1:'#b59a77', c2:'#3c3530', c3:'#7fd2ff', wp:'sword' },
+    isiyuma: { b:'f', hs:'pony',  hc:'#23263f', o:'robe',    c1:'#2e3346', c2:'#1a1c26', c3:'#9aa7c7', wp:'katana' },
+    blue:    { b:'m', hs:'short', hc:'#3a6ea5', o:'suit',    c1:'#2b3444', c2:'#1b212c', c3:'#6fb0ff', wp:'cane' },
+    miyaka:  { b:'f', hs:'long',  hc:'#1a1416', o:'robe',    c1:'#9c2430', c2:'#2a1416', c3:'#e7c46a', wp:'katana' },
+    flow:    { b:'f', hs:'messy', hc:'#e9e2d4', o:'gown',    c1:'#eceae6', c2:'#2c2f3a', c3:'#ff7ab8', wp:'sword' },
+    dachia:  { b:'f', hs:'bob',   hc:'#8b7aa8', o:'coat',    c1:'#3b2f2a', c2:'#1d1816', c3:'#c79a52', wp:'club' },
+    anna:    { b:'f', hs:'long',  hc:'#d9cbe6', o:'dress',   c1:'#1c1418', c2:'#3a1c28', c3:'#b23a5a', wp:'rapier' },
+    human:   { b:'m', hs:'short', hc:'#5a4636', o:'padding', c1:'#4b5a46', c2:'#2a2e28', c3:'#e2d9c3', wp:'sword' },
+    kokona:  { b:'f', hs:'pony',  hc:'#e48aa6', o:'suit',    c1:'#33405a', c2:'#222836', c3:'#ffd86b', wp:'pistol' },
+    dunamis: { b:'f', hs:'hood',  hc:'#b0182e', o:'cloak',   c1:'#141015', c2:'#1f1418', c3:'#d1213e', wp:'rapier', bc:'#d1213e' },
+    rei:     { b:'f', hs:'long',  hc:'#6a4532', o:'coat',    c1:'#a8875c', c2:'#3a2f28', c3:'#7a1f2b', wp:'pistol' },
+    aoi:     { b:'f', hs:'bob',   hc:'#7b5bb5', o:'hoodie',  c1:'#ecebf0', c2:'#3b3550', c3:'#9b7bff', wp:'gauntlet' },
+    scarlet: { b:'f', hs:'long',  hc:'#a3121f', o:'dress',   c1:'#1a0c0f', c2:'#5a0d17', c3:'#e0203a', wp:'katana', bc:'#e0203a' },
+    lucy:    { b:'f', hs:'pony',  hc:'#e3c37a', o:'suit',    c1:'#2c2a3c', c2:'#e9e4da', c3:'#c9a24a', wp:'whip' },
+    moka:    { b:'f', hs:'short', hc:'#7a5236', o:'overall', c1:'#d07a2c', c2:'#4b4e55', c3:'#f2d14b', wp:'chainsaw' },
+    garcia:  { b:'o', hs:'slick', hc:'#9c9a96', o:'suit',    c1:'#3b3a38', c2:'#24231f', c3:'#b5893c', wp:'gauntlet', beard:1 },
+    yoruka:  { b:'f', hs:'long',  hc:'#3d2b52', o:'gown',    c1:'#e8e6e2', c2:'#2b2d33', c3:'#9b6cff', wp:'dagger' },
+    shoichi: { b:'m', hs:'short', hc:'#151313', o:'suit',    c1:'#1a1a1d', c2:'#111113', c3:'#9b1b25', wp:'sword' }
+  };
+  const SKIN = '#f1d9c4', LINE = '#141012';
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255; r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f); const c = v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'); return '#' + c(r) + c(g) + c(b); };
+
+  /* 자세: 관절 좌표 (보는 방향 오른쪽, 땅 y=145) */
+  const P = {
+    idle:  { h:[52,24], n:[51,35], sF:[55,41], sB:[46,41], hip:[50,80], kF:[56,110], fF:[59,145], kB:[44,111], fB:[41,145], eF:[59,58], hF:[63,72], eB:[42,58], hB:[42,73], w:-60 },
+    ready: { h:[56,30], n:[55,40], sF:[59,46], sB:[50,45], hip:[50,84], kF:[62,108], fF:[67,145], kB:[41,112], fB:[34,145], eF:[66,56], hF:[72,58], eB:[46,62], hB:[52,66], w:-25 },
+    atk:   { h:[66,32], n:[64,42], sF:[68,47], sB:[58,46], hip:[55,84], kF:[74,106], fF:[82,145], kB:[44,113], fB:[30,145], eF:[78,48], hF:[90,46], eB:[52,60], hB:[46,70], w:0, sm:'h' },
+    atk2:  { h:[62,30], n:[60,40], sF:[64,45], sB:[55,44], hip:[53,82], kF:[68,108], fF:[74,145], kB:[44,112], fB:[34,145], eF:[72,56], hF:[78,70], eB:[50,58], hB:[48,70], w:50, sm:'v' },
+    guard: { h:[49,27], n:[48,38], sF:[52,44], sB:[44,44], hip:[48,82], kF:[55,110], fF:[60,145], kB:[42,112], fB:[36,145], eF:[60,52], hF:[61,40], eB:[54,58], hB:[59,47], w:-95, gd:1 },
+    evade: { h:[38,34], n:[40,44], sF:[44,49], sB:[36,50], hip:[48,86], kF:[60,112], fF:[66,145], kB:[40,114], fB:[30,145], eF:[52,62], hF:[58,70], eB:[30,58], hB:[24,66], w:-20 },
+    hit:   { h:[42,30], n:[44,40], sF:[48,46], sB:[40,46], hip:[48,82], kF:[55,111], fF:[60,145], kB:[42,112], fB:[37,145], eF:[54,60], hF:[58,74], eB:[36,58], hB:[30,66], w:-140 },
+    stag:  { h:[58,46], n:[55,54], sF:[58,58], sB:[50,57], hip:[50,90], kF:[58,116], fF:[61,145], kB:[44,118], fB:[40,145], eF:[60,76], hF:[62,92], eB:[48,76], hB:[50,92], w:78 }
+  };
+  const GUN_W = { idle:30, ready:0, atk:-2, atk2:-14, guard:-55, evade:10, hit:-120, stag:80 };
+
+  const ln = (pts, w, col) => `<path d="M${pts.map(p => p.join(' ')).join(' L')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const limb = (pts, w, col) => ln(pts, w + 2.4, LINE) + ln(pts, w, col);
+  const mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+  /* ---- 머리 ---- */
+  function hairBack(L, h) {
+    const [x, y] = h, c = shade(L.hc, .82);
+    switch (L.hs) {
+      case 'long': return `<path d="M${x - 8} ${y - 5} C${x - 15} ${y + 8} ${x - 14} ${y + 32} ${x - 8} ${y + 44} L${x + 1} ${y + 38} C${x - 3} ${y + 24} ${x + 1} ${y + 10} ${x + 7} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+      case 'pony': return `<path d="M${x - 7} ${y - 4} C${x - 19} ${y - 2} ${x - 22} ${y + 18} ${x - 15} ${y + 32} C${x - 14} ${y + 20} ${x - 11} ${y + 8} ${x - 5} ${y + 3} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/><circle cx="${x - 8}" cy="${y - 2}" r="1.8" fill="${L.c3}"/>`;
+      case 'tied': return `<circle cx="${x - 4}" cy="${y - 11}" r="4.2" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+      case 'bob': return `<path d="M${x - 9} ${y - 3} C${x - 12} ${y + 8} ${x - 9} ${y + 13} ${x - 4} ${y + 13} L${x + 3} ${y + 10} L${x + 6} ${y} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+      case 'messy': return `<path d="M${x - 9} ${y - 4} L${x - 14} ${y + 4} L${x - 10} ${y + 6} L${x - 13} ${y + 13} L${x - 6} ${y + 11} L${x - 2} ${y + 14} L${x + 4} ${y + 6} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+      case 'hood': return `<path d="M${x - 12} ${y - 4} C${x - 12} ${y - 16} ${x + 9} ${y - 17} ${x + 11} ${y - 3} L${x + 9} ${y + 12} C${x + 2} ${y + 18} ${x - 10} ${y + 18} ${x - 13} ${y + 10} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.2"/>`;
+      default: return '';
+    }
+  }
+  function hairFront(L, h) {
+    const [x, y] = h, c = L.hc;
+    if (L.hs === 'hood') return `<path d="M${x - 9} ${y + 3} C${x - 4} ${y - 2} ${x + 2} ${y - 3} ${x + 5} ${y + 1} L${x + 3} ${y - 3} L${x + 1} ${y + 1} L${x - 2} ${y - 3} Z" fill="${c}"/><path d="M${x - 12} ${y - 2} C${x - 12} ${y - 15} ${x + 9} ${y - 16} ${x + 11} ${y - 3} C${x + 12} ${y + 3} ${x + 10} ${y + 6} ${x + 9} ${y + 10} C${x + 8} ${y} ${x + 4} ${y - 9} ${x - 3} ${y - 9} C${x - 8} ${y - 8} ${x - 10} ${y - 3} ${x - 10} ${y + 2} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.2"/><path d="M${x + 9} ${y + 8} C${x + 9} ${y} ${x + 5} ${y - 7} ${x} ${y - 8}" fill="none" stroke="${L.c3}" stroke-width="1.2"/>`;
+    if (L.hs === 'slick') return `<path d="M${x - 9.5} ${y + 2} C${x - 11} ${y - 12} ${x + 8} ${y - 14} ${x + 9.5} ${y - 3} C${x + 4} ${y - 7} ${x - 3} ${y - 6} ${x - 6} ${y + 1} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1"/>`;
+    const bang = L.hs === 'messy'
+      ? `L${x + 10} ${y - 1} L${x + 7} ${y + 1} L${x + 8} ${y + 5} L${x + 4} ${y + 1} L${x + 2} ${y + 5} L${x} ${y - 1} L${x - 3} ${y + 3}`
+      : `L${x + 9.6} ${y - 1} L${x + 7.4} ${y + 3.6} L${x + 5.6} ${y - 0.4} L${x + 3.4} ${y + 3.2} L${x + 1.6} ${y - 1.4} L${x - 1.6} ${y + 1.6}`;
+    const sp = L.hs === 'short' ? `<path d="M${x - 9.6} ${y - 4} C${x - 12} ${y + 2} ${x - 11} ${y + 6} ${x - 8} ${y + 8} L${x - 6} ${y + 3} Z" fill="${shade(c, .9)}" stroke="${LINE}" stroke-width="1" stroke-linejoin="round"/>` : '';
+    const side = (L.hs === 'long' || L.hs === 'bob') ? `<path d="M${x + 6} ${y - 3} C${x + 10} ${y + 4} ${x + 9} ${y + 10} ${x + 7} ${y + 14} L${x + 5} ${y + 6} Z" fill="${c}" stroke="${LINE}" stroke-width="1"/>` : '';
+    const hl = `<path d="M${x - 5} ${y - 7.6} Q${x + 1} ${y - 10.6} ${x + 6.4} ${y - 6.6}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.3" stroke-linecap="round"/>`;
+    const strand = `<path d="M${x - 2} ${y - 9} Q${x - 4} ${y - 3} ${x - 6} ${y + 1} M${x + 3} ${y - 9.6} Q${x + 3} ${y - 4} ${x + 1.6} ${y - 1}" fill="none" stroke="${shade(c, .7)}" stroke-width=".7"/>`;
+    return `${sp}<path d="M${x - 9.8} ${y + 3} C${x - 11} ${y - 12} ${x + 8} ${y - 15} ${x + 10.6} ${y - 4} ${bang} L${x - 6} ${y + 2} Z" fill="${c}" stroke="${LINE}" stroke-width="1.1" stroke-linejoin="round"/>${strand}${hl}${side}`;
+  }
+  function head(L, h, n, pose) {
+    const [x, y] = h, eyeClosed = pose === 'hit' || pose === 'stag';
+    const eye = eyeClosed ? `<path d="M${x + 2.3} ${y + 1.4} L${x + 5.4} ${y + 0.4}" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round"/>`
+      : [[x + 4.4, 1.6], [x - 1.4, 1.25]].map(([ex, rx]) => `<ellipse cx="${ex}" cy="${y + 1.2}" rx="${rx}" ry="2.4" fill="${L.ec || shade(L.hc, .55)}" stroke="${LINE}" stroke-width=".6"/><circle cx="${ex + .5}" cy="${y + .2}" r=".55" fill="#fff"/>`).join('');
+    const fierce = pose === 'atk' || pose === 'atk2' || pose === 'ready';
+    const brow = `<path d="M${x + 2.6} ${y - 2.4} L${x + 6.2} ${y - (fierce ? 1.8 : 3)}" stroke="${shade(L.hc, .5)}" stroke-width="1" stroke-linecap="round"/><path d="M${x - 2.6} ${y - (fierce ? 1.8 : 2.8)} L${x} ${y - 2.4}" stroke="${shade(L.hc, .5)}" stroke-width=".9" stroke-linecap="round"/>`;
+    const mouth = pose === 'atk' || pose === 'atk2' || pose === 'hit' ? `<path d="M${x + 4.6} ${y + 6.4} L${x + 6.6} ${y + 6.2}" stroke="${LINE}" stroke-width="1.1" stroke-linecap="round"/>` : `<path d="M${x + 5} ${y + 6.6} L${x + 6.4} ${y + 6.4}" stroke="${LINE}" stroke-width=".7" stroke-linecap="round"/>`;
+    const beard = L.beard ? `<path d="M${x - 2} ${y + 5} C${x} ${y + 11} ${x + 6} ${y + 11} ${x + 7} ${y + 6} C${x + 4} ${y + 8} ${x + 1} ${y + 7} ${x - 2} ${y + 5} Z" fill="${L.hc}" stroke="${LINE}" stroke-width=".8"/>` : '';
+    return `${limb([n, [x - 1, y + 6]], 4.6, SKIN)}
+      <path d="M${x - 8.6} ${y} C${x - 8.6} ${y - 11} ${x + 8.6} ${y - 11} ${x + 8.8} ${y} C${x + 9} ${y + 4} ${x + 8} ${y + 7} ${x + 5} ${y + 9.4} C${x + 2} ${y + 11} ${x - 3} ${y + 10} ${x - 6} ${y + 7} C${x - 8} ${y + 5} ${x - 8.6} ${y + 3} ${x - 8.6} ${y} Z" fill="${SKIN}" stroke="${LINE}" stroke-width="1.2"/>
+      <path d="M${x - 6} ${y + 7} C${x - 2} ${y + 10} ${x + 2} ${y + 10.6} ${x + 5} ${y + 9.4}" fill="none" stroke="${shade(SKIN, .78)}" stroke-width="1"/>
+      ${eye}${brow}${mouth}${beard}`;
+  }
+
+  /* ---- 몸통·옷 ---- */
+  function torso(L, J) {
+    const sF = [J.sF[0] + 1.5, J.sF[1] - 1], sB = [J.sB[0] - 1.5, J.sB[1] - 1];
+    const hF = [J.hip[0] + 8.5 * (L.b === 'f' ? 1.08 : 1), J.hip[1] + 1], hB = [J.hip[0] - 8.5 * (L.b === 'f' ? 1.08 : 1), J.hip[1] + 1];
+    const waist = mid(J.n, J.hip, .62), wF = [waist[0] + 7.4 * (L.b === 'f' ? .82 : 1.02), waist[1]], wB = [waist[0] - 7.4 * (L.b === 'f' ? .82 : 1.02), waist[1]];
+    const body = `<path d="M${sB.join(' ')} Q${J.n[0]} ${J.n[1] + 3} ${sF.join(' ')} L${wF.join(' ')} L${hF.join(' ')} L${hB.join(' ')} L${wB.join(' ')} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.3" stroke-linejoin="round"/>`;
+    let under = '', over = '';
+    const kneeY = Math.max(J.kF[1], J.kB[1]);
+    const tailF = [Math.max(J.kF[0], J.kB[0]) + 5, kneeY + 6], tailB = [Math.min(J.kF[0], J.kB[0]) - 6, kneeY + 8];
+    if (L.o === 'coat' || L.o === 'gown' || L.o === 'cloak' || L.o === 'robe') {
+      const len = L.o === 'robe' ? 1.25 : 1, tF = [tailF[0], J.hip[1] + (tailF[1] - J.hip[1]) * len], tB = [tailB[0], J.hip[1] + (tailB[1] - J.hip[1]) * len];
+      under = `<path d="M${hB[0] - 1} ${hB[1] - 2} L${tB.join(' ')} L${mid(tB, tF).join(' ')} L${tF.join(' ')} L${hF[0] + 1} ${hF[1] - 2} Z" fill="${shade(L.c1, .78)}" stroke="${LINE}" stroke-width="1.2" stroke-linejoin="round"/>`;
+      over = `<path d="M${hF[0] + 1} ${hF[1] - 2} L${tF.join(' ')} L${tF[0] - 6} ${tF[1] + 1} L${J.hip[0] + 1} ${J.hip[1] + 2} Z" fill="${L.c1}" stroke="${LINE}" stroke-width="1.1" stroke-linejoin="round"/>`;
+      if (L.o === 'gown') over += `<path d="M${wB[0] + 1} ${wB[1] + 1} L${wF[0] - 1} ${wF[1] + 1}" stroke="${L.c2}" stroke-width="3.4"/><rect x="${waist[0] - 4}" y="${waist[1] - 8}" width="7" height="6" rx="1" fill="${L.c2}" stroke="${LINE}" stroke-width=".7"/>`;
+      if (L.o === 'cloak') over += `<path d="M${sB[0] - 2} ${sB[1]} C${sB[0] - 8} ${sB[1] + 20} ${tB[0] - 2} ${tB[1] - 10} ${tB[0] - 3} ${tB[1] + 2}" fill="none" stroke="${L.c3}" stroke-width="1.2"/>`;
+    }
+    if (L.o === 'dress') {
+      const sk = [[hB[0] - 2, hB[1] - 3], [tailB[0] - 2, J.hip[1] + 22], [tailF[0] + 2, J.hip[1] + 22], [hF[0] + 2, hF[1] - 3]];
+      over = `<path d="M${sk.map(p => p.join(' ')).join(' L')} Z" fill="${L.c2}" stroke="${LINE}" stroke-width="1.2" stroke-linejoin="round"/><path d="M${sk[1].join(' ')} L${sk[2].join(' ')}" stroke="${L.c3}" stroke-width="1.6"/>`;
+    }
+    let acc = '';
+    if (L.o === 'suit' || L.o === 'coat') acc = `<path d="M${J.n[0] + 1} ${J.n[1] + 4} L${waist[0] + 1.5} ${waist[1] - 4}" stroke="${L.c3}" stroke-width="2.2" stroke-linecap="round"/><path d="M${J.n[0] - 2} ${J.n[1] + 3} L${J.n[0] + 1} ${J.n[1] + 9} L${J.n[0] + 4} ${J.n[1] + 3}" fill="#f4efe6" stroke="${LINE}" stroke-width=".7"/>`;
+    if (L.o === 'hoodie') acc = `<path d="M${J.sB[0] - 1} ${J.sB[1] - 2} C${J.sB[0] - 6} ${J.sB[1] + 6} ${J.n[0] - 2} ${J.n[1] + 8} ${J.n[0] + 2} ${J.n[1] + 3}" fill="${shade(L.c1, .85)}" stroke="${LINE}" stroke-width="1"/><path d="M${wB[0] + 2} ${wF[1] + 4} L${wF[0] - 1} ${wF[1] + 4}" stroke="${L.c3}" stroke-width="1.4"/>`;
+    if (L.o === 'padding') acc = [.3, .55, .8].map(t => { const a = mid(sB, hB, t), b = mid(sF, hF, t); return `<path d="M${a.join(' ')} L${b.join(' ')}" stroke="${shade(L.c1, .7)}" stroke-width="1.2"/>`; }).join('');
+    if (L.o === 'overall') acc = `<path d="M${wB[0] + 1} ${wB[1] - 4} L${wF[0] - 1} ${wF[1] - 4} L${hF[0]} ${hF[1]} L${hB[0]} ${hB[1]} Z" fill="${L.c2}" stroke="${LINE}" stroke-width="1"/><path d="M${mid(J.sB, J.sF, .3).join(' ')} L${wB[0] + 2} ${wB[1] - 4} M${mid(J.sB, J.sF, .75).join(' ')} L${wF[0] - 2} ${wF[1] - 4}" stroke="${L.c2}" stroke-width="2"/>`;
+    if (L.o === 'robe') acc = `<path d="M${J.n[0] - 3} ${J.n[1] + 2} L${waist[0] + 3} ${waist[1] + 2}" stroke="${L.c3}" stroke-width="1.6"/><path d="M${wB[0]} ${wB[1] + 2} L${wF[0]} ${wF[1] + 2}" stroke="${L.c2}" stroke-width="4"/>`;
+    const shadeP = `<path d="M${sB.join(' ')} Q${J.n[0] - 2} ${J.n[1] + 4} ${mid(sB, sF, .42).join(' ')} L${mid(wB, wF, .38).join(' ')} L${mid(hB, hF, .36).join(' ')} L${hB.join(' ')} L${wB.join(' ')} Z" fill="#000" opacity=".2"/>`;
+    const rim = `<path d="M${sF.join(' ')} L${wF.join(' ')} L${hF.join(' ')}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.1"/>`;
+    const belt = L.o === 'dress' || L.o === 'robe' || L.o === 'overall' ? '' : `<path d="M${mid(hB, wB, .35).join(' ')} L${mid(hF, wF, .35).join(' ')}" stroke="${shade(L.c2, .7)}" stroke-width="2.4"/><rect x="${mid(mid(hB, wB, .35), mid(hF, wF, .35), .58)[0] - 1.6}" y="${mid(mid(hB, wB, .35), mid(hF, wF, .35), .58)[1] - 1.6}" width="3.2" height="3.2" fill="${L.c3}" stroke="${LINE}" stroke-width=".5"/>`;
+    const btn = L.o === 'suit' || L.o === 'coat' || L.o === 'gown' ? [.45, .7].map(t => { const q = mid(mid(J.n, waist, t), mid(sF, wF, t), .35); return `<circle cx="${q[0]}" cy="${q[1]}" r=".9" fill="${shade(L.c1, .55)}"/>`; }).join('') : '';
+    return { under, body: body + shadeP + acc + btn + belt + rim, over };
+  }
+
+  /* ---- 무기 ---- */
+  function weapon(L, J, pose) {
+    const gun = L.wp === 'pistol' || L.wp === 'rifle';
+    const a = gun ? (GUN_W[pose] ?? 0) : J.w, [x, y] = J.hF;
+    let g = '', blade = '#d9dee4';
+    switch (L.wp) {
+      case 'saber': g = `<path d="M-2 -1.6 L36 -2.4 Q42 -1 44 1 L-2 1.6 Z" fill="${blade}" stroke="${LINE}" stroke-width=".8"/><path d="M-3 -4 Q1 -5 2 0 Q1 5 -3 4" fill="none" stroke="${L.c3}" stroke-width="1.6"/><rect x="-10" y="-1.6" width="8" height="3.2" rx="1" fill="#2b2420"/>`; break;
+      case 'dao': g = `<path d="M-2 -2 L30 -3 Q40 -4 42 2 L30 5 L-2 2 Z" fill="${blade}" stroke="${LINE}" stroke-width=".8"/><rect x="-3" y="-4" width="2.4" height="8" fill="${L.c3}"/><rect x="-11" y="-1.7" width="8" height="3.4" rx="1" fill="#3a2a1e"/><path d="M-11 0 C-15 2 -16 6 -13 8" stroke="#c43a2a" stroke-width="1.2" fill="none"/>`; break;
+      case 'katana': g = `<path d="M-1 -1.3 Q22 -3.2 46 -1 L46 .4 Q22 -.8 -1 1.3 Z" fill="${L.bc || blade}" stroke="${LINE}" stroke-width=".7"/><ellipse cx="-1.5" cy="0" rx="1.4" ry="3.6" fill="#2a2a2e"/><rect x="-12" y="-1.4" width="10" height="2.8" rx="1" fill="#2b2430"/>`; break;
+      case 'rapier': g = `<path d="M0 -.9 L44 -.3 L46 0 L44 .3 L0 .9 Z" fill="${L.bc || blade}" stroke="${LINE}" stroke-width=".6"/><path d="M-1 -5 C4 -5 4 5 -1 5" fill="none" stroke="${L.c3}" stroke-width="1.8"/><circle cx="-2" cy="0" r="2.6" fill="none" stroke="${L.c3}" stroke-width="1.2"/><rect x="-9" y="-1.3" width="7" height="2.6" rx="1" fill="#1a1416"/>${L.bc ? `<circle cx="2" cy="-4" r="2.2" fill="${L.bc}"/>` : ''}`; break;
+      case 'sword': g = `<path d="M0 -2 L34 -2 L38 0 L34 2 L0 2 Z" fill="${blade}" stroke="${LINE}" stroke-width=".8"/>${L.c3 === '#7fd2ff' ? '<path d="M4 0 L33 0" stroke="#7fd2ff" stroke-width="1.2" opacity=".9"/>' : ''}<rect x="-2" y="-5" width="2.6" height="10" fill="${L.c3}" stroke="${LINE}" stroke-width=".5"/><rect x="-10" y="-1.6" width="8" height="3.2" rx="1" fill="#2b2420"/>`; break;
+      case 'cane': g = `<path d="M-6 0 L38 0" stroke="#1c1c22" stroke-width="3" stroke-linecap="round"/><path d="M18 -.6 L40 0" stroke="${blade}" stroke-width="1.6"/><circle cx="-8" cy="0" r="2.6" fill="${L.c3}" stroke="${LINE}" stroke-width=".6"/>`; break;
+      case 'club': g = `<path d="M-4 0 L40 0" stroke="#bfc4c9" stroke-width="2" stroke-linecap="round"/><path d="M38 -2 L46 -1 L46 4 L38 3 Z" fill="#8c9096" stroke="${LINE}" stroke-width=".7"/><rect x="-10" y="-1.8" width="8" height="3.6" rx="1" fill="#2a2420"/>`; break;
+      case 'dagger': g = `<path d="M0 -1.8 L20 -1 L24 0 L20 1 L0 1.8 Z" fill="${L.c3}" stroke="${LINE}" stroke-width=".7"/><rect x="-1.5" y="-3.4" width="2" height="6.8" fill="#2a2430"/><rect x="-8" y="-1.4" width="6.5" height="2.8" rx="1" fill="#1d1a22"/>`; break;
+      case 'chainsaw': g = `<rect x="-6" y="-6" width="16" height="11" rx="2.5" fill="${L.c1}" stroke="${LINE}" stroke-width=".9"/><path d="M10 -3 L38 -3 Q42 0 38 3 L10 3 Z" fill="#9ea3a8" stroke="${LINE}" stroke-width=".8"/><path d="M12 -3 L36 -3 M12 3 L36 3" stroke="#3a3a3a" stroke-width="1.2" stroke-dasharray="1.6 1.4"/><rect x="-3" y="-9" width="9" height="3" rx="1" fill="#2a2a2a"/>`; break;
+      case 'pistol': g = `<path d="M-2 -3 L14 -3 L14 1 L3 1 L1 7 L-3 7 L-2 1 Z" fill="#2a2b30" stroke="${LINE}" stroke-width=".7"/><rect x="1" y="-4" width="12" height="1.6" fill="#55575e"/>${pose === 'atk' || pose === 'atk2' ? '<path d="M15 -1 L26 -5 L23 -1 L28 1 L23 2 L25 6 Z" fill="#ffd86b" opacity=".95"/>' : ''}`; break;
+      case 'whip': {
+        const long = pose === 'atk' || pose === 'atk2';
+        g = long ? `<path d="M0 0 C14 -10 28 8 44 -2 C50 -6 56 -2 60 2" fill="none" stroke="#3a2418" stroke-width="1.8" stroke-linecap="round"/><path d="M40 -4 Q52 -14 64 -2" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1"/>` : `<path d="M0 0 C6 8 2 16 -4 20 C-8 23 -4 28 2 26" fill="none" stroke="#3a2418" stroke-width="1.8" stroke-linecap="round"/>`;
+        g += `<rect x="-7" y="-1.6" width="7" height="3.2" rx="1" fill="${L.c3}"/>`; break; }
+      case 'gauntlet': return `<g transform="translate(${x} ${y})"><rect x="-4" y="-5.5" width="11" height="11" rx="3.5" fill="${L.c3}" stroke="${LINE}" stroke-width="1"/><rect x="-6" y="-4" width="5" height="8" rx="2" fill="${shade(L.c3, .7)}" stroke="${LINE}" stroke-width=".8"/>${pose === 'atk' || pose === 'atk2' ? `<path d="M9 -7 L16 -3 M10 0 L18 0 M9 7 L16 3" stroke="${L.c3}" stroke-width="1.4" stroke-linecap="round"/>` : ''}</g>`;
+    }
+    return `<g transform="translate(${x} ${y}) rotate(${a})">${g}</g>`;
+  }
+  function smear(J, L) {
+    if (!J.sm || L.wp === 'pistol' || L.wp === 'gauntlet' || L.wp === 'whip') return '';
+    const [x, y] = J.hF, col = L.bc || '#fff';
+    return J.sm === 'h' ? `<path d="M${x - 8} ${y - 24} Q${x + 34} ${y - 22} ${x + 44} ${y + 2} Q${x + 30} ${y - 10} ${x - 4} ${y - 14} Z" fill="${col}" opacity=".42"/>`
+      : `<path d="M${x - 14} ${y - 40} Q${x + 26} ${y - 36} ${x + 30} ${y + 10} Q${x + 16} ${y - 20} ${x - 10} ${y - 30} Z" fill="${col}" opacity=".42"/>`;
+  }
+
+  /* ---- 사람 ---- */
+  function widen(J0, L) {
+    const J = JSON.parse(JSON.stringify(J0)), k = L.b === 'f' ? 1.75 : 2.15;
+    const dF = (J.sF[0] - J.n[0]) * (k - 1), dB = (J.sB[0] - J.n[0]) * (k - 1);
+    for (const q of ['sF', 'eF', 'hF']) J[q][0] += dF;
+    for (const q of ['sB', 'eB', 'hB']) J[q][0] += dB;
+    J.sF[1] += 1; J.sB[1] += 1;
+    return J;
+  }
+  function human(L, pose) {
+    const J = widen(P[pose] || P.idle, L), back = shade(L.c1, .72), pant = L.o === 'dress' ? '#1b1a1f' : L.c2;
+    const t = torso(L, J);
+    const hw = L.b === 'f' ? 4.6 : 4, hipF = [J.hip[0] + hw, J.hip[1]], hipB = [J.hip[0] - hw, J.hip[1]];
+    const shoe = (f, k) => { const dir = f[0] >= k[0] - 2 ? 1 : 1; return `<path d="M${f[0] - 3} ${f[1] - 3} L${f[0] + 5 * dir} ${f[1] - 2.4} Q${f[0] + 7 * dir} ${f[1]} ${f[0] + 4 * dir} ${f[1] + .8} L${f[0] - 3} ${f[1] + .8} Z" fill="#17151a" stroke="${LINE}" stroke-width=".8"/>`; };
+    const hand = (p, c) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.9" fill="${c || SKIN}" stroke="${LINE}" stroke-width=".9"/>`;
+    const gl = L.wp === 'gauntlet';
+    return [
+      `<ellipse cx="${(J.fF[0] + J.fB[0]) / 2}" cy="146" rx="${Math.abs(J.fF[0] - J.fB[0]) / 2 + 12}" ry="3.2" fill="rgba(0,0,0,.35)"/>`,
+      hairBack(L, J.h),
+      limb([J.sB, J.eB, J.hB], 7, back), hand(J.hB),
+      limb([hipB, J.kB, J.fB], 9, shade(pant, .8)), shoe(J.fB, J.kB),
+      t.under,
+      limb([hipF, J.kF, J.fF], 9.2, pant), shoe(J.fF, J.kF),
+      t.body, t.over,
+      head(L, J.h, J.n, pose), hairFront(L, J.h),
+      smear(J, L),
+      limb([J.sF, J.eF, J.hF], 7.2, L.c1),
+      gl ? '' : weapon(L, J, pose), gl ? weapon(L, J, pose) : hand(J.hF),
+      J.gd ? `<path d="M${J.hF[0] + 8} ${J.hF[1] - 20} Q${J.hF[0] + 16} ${J.hF[1] + 6} ${J.hF[0] + 6} ${J.hF[1] + 34}" fill="none" stroke="#9fd8ff" stroke-width="2.2" opacity=".7"/>` : ''
+    ].join('');
+  }
+
+  /* ---- 보스: 유리 조각으로 된 형상 (원작 디자인을 따르지 않는 추상형) ---- */
+  function shard(a, b, w, fill, stroke) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = Math.hypot(dx, dy) || 1, nx = -dy / L2 * w, ny = dx / L2 * w, m = mid(a, b); return `<path d="M${a.join(' ')} L${m[0] + nx} ${m[1] + ny} L${b.join(' ')} L${m[0] - nx} ${m[1] - ny} Z" fill="${fill}" stroke="${stroke}" stroke-width=".9" stroke-linejoin="round"/>`; }
+  function crystal(ref, pose) {
+    const J = P[pose] || P.idle, light = ref === 'hikari';
+    const f1 = light ? 'url(#cgL)' : 'url(#cgD)', st = light ? '#6f9ed0' : '#d22f3a', f2 = light ? '#cfe3f6' : '#241a22';
+    const defs = `<defs><linearGradient id="cgL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#cfe2f5"/><stop offset="1" stop-color="#8fb2d8"/></linearGradient><linearGradient id="cgD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2c36"/><stop offset=".6" stop-color="#17111a"/><stop offset="1" stop-color="#050307"/></linearGradient></defs>`;
+    const [hx, hy] = J.h, hip = J.hip;
+    const wm = mid(J.n, hip, .6);
+    const body = `<path d="M${J.sB[0] - 7} ${J.sB[1] + 1} L${J.n[0]} ${J.n[1] - 1} L${J.sF[0] + 7} ${J.sF[1] + 1} L${wm[0] + 6} ${wm[1]} L${hip[0] + 9} ${hip[1] + 4} L${hip[0] + 3} ${hip[1] + 12} L${hip[0] - 6} ${hip[1] + 11} L${hip[0] - 9} ${hip[1] + 3} L${wm[0] - 6} ${wm[1]} Z" fill="${f1}" stroke="${st}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M${J.n[0]} ${J.n[1] + 3} L${wm[0] + 1} ${wm[1] + 2} L${hip[0] - 1} ${hip[1] + 10} M${J.sF[0] + 4} ${J.sF[1] + 3} L${wm[0] + 3} ${wm[1] - 4} M${J.sB[0] - 4} ${J.sB[1] + 4} L${wm[0] - 3} ${wm[1]}" stroke="${st}" stroke-width=".8" opacity=".8" fill="none"/>`;
+    const headS = `<path d="M${hx} ${hy - 11} L${hx + 8} ${hy - 1} L${hx + 3} ${hy + 10} L${hx - 7} ${hy + 6} L${hx - 8} ${hy - 4} Z" fill="${f1}" stroke="${st}" stroke-width="1.1" stroke-linejoin="round"/><path d="M${hx + 1} ${hy} L${hx + 6} ${hy - 1}" stroke="${light ? '#4aa3ff' : '#ff3446'}" stroke-width="1.6" stroke-linecap="round"/>`;
+    const fx = light
+      ? `<rect x="${J.hF[0] + 4}" y="${J.hF[1] - 18}" width="16" height="26" rx="1.5" transform="rotate(${J.w / 3} ${J.hF[0] + 12} ${J.hF[1] - 5})" fill="url(#cgL)" stroke="#6f9ed0" stroke-width="1.1" opacity=".95"/><path d="M${J.hF[0] + 7} ${J.hF[1] - 15} L${J.hF[0] + 12} ${J.hF[1] - 15}" stroke="#fff" stroke-width="1.2"/>`
+      : `<g transform="translate(${J.hF[0]} ${J.hF[1]}) rotate(${J.w})"><path d="M0 -2 L40 -4 L48 0 L40 4 L0 2 Z" fill="url(#cgD)" stroke="#d22f3a" stroke-width="1"/><path d="M6 0 L40 0" stroke="#d22f3a" stroke-width=".8"/></g>`;
+    const orb = [[-14, -6], [10, -20], [-18, 30], [20, 40]].map(([dx, dy], i) => `<path d="M${hip[0] + dx} ${hip[1] + dy - 40} l3 -5 l3 5 l-3 4 Z" fill="${f2}" stroke="${st}" stroke-width=".7" opacity=".85" class="orb o${i}"/>`).join('');
+    return defs + `<ellipse cx="${hip[0]}" cy="146" rx="20" ry="3.4" fill="rgba(0,0,0,.4)"/>` + orb
+      + shard([J.sB[0] - 5, J.sB[1] + 2], J.eB, 4.4, f2, st) + shard(J.eB, J.hB, 3.8, f2, st)
+      + shard([hip[0] - 4, hip[1] + 8], J.kB, 5.2, f2, st) + shard(J.kB, J.fB, 4.2, f2, st)
+      + shard([hip[0] + 4, hip[1] + 8], J.kF, 5.4, f1, st) + shard(J.kF, J.fF, 4.4, f1, st)
+      + body + headS + shard([J.sF[0] + 5, J.sF[1] + 2], J.eF, 4.6, f1, st) + shard(J.eF, J.hF, 4, f1, st) + fx;
+  }
+
+  function svg(u, side, pose) {
+    pose = pose || 'idle';
+    const inner = u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose);
+    return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
+  }
+  return { svg, LOOKS, POSES:Object.keys(P) };
+})();
+if (typeof module !== 'undefined') module.exports = { FIG };
+
 /* ===== 전투 무대: 토큰 배치, 의도 선, 실시간 연출 ===== */
 const ARENA = (() => {
   const $ = id => document.getElementById(id);
@@ -1415,21 +1632,6 @@ const ARENA = (() => {
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
-  function figSvg(u, side) {
-    const r = typeof ENGINE !== 'undefined' && !u.boss ? ENGINE.rosterById(u.ref) : null;
-    const ty = r ? (r.w[0] && r.w[0].ty) : (u.ref === 'hikari' ? '타' : '관');
-    const h = !u.boss ? hue(u.ref) : (u.ref === 'hikari' ? 210 : 350);
-    const body = !u.boss ? `hsl(${h} 42% 42%)` : u.ref === 'hikari' ? '#c9ccd6' : '#2a2328';
-    const trim = !u.boss ? (side === 'a' ? `hsl(${h} 50% 70%)` : '#e0454f') : u.ref === 'hikari' ? '#7f8aa8' : '#b81f2b';
-    const wpn = ty === '관' ? '<path d="M43 40 L62 37" stroke="#333" stroke-width="3" stroke-linecap="round"/><rect x="40" y="38" width="6" height="7" rx="1" fill="#333"/>'
-      : ty === '타' ? '<path d="M44 46 L55 26" stroke="#4a3a2a" stroke-width="7" stroke-linecap="round"/>'
-      : '<path d="M44 46 L60 16" stroke="#cfd6dc" stroke-width="3.2" stroke-linecap="round"/><path d="M42 49 L48 43" stroke="#333" stroke-width="4" stroke-linecap="round"/>';
-    return `<svg viewBox="0 0 64 92" aria-hidden="true"><ellipse cx="30" cy="88" rx="19" ry="4" fill="rgba(0,0,0,.25)"/>
-      <path d="M21 62 L18 86 M39 62 L42 86" stroke="${body}" stroke-width="6" stroke-linecap="round"/>
-      <path d="M17 31 Q30 24 43 31 L47 64 L13 64 Z" fill="${body}"/><path d="M17 31 Q30 24 43 31" fill="none" stroke="${trim}" stroke-width="2.5"/>
-      <path d="M44 34 L46 50" stroke="${body}" stroke-width="5" stroke-linecap="round"/>${wpn}
-      <circle cx="30" cy="15" r="10" fill="#e9dccb" stroke="${trim}" stroke-width="2"/></svg>`;
-  }
   let OPT = {};
   /* 한 줄에 몇 명이 서는지에 따라 전투판 높이를 늘리고, 토큰이 판 밖으로 나가지 않게 맞춘다 */
   function rowsOf(n) { const c = n <= 3 ? 1 : n <= 8 ? 2 : 3; return Math.ceil(n / c); }
@@ -1450,9 +1652,71 @@ const ARENA = (() => {
       if (d) el.style.top = (parseFloat(getComputedStyle(el).top) + d) + 'px';
     }
   }
+  /* ---------- 배경 ---------- */
+  function bgSvg(kind) {
+    if (kind === 'pvp') {
+      const bld = Array.from({ length:22 }, (_, i) => { const w = 30 + (i * 37 % 40), h = 90 + (i * 53 % 160), x = i * 48 - 10; let win = ''; for (let yy = 440 - h + 12; yy < 420; yy += 14) for (let xx = x + 5; xx < x + w - 5; xx += 9) if ((xx * 7 + yy * 3) % 5 < 2) win += `<rect x="${xx}" y="${yy}" width="3.5" height="5" fill="#f6d68a" opacity=".55"/>`; return `<rect x="${x}" y="${440 - h}" width="${w}" height="${h}" fill="#141019"/>${win}`; }).join('');
+      return `<svg viewBox="0 0 1000 440" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140d22"/><stop offset=".7" stop-color="#3b1d33"/><stop offset="1" stop-color="#5a2a32"/></linearGradient></defs>
+        <rect width="1000" height="440" fill="url(#sky)"/><circle cx="790" cy="80" r="34" fill="#f3e6c8" opacity=".9"/><circle cx="790" cy="80" r="60" fill="#f3e6c8" opacity=".08"/>${bld}
+        <rect x="0" y="300" width="1000" height="140" fill="#1a1418"/><path d="M0 300 H1000" stroke="#3a2a30" stroke-width="3"/>${Array.from({ length:26 }, (_, i) => `<path d="M${i * 40} 300 V262" stroke="#2c2228" stroke-width="3"/>`).join('')}<path d="M0 266 H1000" stroke="#2c2228" stroke-width="3"/></svg>`;
+    }
+    const lamps = Array.from({ length:7 }, (_, i) => `<rect x="${60 + i * 140}" y="18" width="80" height="6" rx="3" fill="#e9f2ff"/><rect x="${40 + i * 140}" y="22" width="120" height="40" fill="url(#lampg)"/>`).join('');
+    const tiles = Array.from({ length:18 }, (_, i) => `<path d="M0 ${70 + i * 14} H1000" stroke="#ffffff" stroke-opacity=".035"/>`).join('') + Array.from({ length:40 }, (_, i) => `<path d="M${i * 26} 70 V320" stroke="#ffffff" stroke-opacity=".025"/>`).join('');
+    const wins = Array.from({ length:9 }, (_, i) => `<rect x="${120 + i * 92}" y="128" width="62" height="44" rx="6" fill="url(#wing)" stroke="#0b0a0d" stroke-width="3"/>`).join('');
+    const mirrors = [[52, 96, -4], [902, 92, 5]].map(([x, y, r]) => `<g transform="rotate(${r} ${x + 24} ${y + 60})"><rect x="${x}" y="${y}" width="48" height="128" rx="3" fill="url(#mirg)" stroke="#a9b9cc" stroke-width="2"/><path d="M${x + 6} ${y + 30} L${x + 30} ${y + 58} L${x + 18} ${y + 88} M${x + 30} ${y + 58} L${x + 44} ${y + 66}" stroke="#ffffff" stroke-opacity=".55" fill="none"/></g>`).join('');
+    return `<svg viewBox="0 0 1000 440" preserveAspectRatio="xMidYMax slice"><defs>
+        <linearGradient id="wallg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0b10"/><stop offset=".5" stop-color="#1b1820"/><stop offset="1" stop-color="#241b20"/></linearGradient>
+        <linearGradient id="lampg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfeaff" stop-opacity=".22"/><stop offset="1" stop-color="#dfeaff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/><stop offset="1" stop-color="#d98a4a" stop-opacity=".55"/></linearGradient>
+        <linearGradient id="carg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f4a"/><stop offset="1" stop-color="#1c1f26"/></linearGradient>
+        <linearGradient id="mirg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe8f3" stop-opacity=".75"/><stop offset=".5" stop-color="#7d8ea6" stop-opacity=".45"/><stop offset="1" stop-color="#e9eef6" stop-opacity=".7"/></linearGradient></defs>
+      <rect width="1000" height="440" fill="url(#wallg)"/>${tiles}${lamps}
+      <rect x="90" y="110" width="860" height="120" rx="18" fill="url(#carg)" stroke="#0b0a0d" stroke-width="4"/><rect x="90" y="182" width="860" height="8" fill="#b81f2b"/>${wins}
+      <rect x="455" y="84" width="90" height="22" rx="4" fill="#0f0e12" stroke="#b81f2b" stroke-width="2"/><text x="500" y="100" fill="#f3ece2" font-size="13" text-anchor="middle" font-family="sans-serif" font-weight="700">3호선</text>
+      ${mirrors}
+      <rect x="0" y="232" width="1000" height="26" fill="#0e0d11"/><rect x="0" y="252" width="1000" height="8" fill="#d8b23c" opacity=".75"/>${Array.from({ length:50 }, (_, i) => `<circle cx="${i * 20 + 10}" cy="256" r="1.6" fill="#6b5718"/>`).join('')}
+      <rect x="0" y="260" width="1000" height="180" fill="#1a1517"/></svg>`;
+  }
+  let bgKind = '';
+  function setBg() { const k = S && S.opts && S.opts.mode === 'pvp' ? 'pvp' : 'rail'; const el = $('bg'); if (el && bgKind !== k) { el.innerHTML = bgSvg(k); bgKind = k; } }
+  /* ---------- 카메라 ---------- */
+  let camT = 'translate(0px,0px) scale(1)', camScale = 1;
+  function cam(ids, scale, dur) {
+    const c = $('cam'); if (!c) return;
+    let next = 'translate(0px,0px) scale(1)', sc = 1;
+    if (ids && ids.length && scale > 1) {
+      const a = $('arena'), Wd = a.clientWidth, Hd = a.clientHeight;
+      const pts = ids.map(id => { const t = $('tk-' + id); if (!t) return null; const o = off[id] || [0, 0]; return [t.offsetLeft + o[0], t.offsetTop + o[1]]; }).filter(Boolean);
+      if (pts.length) {
+        const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, my = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+        let tx = Wd / 2 - scale * mx, ty = Hd * .52 - scale * my;
+        tx = Math.min(0, Math.max(Wd - scale * Wd, tx)); ty = Math.min(0, Math.max(Hd - scale * Hd, ty));
+        next = `translate(${tx}px,${ty}px) scale(${scale})`; sc = scale;
+      }
+    }
+    if (next === camT) return;
+    c.animate([{ transform:camT }, { transform:next }], { duration:skipFn() ? 0 : (dur || 420) / speed, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' });
+    camT = next; camScale = sc;
+    $('arena').classList.toggle('focus', sc > 1);
+  }
+  function camReset(dur) { cam(null, 1, dur); }
+  /* ---------- 자세 ---------- */
+  const poseNow = {};
+  function setPose(id, pose) {
+    const t = $('tk-' + id), u = S && S.units[id]; if (!t || !u) return;
+    if (t.classList.contains('dead')) pose = 'hit';
+    if (poseNow[id] === pose) return; poseNow[id] = pose;
+    const f = t.querySelector('.fig'); const old = f && f.querySelector('svg'); if (!old) return;
+    old.outerHTML = FIG.svg(u, u.side === 'enemy' ? 'e' : 'a', pose);
+  }
+  const stagSet = new Set();
+  function idleAll() { if (!S) return; for (const id of [...S.allies, ...S.enemies]) setPose(id, stagSet.has(id) ? 'stag' : 'idle'); }
   function build(state, getPick, opt) {
     S = state; if (!S) return; OPT = opt || {};
-    sizeArena();
+    sizeArena(); setBg();
+    for (const k of Object.keys(poseNow)) delete poseNow[k];
+    stagSet.clear(); for (const id of [...S.allies, ...S.enemies]) if (S.units[id] && S.units[id].stag) stagSet.add(id);
+    { const c = $('cam'); if (c) { c.getAnimations().forEach(a => a.cancel()); c.style.transform = ''; } camT = 'translate(0px,0px) scale(1)'; camScale = 1; $('arena').classList.remove('focus'); }
     const P = homes(S), box = $('toks');
     const ids = [...S.allies, ...S.enemies];
     box.innerHTML = ids.map(id => {
@@ -1461,7 +1725,7 @@ const ARENA = (() => {
       const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
         .map(([k, v]) => `<i class="mc ${['str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
       return `<div class="tok ${side} ${u.boss ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%">
-        <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${figSvg(u, side)}</div>
+        <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${FIG.svg(u, side, u.stag ? 'stag' : 'idle')}</div>
         <div class="np"><b>${esc(u.boss ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
           <span class="mb hp"><i style="width:${Math.max(0, u.hp) / u.mhp * 100}%"></i></span><span class="mb sg"><i style="width:${Math.max(0, u.st) / u.mst * 100}%"></i></span>
           <span class="mcs">${chips}</span></div>
@@ -1502,7 +1766,7 @@ const ARENA = (() => {
   /* ---------- 연출 도구 ---------- */
   const fig = id => { const t = $('tk-' + id); return t && t.querySelector('.fig'); };
   const off = {};
-  function moveTo(id, dx, dy, dur) { const f = fig(id); if (!f) return; { const a = $('arena').getBoundingClientRect(), [cx, cy] = center(id); dy = Math.max(70 - cy, Math.min(a.height - 70 - cy, dy)); dx = Math.max(40 - cx, Math.min(a.width - 40 - cx, dx)); } const from = off[id] || [0, 0]; off[id] = [dx, dy]; f.animate([{ transform:`translate(${from[0]}px,${from[1]}px)` }, { transform:`translate(${dx}px,${dy}px)` }], { duration:skipFn() ? 0 : dur / speed, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' }); }
+  function moveTo(id, dx, dy, dur) { const f = fig(id); if (!f) return; { const a = $('arena').getBoundingClientRect(), [cx, cy] = center(id); dy = Math.max(70 - cy, Math.min(a.height - 70 - cy, dy)); dx = Math.max(40 - cx, Math.min(a.width - 40 - cx, dx)); } dx /= camScale; dy /= camScale; const from = off[id] || [0, 0]; off[id] = [dx, dy]; f.animate([{ transform:`translate(${from[0]}px,${from[1]}px)` }, { transform:`translate(${dx}px,${dy}px)` }], { duration:skipFn() ? 0 : dur / speed, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' }); }
   function dash(a, b, frac) { const [x1, y1] = center(a), [x2, y2] = center(b); const o = off[a] || [0, 0]; moveTo(a, (x2 - x1) * frac + o[0] * 0, (y2 - y1) * frac, 280); SFX.whoosh(); }
   function meet(a, b) { const [x1, y1] = center(a), [x2, y2] = center(b); moveTo(a, (x2 - x1) * .38, (y2 - y1) * .38, 300); moveTo(b, (x1 - x2) * .38, (y1 - y2) * .38, 300); SFX.whoosh(); }
   function resetAll() { for (const id of Object.keys(off)) moveTo(id, 0, 0, 320); }
@@ -1530,11 +1794,12 @@ const ARENA = (() => {
   async function cutin(side, title, sub, who, dual) {
     const c = $('cut'); if (skipFn()) return;
     c.className = 'cut ' + side + (dual ? ' dual' : '');
-    c.innerHTML = dual ? `<div class="cl"><small>${esc(dual.a.who)}</small><b>${esc(dual.a.n)}</b>${dual.a.q ? `<q>${esc(dual.a.q)}</q>` : ''}</div><div class="cv">합</div><div class="cr"><small>${esc(dual.b.who)}</small><b>${esc(dual.b.n)}</b>${dual.b.q ? `<q>${esc(dual.b.q)}</q>` : ''}</div>`
+    c.innerHTML = dual ? `<div class="ql"><small>${esc(dual.a.who)}</small><b>${esc(dual.a.n)}</b>${dual.a.q ? `<q>${esc(dual.a.q)}</q>` : ''}</div><div class="cv">합</div><div class="qr"><small>${esc(dual.b.who)}</small><b>${esc(dual.b.n)}</b>${dual.b.q ? `<q>${esc(dual.b.q)}</q>` : ''}</div>`
       : `<small>${esc(who)}</small><b>${esc(title)}</b>${sub ? `<q>${esc(sub)}</q>` : ''}`;
     c.animate([{ opacity:0, transform:`translateX(${side === 'e' ? 60 : -60}px) skewX(-8deg)` }, { opacity:1, transform:'translateX(0) skewX(-8deg)', offset:.18 }, { opacity:1, transform:'translateX(0) skewX(-8deg)', offset:.82 }, { opacity:0, transform:`translateX(${side === 'e' ? -30 : 30}px) skewX(-8deg)` }], { duration:(dual ? 1500 : (sub ? 1250 : 900)) / speed, fill:'forwards' });
     await W(dual ? 1050 : sub ? 850 : 560);
   }
+  function hitStop() { if (skipFn()) return; const c = $('cam'); if (!c) return; c.animate([{ filter:'none' }, { filter:'contrast(1.25) brightness(1.15)' }, { filter:'none' }], { duration:220 / speed }); }
   function setBars(id, hp, st) { const u = S.units[id], t = $('tk-' + id); if (!t || !u) return; if (hp !== undefined) t.querySelector('.mb.hp i').style.width = Math.max(0, hp) / u.mhp * 100 + '%'; if (st !== undefined) t.querySelector('.mb.sg i').style.width = Math.max(0, st) / u.mst * 100 + '%'; }
   const info = t => { const el = $('stInfo'); if (el) el.textContent = t; };
   const nm = id => (S.units[id] || {}).name || '';
@@ -1547,31 +1812,34 @@ const ARENA = (() => {
     S = state; skipFn = opts.skip || (() => false); speed = opts.speed || 1;
     $('lines').innerHTML = ''; clearBadges(); for (const k of Object.keys(off)) delete off[k];
     const snap = evs.find(e => e.t === 'snap');
-    if (snap) for (const [id, v] of Object.entries(snap.units)) { setBars(id, v[0], v[1]); const t = $('tk-' + id); if (t) { t.classList.toggle('dead', !!v[3]); t.classList.toggle('stg', !!v[2]); } }
-    let cur = null, ccnt = $('ccnt');
+    if (snap) for (const [id, v] of Object.entries(snap.units)) { setBars(id, v[0], v[1]); const t = $('tk-' + id); if (t) { t.classList.toggle('dead', !!v[3]); t.classList.toggle('stg', !!v[2]); } if (v[2]) stagSet.add(id); else stagSet.delete(id); }
+    idleAll();
+    let cur = null, ccnt = $('ccnt'); const kindOf = {}; let hitN = 0;
+    const wPose = (id, n) => { const k = kindOf[id]; return k === '방어' ? 'guard' : k === '회피' ? 'evade' : (n % 2 ? 'atk2' : 'atk'); };
+    const lPose = id => { const k = kindOf[id]; return k === '방어' ? 'guard' : k === '회피' ? 'evade' : 'hit'; };
     for (const e of evs) {
       if (skipFn()) break;
       switch (e.t) {
-        case 'skill': info(`${nm(e.u)} 「${e.n}」`); await cutin(sideOf(e.u), e.n, e.q, nm(e.u)); if (e.tg && e.tg.length) { dash(e.u, e.tg[0], .62); await W(260); } cur = e.u; break;
-        case 'charge': if (e.tgt && cur) { dash(e.u, e.tgt, .62); await W(200); } break;
-        case 'clash': info(`합! ${nm(e.a.u)} vs ${nm(e.b.u)}`); await cutin('c', '', '', '', { a:{ who:nm(e.a.u), n:e.a.n, q:e.a.q }, b:{ who:nm(e.b.u), n:e.b.n, q:e.b.q } }); meet(e.a.u, e.b.u); badge(e.a.u, e.a.nd); badge(e.b.u, e.b.nd); await W(320); break;
-        case 'react': pop(e.u, KIND[e.k] || e.k, 'kind'); badge(e.u, e.nb); badge(e.vs, e.na); { const [x1, y1] = center(e.vs), [x2, y2] = center(e.u); moveTo(e.u, (x1 - x2) * .18, (y1 - y2) * .18, 220); } await W(260); break;
+        case 'skill': info(`${nm(e.u)} 「${e.n}」`); kindOf[e.u] = e.k; hitN = 0; setPose(e.u, 'ready'); await cutin(sideOf(e.u), e.n, e.q, nm(e.u)); if (e.tg && e.tg.length) { cam([e.u, e.tg[0]], 1.16, 380); dash(e.u, e.tg[0], .62); await W(260); } cur = e.u; break;
+        case 'charge': if (e.tgt && cur) { setPose(e.u, 'ready'); cam([e.u, e.tgt], 1.16, 300); dash(e.u, e.tgt, .62); await W(200); } break;
+        case 'clash': info(`합! ${nm(e.a.u)} vs ${nm(e.b.u)}`); kindOf[e.a.u] = e.a.k; kindOf[e.b.u] = e.b.k; hitN = 0; await cutin('c', '', '', '', { a:{ who:nm(e.a.u), n:e.a.n, q:e.a.q }, b:{ who:nm(e.b.u), n:e.b.n, q:e.b.q } }); setPose(e.a.u, 'ready'); setPose(e.b.u, 'ready'); cam([e.a.u, e.b.u], 1.32, 420); meet(e.a.u, e.b.u); badge(e.a.u, e.a.nd); badge(e.b.u, e.b.nd); await W(380); break;
+        case 'react': kindOf[e.u] = e.k; kindOf[e.vs] = kindOf[e.vs] || '공격'; pop(e.u, KIND[e.k] || e.k, 'kind'); setPose(e.u, e.k === '방어' ? 'guard' : e.k === '회피' ? 'evade' : 'ready'); setPose(e.vs, 'ready'); cam([e.u, e.vs], 1.28, 360); badge(e.u, e.nb); badge(e.vs, e.na); { const [x1, y1] = center(e.vs), [x2, y2] = center(e.u); moveTo(e.u, (x1 - x2) * .18, (y1 - y2) * .18, 220); } await W(260); break;
         case 'ex': {
           ccnt.textContent = `합 ×${e.n}`; ccnt.classList.remove('on'); void ccnt.offsetWidth; ccnt.classList.add('on');
           info(`합 ${e.n}회: ${nm(e.a.u)} ${e.a.v} vs ${nm(e.b.u)} ${e.b.v}`);
           await Promise.all([rollTo(e.a.u, e.a.v, e.a.left), rollTo(e.b.u, e.b.v, e.b.left)]);
           const [mx, my] = midpoint(e.a.u, e.b.u); spark(mx, my, e.n > 2); SFX.clang();
-          if (e.w !== '=') { const wid = e.w === 'a' ? e.a.u : e.b.u; const b = $('tk-' + wid) && $('tk-' + wid).querySelector('.dice'); if (b) b.classList.add('won'); jab(wid, e.w === 'a' ? e.b.u : e.a.u); }
-          else pop(e.a.u, '무승부', 'kind');
+          if (e.w !== '=') { const wid = e.w === 'a' ? e.a.u : e.b.u, lid = e.w === 'a' ? e.b.u : e.a.u; const b = $('tk-' + wid) && $('tk-' + wid).querySelector('.dice'); if (b) b.classList.add('won'); setPose(wid, wPose(wid, e.n)); setPose(lid, lPose(lid)); jab(wid, lid); }
+          else { pop(e.a.u, '무승부', 'kind'); setPose(e.a.u, 'atk'); setPose(e.b.u, 'atk'); }
           await W(e.n > 3 ? 300 : 420); break; }
         case 'break': crackBadge(e.u); SFX.crack(); if (e.unb) pop(e.u, '파괴 불가', 'kind'); await W(140); break;
-        case 'clashEnd': ccnt.classList.remove('on'); if (e.w) { pop(e.w, e.n > 1 ? `합 승리 ×${e.n}` : '합 승리', 'win'); SFX.win(); } await W(260); clearBadges(); break;
+        case 'clashEnd': ccnt.classList.remove('on'); if (e.w) { pop(e.w, e.n > 1 ? `합 승리 ×${e.n}` : '합 승리', 'win'); SFX.win(); setPose(e.w, 'ready'); } await W(260); clearBadges(); break;
         case 'unb': pop(e.u, '파괴 불가 주사위!', 'kind'); await W(220); break;
-        case 'hit': { cur = e.u; const b = badge(e.u, (e.n || 1) - (e.i || 0)); if (b) { b.querySelector('.dv').textContent = e.v; b.classList.add('won'); } jab(e.u, e.tgt); if (e.re) pop(e.u, `재사용 ${e.re}`, 'kind'); await W(140); break; }
+        case 'hit': { cur = e.u; hitN++; const b = badge(e.u, (e.n || 1) - (e.i || 0)); if (b) { b.querySelector('.dv').textContent = e.v; b.classList.add('won'); } kindOf[e.u] = kindOf[e.u] === '방어' || kindOf[e.u] === '회피' ? '공격' : kindOf[e.u]; setPose(e.u, hitN % 2 ? 'atk' : 'atk2'); jab(e.u, e.tgt); if (e.re) pop(e.u, `재사용 ${e.re}`, 'kind'); await W(140); break; }
         case 'dmg': {
           const [x, y] = center(e.u); spark(x + (off[e.u] || [0])[0], y - 10, e.crit);
-          recoil(e.u, e.crit); setBars(e.u, e.hpA, e.stA);
-          if (e.crit) { pop(e.u, '크리티컬!', 'crit', -26); flash('rgba(255,210,80,.35)'); shake(9); SFX.crit(); } else { SFX.hit(); if (e.hp >= 20) shake(5); }
+          recoil(e.u, e.crit); setBars(e.u, e.hpA, e.stA); if (!stagSet.has(e.u)) setPose(e.u, 'hit');
+          if (e.crit) { pop(e.u, '크리티컬!', 'crit', -26); flash('rgba(255,210,80,.35)'); shake(9); SFX.crit(); hitStop(); } else { SFX.hit(); if (e.hp >= 20) { shake(5); hitStop(); } }
           pop(e.u, `-${e.hp}`, 'hp' + (e.res === 'W' || e.res === 'F' ? ' weak' : e.res === 'E' || e.res === 'R' ? ' res' : ''));
           if (e.sg) pop(e.u, `흐트 -${e.sg}`, 'sg', 22);
           if (e.smk) pop(e.u, `연기 +${e.smk}`, 'stc', 44);
@@ -1580,12 +1848,12 @@ const ARENA = (() => {
         case 'dot': setBars(e.u, e.hpA, e.stA); if (e.hp || e.sg) pop(e.u, `${e.why || ''} -${e.hp || e.sg}`, 'dot'); await W(170); break;
         case 'heal': setBars(e.u, e.hpA, e.stA); pop(e.u, e.hp ? `+${e.hp}` : `흐트 +${e.sg}`, 'heal'); await W(90); break;
         case 'st': pop(e.u, `${STN[e.k] || e.k} ${e.v}${e.nx ? ' (다음 턴)' : ''}`, 'stc', 30); await W(70); break;
-        case 'stagger': { const t = $('tk-' + e.u); if (t) t.classList.add('stg'); setBars(e.u, undefined, 0); pop(e.u, '흐트러짐!', 'stag', -30); shake(12); flash('rgba(184,31,43,.3)'); SFX.boom(); info(`${nm(e.u)} 흐트러짐!`); await W(600); break; }
+        case 'stagger': { const t = $('tk-' + e.u); if (t) t.classList.add('stg'); stagSet.add(e.u); setPose(e.u, 'stag'); setBars(e.u, undefined, 0); pop(e.u, '흐트러짐!', 'stag', -30); shake(12); flash('rgba(184,31,43,.3)'); SFX.boom(); info(`${nm(e.u)} 흐트러짐!`); await W(600); break; }
         case 'down': { const t = $('tk-' + e.u); if (t) t.classList.add('dead'); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
         case 'banner': pop(e.u, e.n, 'win', -30); await W(400); break;
         case 'sup': pop(e.u, `지원 「${e.n}」`, 'win', -40); await W(260); break;
-        case 'end': resetAll(); clearBadges(); await W(300); break;
-        case 'roundEnd': resetAll(); clearBadges(); info('턴 종료: 지속 피해와 회복을 계산해요'); await cutin('c', `${e.r}턴 종료`, '', ''); break;
+        case 'end': resetAll(); clearBadges(); camReset(380); idleAll(); await W(300); break;
+        case 'roundEnd': resetAll(); clearBadges(); camReset(300); idleAll(); info('턴 종료: 지속 피해와 회복을 계산해요'); await cutin('c', `${e.r}턴 종료`, '', ''); break;
       }
     }
     clearBadges(); ccnt.classList.remove('on'); resetAll();
