@@ -1,0 +1,2094 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>롭티알 온라인 전투판</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 하나협회 사건 기록지처럼 건조하고 단단하게, 숫자는 크게
+   IDEA: 「인물 조사 및 전투역량 보고서」가 살아 움직이는 전투 기록 장부
+   PICTURE: 가운데 합 무대 — 양쪽 주사위가 굴러 맞부딪히고 이긴 쪽에 도장이 찍힌다
+   COLOUR: 뼈빛 종이 바탕, 먹색 글씨, 적은 핏빛 붉은색, 아군은 짙은 청록
+   TYPE/LAYOUT: 고운바탕 제목 + IBM Plex Sans KR 본문 / 위 적, 가운데 합 무대, 아래 아군, 오른쪽 기록 */
+:root{color-scheme:light dark;--bg:light-dark(#ebe4d8,#121012);--pn:light-dark(#f6f1e8,#1c181a);--pn2:light-dark(#e2d9ca,#262124);--ink:light-dark(#1a1617,#ece5da);--mu:light-dark(#6c625d,#a2988f);--ln:light-dark(#d2c7b6,#3a3336);--red:light-dark(#b81f2b,#e0454f);--red2:light-dark(#f3d4d2,#3a1517);--tl:light-dark(#1d6b66,#4fb3ab);--tl2:light-dark(#cfe5e1,#12302d);--st:light-dark(#8a8178,#8d847c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Gowun Batang",serif;margin:0;line-height:1.1;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--tl);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px max(3vw,14px);background:var(--ink);color:var(--bg)}
+.top h1{font-size:clamp(22px,3vw,30px)}
+.top .pill{border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);border-radius:99px;padding:3px 12px;font-size:13px;white-space:nowrap}
+.top .sp{flex:1}
+.top select{background:transparent;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);border-radius:8px;padding:6px 8px;min-height:36px}
+.top select option{color:#111}
+.obj{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px max(3vw,14px);background:var(--pn2);font-size:13px;color:var(--mu)}
+.obj b{color:var(--ink)}
+.obj .ok{color:var(--tl)}.obj .bad{color:var(--red);text-decoration:line-through}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px max(3vw,14px) 40px;max-width:1500px;margin:0 auto}
+@media(max-width:1000px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.lbl{font-size:13px;color:var(--mu);margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.lbl::after{content:"";flex:1;border-top:1px dashed var(--ln)}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;background:var(--ink);color:var(--bg);font-weight:700}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ln)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mu)}
+</style>
+<header class="top">
+  <h1>롭티알 온라인 전투판</h1>
+  <span class="pill" id="roundPill">준비 중</span>
+  <span class="pill" id="modePill">혼자 모드</span>
+  <span class="sp"></span>
+</header>
+<div class="obj" id="objBar"></div>
+<style>
+.lobby{padding:22px max(3vw,14px) 50px;max-width:1100px;margin:0 auto}
+.lobby h2{font-size:clamp(28px,4vw,44px);margin-bottom:6px}
+.lobby .lead{color:var(--mu);max-width:60ch;margin:0 0 20px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.lcard{background:var(--pn);border:1px solid var(--ln);border-left:5px solid var(--red);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start}
+.lcard.join{border-left-color:var(--tl)}
+.lcard h3{font-size:24px}
+.lcard label{display:grid;gap:4px;font-size:13px;color:var(--mu)}
+.lcard input,.lcard select{min-height:44px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);padding:6px 10px;font-size:16px;color:var(--ink)}
+.lcard input.code{font-size:24px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.roomcode{font-size:clamp(34px,6vw,56px);font-weight:700;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.netbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px max(3vw,14px);background:var(--tl2);font-size:13px}
+.netbar b{font-size:16px;letter-spacing:.08em}
+.netbar button{border:1px solid var(--ln);background:var(--pn);border-radius:8px;min-height:32px;padding:2px 10px}
+</style>
+<div class="netbar" id="netBar" hidden><span>방 코드 <b id="netCode"></b></span><button id="netCopy">코드 복사</button><span id="netWho" class="hint"></span><span id="netNote" class="hint"></span></div>
+<section class="lobby" id="lobby">
+  <h2>방을 열거나, 코드로 들어가세요</h2>
+  <p class="lead">로그인 없이 방 코드만 있으면 같이 할 수 있어요. 방장(GM)이 방을 열면 코드가 나오고, 적 배치와 합 진행은 방장이 해요. 플레이어는 각자 자기 캐릭터의 행동을 골라요.</p>
+  <div class="lgrid">
+    <div class="lcard">
+      <h3>방 만들기</h3>
+      <label>내 이름<input id="lbNameG" maxlength="16" placeholder="예: 시로"></label>
+      <label>중계 서버<select id="lbSrvG"></select></label>
+      <button class="btn red" id="lbCreate">방 만들기</button>
+      <button class="btn ghost" id="lbResume" hidden></button>
+    </div>
+    <div class="lcard join">
+      <h3>방 찾기</h3>
+      <label>방 코드<input id="lbCode" class="code" maxlength="7" placeholder="ABCDE-1" autocomplete="off"></label>
+      <label>내 이름<input id="lbNameP" maxlength="16" placeholder="예: 이사오"></label>
+      <label>중계 서버<select id="lbSrvP"></select></label>
+      <button class="btn" id="lbJoin">들어가기</button>
+    </div>
+    <div class="lcard" style="border-left-color:var(--ln)">
+      <h3>혼자 하기</h3>
+      <p class="hint" style="margin:0">인터넷 연결 없이 이 화면 하나에서 GM이 전부 조작해요. 화면 공유로 진행할 때 좋아요.</p>
+      <button class="btn ghost" id="lbSolo">혼자 하기</button>
+    </div>
+  </div>
+  <p class="hint" id="lbMsg" style="margin-top:14px"></p>
+</section>
+
+
+<style>
+.setup{padding:20px max(3vw,14px) 48px;max-width:1240px;margin:0 auto}
+.setup h2{font-size:clamp(26px,3.4vw,40px);margin-bottom:6px}
+.setup .lead{color:var(--mu);max-width:62ch;margin:0 0 20px}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:22px}
+.rc{position:relative;display:grid;gap:3px;align-content:start;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.rc b{display:block;font-size:16px;padding-right:28px}.rc small{color:var(--mu)}
+.rc:has(input:checked){border-color:var(--tl);background:var(--tl2)}.rc.me{box-shadow:0 0 0 2px var(--tl) inset}
+.rc .who{font-size:13px;font-weight:700;color:var(--ink)}.rc .who.free{font-weight:400;color:var(--mu)}
+.rcb{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;align-items:center}
+.pb{border:1px solid var(--ln);background:var(--bg);border-radius:8px;min-height:38px;padding:4px 10px;font-weight:600}
+.pb.a{background:var(--tl);color:#fff;border-color:var(--tl)}.pb.b{background:var(--red);color:#fff;border-color:var(--red)}
+.gp{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);min-height:38px;cursor:pointer}.gp input{width:20px;height:20px;accent-color:var(--tl)}
+.cl-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:10px}.cl-head input{min-height:36px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:2px 8px;font-size:16px;width:9em}
+.rc .g{position:absolute;right:12px;top:10px;font-family:"Gowun Batang",serif;font-size:18px;color:var(--mu)}
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.opts input[type=number]{width:70px;min-height:40px;border:1px solid var(--ln);border-radius:8px;padding:4px 8px;background:var(--bg);font-size:16px}
+.boss-pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-bottom:18px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:18px}
+.md{position:relative;display:grid;gap:2px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px 14px 12px 44px;cursor:pointer}
+.md input{position:absolute;left:14px;top:16px;width:20px;height:20px;accent-color:var(--red)}.md b{font-size:18px;font-family:"Gowun Batang",serif}.md small{color:var(--mu)}
+.md:has(input:checked){border-color:var(--red);background:var(--red2)}
+.rc select{width:100%;min-height:38px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);font-size:15px}
+.rc.blue{border-color:var(--tl);background:var(--tl2)}.rc.red{border-color:var(--red);background:var(--red2)}
+.bp{background:var(--red2);border:1px solid color-mix(in srgb,var(--red) 40%,transparent);border-radius:12px;padding:12px 14px}
+.bp b{font-family:"Gowun Batang",serif;font-size:19px}.bp ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--mu)}
+</style>
+<section class="setup" id="setup" hidden>
+  <h2>누가 열차에 오르나요?</h2>
+  <p class="lead" id="setupLead">전투에 나갈 인물을 고르면 보스 체력이 인원수에 맞춰 정해져요. 계산은 전부 전투판이 하고, GM은 「합 진행」만 누르면 돼요.</p>
+  <div class="modes" role="radiogroup" aria-label="전투 방식">
+    <label class="md"><input type="radio" name="mode" value="boss" checked><b>보스전</b><small>히카리·타이리츠와 싸워요</small></label>
+    <label class="md"><input type="radio" name="mode" value="pvp"><b>대련</b><small>청팀과 홍팀으로 나눠 사람끼리 싸워요</small></label>
+  </div>
+  <div id="rosterBox"></div>
+  <div id="bossOnly"><div class="lbl">상대</div>
+  <div class="boss-pre" id="bossPre"></div></div>
+  <div class="opts">
+    <label id="optNWrap">보스 체력 공식 x × n − 1 에서 n = <input type="number" id="optN" min="1" max="20" value="4"></label>
+    <label><input type="checkbox" id="optLight" checked> 매 턴 빛 +1 (하우스 룰)</label>
+    <span class="hint" id="hpPreview"></span>
+  </div>
+  <button class="btn red" id="startBtn">전투 시작</button>
+  <p class="hint" id="setupNote"></p>
+</section>
+
+<style>
+.board{min-width:0}
+.foes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;position:relative}
+.card.enemy{border-top:4px solid var(--red)}.card.ally{border-top:4px solid var(--tl)}
+.card.off{opacity:.45}
+.card h3{font-size:19px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 small{font-family:"IBM Plex Sans KR";font-size:12px;color:var(--mu);font-weight:400}
+.tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--pn2);white-space:nowrap}
+.tag.stag{background:var(--red);color:#fff}.tag.mys{background:var(--tl);color:#fff}
+.bar{height:16px;border-radius:5px;background:var(--pn2);overflow:hidden;position:relative;margin-top:6px}
+.bar i{display:block;height:100%;transition:width .5s}
+.bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 6px;font-size:11px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.bar.hp.e i{background:var(--red)}.bar.hp.a i{background:var(--tl)}.bar.sg{height:10px}.bar.sg i{background:var(--st)}.bar.sg span{font-size:9px}
+.res{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:11px;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chip{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--pn2);white-space:nowrap}
+.chip.bad{background:var(--red2)}.chip.good{background:var(--tl2)}.chip.nx{opacity:.6;border:1px dashed var(--ln);background:transparent}
+.mem{display:flex;gap:3px;align-items:center;margin-top:8px;font-size:12px;color:var(--mu)}
+.mem i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+.lt{display:inline-flex;gap:2px;vertical-align:middle}.lt i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--tl)}.lt i.on{background:var(--tl)}
+.intents{margin-top:10px;display:grid;gap:5px}
+.it{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg);border-radius:8px;padding:5px 8px;font-size:13px}
+.spd{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--red);color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.spd.a{background:var(--tl)}
+.it .tg{color:var(--mu);white-space:nowrap}
+.it.hl{outline:2px solid var(--red)}
+details.sk{margin-top:8px;font-size:12px;color:var(--mu)}details.sk summary{cursor:pointer}
+details.sk p{margin:4px 0}
+</style>
+<section class="wrap" id="battle" hidden>
+  <div class="board">
+
+<style>
+.arena-wrap{margin:14px 0;border-radius:16px;overflow:hidden;background:var(--ink);color:var(--bg)}
+.arena{position:relative;height:clamp(300px,40vw,440px);overflow:hidden;background:radial-gradient(120% 90% at 50% 110%,#3a1418 0%,#181214 55%,#0d0b0c 100%)}
+.arena .floor{position:absolute;left:-10%;right:-10%;bottom:0;height:42%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 70px),linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.4));transform:perspective(300px) rotateX(48deg);transform-origin:bottom}
+.arena .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ln{fill:none;stroke:#e0454f;stroke-width:2;stroke-dasharray:6 6;opacity:.55}.ln.mine{stroke:#4fb3ab;opacity:.7}
+.tok .np .pl{font-size:9px;color:#ffd86b;line-height:1}.ln.pair{stroke:#4fb3ab;stroke-dasharray:none;opacity:.85;stroke-width:3}
+.tok{position:absolute;transform:translate(-50%,-50%);width:clamp(54px,7vw,78px);text-align:center;z-index:2;transition:opacity .4s}
+.tok.boss{width:clamp(78px,10vw,112px)}
+.tok .fig{position:relative}.tok .fig svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.tok.e .fig svg{transform:scaleX(-1)}
+.tok .pt{position:absolute;left:50%;top:0;width:46%;aspect-ratio:1;object-fit:cover;border-radius:50%;transform:translateX(-58%);border:2px solid #fff;z-index:1}
+.tok.e .pt{transform:translateX(-42%)}
+.tok .np{display:grid;gap:2px;margin-top:-2px}
+.tok .np b{font-size:11px;line-height:1.1;color:#f3ece2;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.mb i{display:block;height:100%;transition:width .35s}
+.mb.hp i{background:#4fb3ab}.tok.e .mb.hp i{background:#e0454f}.mb.sg{height:3px}.mb.sg i{background:#b9b0a6}
+.mcs{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.mc{font-style:normal;font-size:9px;background:rgba(224,69,79,.75);color:#fff;border-radius:3px;padding:0 3px}.mc.g{background:rgba(79,179,171,.8)}
+.spdb{position:absolute;top:-6px;left:50%;transform:translateX(-50%);display:flex;gap:2px}.spdb em{font-style:normal;font-size:10px;font-weight:700;background:#f3ece2;color:#111;border-radius:4px;padding:0 4px}
+.tok.e .spdb em{background:#e0454f;color:#fff}
+.tok.dead{opacity:.28;filter:grayscale(1)}.tok.dead .fig{transform:rotate(-70deg) translateY(20px)}
+.tok.stg .fig svg{animation:wob 1.2s infinite}@keyframes wob{50%{transform:rotate(-8deg)}}.tok.e.stg .fig svg{animation:wob2 1.2s infinite}@keyframes wob2{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) rotate(8deg)}}
+.dice{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:grid;justify-items:center;z-index:4}
+.dice .dv{min-width:38px;padding:2px 6px;border-radius:9px;background:#f3ece2;color:#111;font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.dice.won .dv{background:#ffd86b;transform:scale(1.15)}.dice.lost .dv{background:#5a5052;color:#ddd;transform:rotate(-12deg)}
+.dice .dp{display:flex;gap:2px;margin-top:2px}.dice .dp i{width:7px;height:7px;border-radius:2px;background:#f3ece2}.dice .dp i.gone{background:#e0454f;transform:rotate(45deg) scale(.6);opacity:.6}
+.fxl{position:absolute;inset:0;pointer-events:none;z-index:6}
+.pop{position:absolute;font-weight:800;font-size:20px;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);color:#fff}
+.pop.hp{color:#ff6b73;font-size:26px}.pop.hp.weak{color:#ff3b3b;font-size:32px}.pop.hp.res{color:#c8c0b8}.pop.sg{color:#d8d0c6;font-size:14px}
+.pop.crit{color:#ffd86b;font-size:22px;letter-spacing:.04em}.pop.heal{color:#7fe0c9}.pop.dot{color:#c792ff;font-size:16px}.pop.kind{color:#9fd8ff;font-size:15px}.pop.win{color:#ffd86b;font-size:16px}.pop.stc{font-size:12px;color:#f3ece2;opacity:.9}
+.pop.stag{color:#fff;background:#b81f2b;padding:2px 10px;border-radius:6px;font-size:18px}
+.spark{position:absolute;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#fff 0 20%,#ffd86b 30%,rgba(255,120,60,.6) 55%,transparent 70%)}.spark.big{width:90px;height:90px}
+.flash{position:absolute;inset:0}
+.cut{position:absolute;left:4%;right:4%;top:6%;z-index:7;opacity:0;pointer-events:none;background:rgba(10,8,9,.82);border-left:6px solid #4fb3ab;padding:8px 16px;display:grid;gap:2px}
+.cut.e{border-left:0;border-right:6px solid #e0454f;text-align:right}.cut.c{border-left:6px solid #f3ece2;text-align:center}
+.cut small{font-size:12px;opacity:.75}.cut b{font-family:"Gowun Batang",serif;font-size:clamp(20px,3vw,30px);line-height:1.15}.cut q{font-size:13px;opacity:.85}
+.cut.dual{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}.cut.dual .cr{text-align:right}.cut.dual .cl{border-left:4px solid #4fb3ab;padding-left:8px}.cut.dual .cr{border-right:4px solid #e0454f;padding-right:8px}
+.cut .cv{font-family:"Gowun Batang",serif;font-size:26px;color:#ffd86b}
+.ccnt{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:"Gowun Batang",serif;font-size:clamp(28px,5vw,46px);color:#ffd86b;text-shadow:0 3px 0 #000;opacity:0;z-index:5;pointer-events:none}
+.ccnt.on{animation:cc .5s ease-out forwards}@keyframes cc{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}100%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
+.actl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;font-size:13px}
+.actl .b{display:flex;gap:8px;flex-wrap:wrap}.actl .btn{min-height:40px;padding:8px 16px}.actl .btn.ghost{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
+@media(max-width:600px){.tok .np b{font-size:10px}.dice .dv{font-size:17px;min-width:30px}.cut b{font-size:18px}}
+</style>
+    <div class="arena-wrap">
+      <div class="arena" id="arena"><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
+      <div class="actl"><span id="stInfo">행동을 고른 뒤 「합 진행」을 누르세요.</span>
+        <span class="b"><button class="btn ghost" id="sfxBtn">효과음 켜짐</button><button class="btn ghost" id="spdBtn">연출 ×1</button><button class="btn ghost" id="skipBtn" hidden>건너뛰기</button><button class="btn red" id="goBtn">합 진행</button></span></div>
+    </div>
+
+<style>
+.mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.slot{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start;margin-top:8px;padding-top:8px;border-top:1px dashed var(--ln)}
+.slot .f{display:grid;gap:5px}
+.slot select{width:100%;min-height:38px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:4px 6px;font-size:14px}
+.slot .row{display:flex;gap:5px}.slot .row select{flex:1}
+.wp{font-size:12px;color:var(--mu)}.wp b{color:var(--ink);font-size:14px}
+.wp.good b{color:var(--tl)}.wp.bad b{color:var(--red)}
+.react{margin-top:8px;display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu)}
+.react select{min-height:34px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:2px 6px}
+.skl{margin-top:8px;border-top:1px dashed var(--ln);padding-top:6px}.skl summary{cursor:pointer;font-size:13px;font-weight:600}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:5px;margin-top:6px}
+.skb{display:grid;gap:1px;text-align:left;border:1px solid var(--ln);background:var(--bg);border-radius:9px;padding:6px 8px;min-height:44px}
+.skb b{font-size:13px}.skb small{font-size:11px;color:var(--tl)}.skb span{font-size:11px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skb.w small{color:var(--mu)}.skb.m{border-color:var(--tl);background:var(--tl2)}.skb:not(:disabled):hover{border-color:var(--ink)}.skb:disabled{opacity:.45;cursor:not-allowed}
+.gm{margin-top:8px}.gm summary{font-size:12px;color:var(--mu);cursor:pointer}
+.gm .g{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center;font-size:12px}
+.gm button{border:1px solid var(--ln);background:var(--bg);border-radius:7px;min-height:32px;padding:2px 8px}
+.gm select,.gm input{min-height:32px;border:1px solid var(--ln);border-radius:7px;background:var(--bg);width:auto;padding:2px 4px}
+.gm input{width:56px}
+</style>
+<style>
+.claim{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.cl-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.cl-head b{font-size:16px}
+.cl-head input{min-height:36px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);padding:2px 8px;font-size:16px;width:9em}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.cl{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--ln);border-radius:10px;padding:6px 8px;background:var(--bg)}
+.cl span{display:grid;line-height:1.25;flex:1}.cl small{font-size:12px;color:var(--mu)}
+.cl.m{border-color:var(--tl);background:var(--tl2)}.cl.t{opacity:.8}
+.cl button{border:1px solid var(--ln);background:var(--pn);border-radius:8px;min-height:36px;padding:2px 10px;font-weight:600}
+.cl:not(.m):not(.t) button{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tm{font-style:normal;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 6px}.tm.b{background:var(--tl)}.tm.r{background:var(--red)}
+.tag.mine{background:var(--tl);color:#fff}.tag.free{background:transparent;border:1px dashed var(--ln)}.tag.rdy{background:#2e7d4f;color:#fff}
+.hidepk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+</style>
+    <div class="claim" id="claimBox" hidden></div>
+    <div class="lbl" id="lblFoes">적 · 이번 턴 의도</div>
+    <div class="foes" id="foes"></div>
+    <div class="lbl" id="lblMates" style="margin-top:14px">아군 · 속도 주사위마다 행동 고르기</div>
+    <div class="mates" id="mates"></div>
+  </div>
+
+<style>
+.side-col{display:grid;gap:12px;align-content:start}
+.log{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:10px 12px;max-height:72vh;overflow:auto;font-size:12.5px;line-height:1.55}
+.log p{margin:0;padding:1px 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.log .round{font-weight:700;color:var(--ink);margin-top:8px;border-top:1px solid var(--ln);padding-top:6px}
+.log .big{font-weight:700;color:var(--red)}.log .roll{color:var(--mu)}.log .dmg{color:var(--ink)}.log .sup{color:var(--tl)}.log .note{color:var(--mu);font-style:italic}.log .act{font-weight:600}
+.gmbox{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px;display:grid;gap:8px;font-size:13px}
+</style>
+  <aside class="side-col">
+    <div class="gmbox" id="gmBox">
+      <b>GM 도구</b>
+      <span class="hint" id="syncNote"></span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="newBtn">새 전투</button><button class="btn ghost" id="copyBtn">기록 복사</button></div>
+    </div>
+    <div class="lbl" style="margin:0">전투 기록</div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </aside>
+</section>
+<script src="https://unpkg.com/mqtt@5.11.0/dist/mqtt.min.js"></script>
+<script>
+/* 롭티알 시트에서 옮긴 데이터. res: 참/관/타 체력 3글자 + '/' + 흐트러짐 3글자 (F취약 W약점 N보통 E견딤 R내성 I면역)
+   주사위 [최소,최대,보정]. f = 효과 문법(엔진 파서 참고). l = 빛 소모. ty = 참/관/타 */
+const GROUPS = { svet: '스베트 사무소', rei: '레이·아오이·스칼릿 쪽' };
+const ROSTER = [
+{ id:'adrian', tab:'감블러', grp:'svet', n:'아드리안 웨더비', sub:'4급 해결사', g:'Ⅲ', hp:66, st:48, sp:27, lt:6, spd:0, res:'NNN/NNN',
+  w:[{ n:'T사 형식 세이버', ty:'참', d:[[1,6,4]], f:'hit: t.frag3 use: s.dmg3', txt:'적중시 다음 턴 취약 3, 사용시 체력 3 감소' }],
+  c:{ n:'T사 양식 검은 정장', pa:[1,6,5], gu:[1,3,2], ev:[1,10,4] },
+  pas:'hitHeal4 atkP+2', pasTxt:'Pour la prospérité: 참격 적중시 체력 4 회복, 참격 위력 +2',
+  mys:{ n:'La Chute (몰락)', cond:'hp50', wmod:'p+2 hit: t.frag3 use: s.stg2', txt:'체력 50% 이하에서 발현. 근접 무기 위력 +2, 적중시 취약 3, 사용시 자신 흐트러짐 2' },
+  sk:[
+   { n:'팡트', t:'공격', l:1, f:'hit: t.frag4 t.bleed1 use: s.dmg6', txt:'적중시 다음 턴 취약 4, 출혈 1 / 사용시 체력 6 감소' },
+   { n:'플래쉬', t:'공격', l:2, f:'p+1 hit: t.frag4 stg1 use: s.dmg6', txt:'위력 +1, 적중시 취약 4, 흐트러짐 1 / 사용시 체력 6 감소' },
+   { n:'꾸드르와', t:'공격', l:3, f:'p+2 hit: t.frag4 use: s.dmg6', txt:'위력 +2, 적중시 취약 4 / 사용시 체력 6 감소' },
+   { n:'데팡시브', t:'회피', l:1, f:'ewin: s.haste4', txt:'회피 성공시 다음 턴 신속 4' },
+   { n:'몰락의 끝', t:'공격', l:0, mys:1, f:'hit: t.frag8 t.bleed1 use: s.dmg6', txt:'신비 기술. 적중시 취약 8, 출혈 1 / 사용시 체력 6 감소' } ],
+  sup:{ n:'악몽', tgt:'low', from:1, every:1, f:'pw1!', txt:'매 턴 체력이 가장 낮은 아군의 공격·수비 주사위 +1' } },
+
+{ id:'isao', tab:'할로', grp:'svet', n:'징 이사오', sub:'3급 해결사', g:'Ⅳ', hp:84, st:56, sp:18, lt:7, spd:0, res:'NNN/NNN',
+  w:[{ n:'박도', ty:'참', d:[[1,6,7]], f:'hit: t.burnC1', txt:'적중시 화상 횟수 +1' }],
+  c:{ n:'붉은 코트', pa:[1,6,1], gu:[1,6,7], ev:[1,3,3], f:'dr3' },
+  pas:'', pasTxt:'',
+  mys:{ n:'引揚(인양)', cond:'always', txt:'상시 발현 (의상형)' },
+  sk:[
+   { n:'괴혈병 치료제', t:'방어', l:1, f:'ign2 win: s.heal2 s.sheal2', txt:'합 승리시 체력·흐트러짐 회복 2, 상태이상 무시' },
+   { n:'화공(火攻)', t:'공격', l:1, f:'hit: t.burnC4 use: s.burn3', txt:'적중시 화상 횟수 +4 / 사용시 자신 화상 3' },
+   { n:'보급선', t:'공격', l:1, f:'use: s.heal5 s.sheal5', txt:'사용시 체력·흐트러짐 5 회복' },
+   { n:'화약통', t:'공격', l:2, f:'w3 hit: t.burnC3 use: s.burn3', txt:'가중치 3, 적중시 화상 횟수 +3 / 자신 화상 3' },
+   { n:'적벽', t:'공격', l:0, mys:1, f:'w4 hit: t.burnC6 use: s.dmgDn2', txt:'신비 기술. 가중치 4, 적중시 화상 횟수 +6 / 다음 턴 자신 피해량 감소 2' } ],
+  sup:{ n:'화불단행(禍不單行)', tgt:'low', from:2, every:1, f:'atkBurnC1!', txt:'2턴부터 체력이 가장 낮은 아군이 공격할 때 화상 횟수 +1' },
+  gift:{ n:'미치광이 우유', f:'hit5Heal1', txt:'주사위 값 5 이상으로 적중시 체력 1 회복' } },
+
+{ id:'andrea', tab:'코인', grp:'svet', n:'안드레아 화이트', sub:'4급 해결사', g:'Ⅲ', hp:72, st:48, sp:30, lt:6, spd:0, res:'NNN/NNN',
+  w:[{ n:'충전형 아밍 소드', ty:'참', d:[[1,7,5]], f:'hit: s.charge10 use: s.smoke4', txt:'적중시 충전 +10 / 사용시 자신 연기 4' }],
+  c:{ n:'포근한 외투', pa:[1,6,5], gu:[1,4,3], ev:[1,8,5], f:'dr3' },
+  pas:'conv:smoke/3>str:5 ifT:smoke>0:p+1', pasTxt:'연기 감응력 강화: 자신의 연기 3당 힘 1(최대 5), 상대에게 연기가 있으면 위력 +1',
+  mys:{ n:'포근한 외투', cond:'always', txt:'상시 발현 (의상형)' },
+  sk:[
+   { n:'영속', t:'공격', l:1, f:'use: ?charge30 s.str6! s.haste4 s.burn1', txt:'충전 30 소모: 이번 턴 힘 6, 신속 4 / 자신 화상 1' },
+   { n:'태엽감기', t:'공격', l:1, f:'use: ?charge10 pw4! use: s.bind1', txt:'충전 10 소모: 위력 +4 / 자신 속박 1' },
+   { n:'작열', t:'공격', l:1, f:'use: ?charge10 a.heal16 a.sprot2 use: s.smoke1', txt:'충전 10 소모: 아군 체력 16 회복, 흐트러짐 보호 2 / 자신 연기 1' },
+   { n:'충격 흡수', t:'공격', l:1, f:'use: ?charge10 t.bind6 s.haste4 use: s.burn1', txt:'충전 10 소모: 대상 속박 6, 자신 신속 4 / 자신 화상 1' },
+   { n:'오버클럭', t:'공격', l:0, mys:1, f:'x2 hit: burst t.smoke2', txt:'신비 기술. 주사위 2개, 적중시 진동 폭발, 연기 2' } ],
+  sup:{ n:'의료 지원', tgt:'low', from:2, every:1, f:'heal8', txt:'2턴부터 체력이 가장 낮은 아군 체력 8 회복' } },
+
+{ id:'isiyuma', tab:'땃쥐', grp:'svet', n:'이시유마', sub:'2급 해결사', g:'Ⅳ', hp:84, st:48, sp:24, lt:7, spd:0, res:'NNW/NNW',
+  w:[{ n:'누관검', ty:'참', d:[[1,6,6]], f:'hit: s.poise8 s.poiseC3', txt:'적중시 호흡 8, 호흡 횟수 3' },
+     { n:'백루검', ty:'참', d:[[1,8,7]], f:'use: s.dmg2', txt:'사용시 체력 2 감소' }],
+  c:{ n:'정원사', pa:[1,6,3], gu:[1,6,5], ev:[1,8,5] },
+  pas:'oppP-2 first:p+3', pasTxt:'반인반령: 참격 합 진행시 상대 위력 -2, 첫 턴 참격 위력 +3',
+  mys:{ n:'요우무의 유령검', cond:'always', txt:'상시 발현 (무기형)' },
+  sk:[
+   { n:'미래영겁참', t:'공격', l:2, f:'x3 hit: s.poise1 crit+50', txt:'주사위 3개, 적중시 호흡 +1, 크리티컬 피해 +50%' },
+   { n:'삼혼칠백', t:'공격', l:3, f:'w3 mx+4 crit+70 use: s.dmg5', txt:'가중치 3, 최댓값 +4, 크리티컬 피해 +70% / 체력 5 감소' },
+   { n:'칠백기휘', t:'공격', l:1, f:'win: s.str3 s.poise5 use: s.dmg4', txt:'합 승리시 다음 턴 힘 3, 호흡 5 / 체력 4 감소' },
+   { n:'반신대오', t:'공격', l:4, f:'w3 p+4 use: s.dmg4', txt:'가중치 3, 위력 +4 / 체력 4 감소' },
+   { n:'인신검「속제상주」', t:'공격', l:0, mys:1, f:'w2 mx+1 critRe4', txt:'신비 기술. 크리티컬 적중시 호흡 10 소모해 재사용(최대 4, 매번 위력 -2)' },
+   { n:'대소반사위성참', t:'공격', l:0, mys:1, f:'w4 ilg4 use: s.dmg2', txt:'신비 기술. 이번 턴 리액션을 안 썼으면 위력 +4 / 체력 2 감소' } ],
+  sup:{ n:'조식(調息)', tgt:'fast', from:3, every:1, f:'pw1!', txt:'3턴부터 속도가 가장 빠른 아군 합 위력 +1' } },
+
+{ id:'blue', tab:'아티', grp:'svet', n:'블루', sub:'2급 해결사', g:'Ⅳ', hp:84, st:48, sp:33, lt:7, spd:0, res:'NEN/NNN',
+  w:[{ n:'케인 소드', ty:'관', d:[[1,6,7]], f:'hit: s.poise6 s.poiseC3 use: s.smoke4', txt:'적중시 호흡 6, 횟수 3 / 사용시 다음 턴 연기 4' }],
+  c:{ n:'정장', pa:[1,10,8], gu:[1,4,2], ev:[1,4,4] },
+  pas:'conv:smoke/3>str:5 imm:smoke', pasTxt:'연기 적응형 약물: 연기 3당 힘 1(최대 5), 연기 추가 피해 무시',
+  mys:{ n:'케인 소드', cond:'always', txt:'상시 발현 (무기형)' },
+  sk:[
+   { n:'평정심', t:'공격', l:1, f:'use: s.bind4 hit: s.dmgUp5 s.str1', txt:'사용시 다음 턴 속박 4 / 적중시 다음 턴 피해량 증가 5, 힘 1' },
+   { n:'몽롱', t:'공격', l:2, f:'x2 use: s.bind4 s.smoke2 hit: t.smoke3 s.poise7 s.poiseC2', txt:'주사위 2개, 적중시 연기 3, 호흡 7·횟수 2 / 속박 4, 연기 2' },
+   { n:'공격 쳐내기', t:'패링', l:1, f:'p+2 mx+2 use: s.poise4 s.poiseC1 s.bind4', txt:'패링 위력·최댓값 +2, 호흡 4·횟수 1 / 다음 턴 속박 4' },
+   { n:'잠깐의 기다림', t:'공격', l:2, f:'crit: s.str5 t.weak3', note:'지연 효과는 단순화: 크리티컬시 힘 5, 허약 3', txt:'크리티컬 적중시 다음 턴 힘 5, 대상 허약 3' },
+   { n:'검 끝의 신기루', t:'공격', l:0, mys:1, f:'crit+80 spend:smoke20:mx+10 spend:smoke10:p+5 critRe4 use: s.dmgDn2 s.bind1', txt:'신비 기술. 크리티컬 +80%, 연기 20 소모 최댓값 +10, 연기 10 소모 위력 +5, 크리티컬시 호흡 10으로 재사용' } ],
+  sup:{ n:'시선과 약점', tgt:'fast', from:5, every:1, f:'dmgPct20!', txt:'5턴부터 속도가 가장 빠른 아군 피해량 +20%' } },
+
+{ id:'miyaka', tab:'구팔', grp:'svet', n:'미야카', sub:'2급 해결사', g:'Ⅳ', hp:84, st:52, sp:33, lt:7, spd:0, res:'ENN/NNN',
+  w:[{ n:'쇼토우렌 改', ty:'참', d:[[1,5,6]], f:'use: s.poise4 s.poiseC3 s.burnC1 hit: t.burn1', txt:'사용시 호흡 4·횟수 3, 자신 화상 횟수 1 / 적중시 화상 1' },
+     { n:'아수라', ty:'참', d:[[1,6,9]], f:'hit: stg4 use: s.burnC2', txt:'적중시 흐트러짐 4 / 사용시 자신 화상 횟수 2' }],
+  c:{ n:'붉은 개량 의복', pa:[1,6,6], gu:[1,6,0], ev:[1,6,4], f:'dr3 res:burn1 extraReact' },
+  pas:'conv:burnC/3>str:9 winHeal4 winSheal2 win: t.burn1 hpLoss20:sprot:3', pasTxt:'금상첨화: 자신의 화상 횟수 3당 힘 1, 참격 합 승리시 체력 4·흐트러짐 2 회복과 화상 1, 체력 20% 잃을 때마다 흐트러짐 보호 1',
+  mys:{ n:'증명', cond:'always', txt:'상시 발현 (의상형)' },
+  sk:[
+   { n:'척살', t:'공격', l:1, f:'if:t.burn>=6:p+3 amp:burn3 crit+80 crit: t.burn1 t.weak2 use: s.burnC2', txt:'대상 화상 6 이상이면 위력 +3, 부여 화상 +3, 크리티컬시 허약 2' },
+   { n:'염경투영섬', t:'공격', l:3, f:'x4 if:s.burnC>=6:p+3 crit+30 last: burnDmg t.burnC-2 use: s.burnC2', txt:'주사위 4개, 자신 화상 횟수 6 이상이면 위력 +3, 마지막 적중시 화상만큼 피해(최대 30)' },
+   { n:'정안', t:'패링', l:1, f:'if:s.burnC>=5:p+2 use: s.poise12 s.burnC2', txt:'자신 화상 횟수 5 이상이면 위력 +2, 호흡 12 / 화상 횟수 2' },
+   { n:'절영', t:'방어', l:1, f:'ign2 if:s.burnC>=7:p+4 use: s.sheal4 s.burnC2', txt:'자신 화상 횟수 7 이상이면 위력 +4, 흐트러짐 4 회복, 상태이상 무시' },
+   { n:'황혼베기', t:'공격', l:0, mys:1, f:'w3 crit+50 hit: s.dmgUp5', txt:'신비 기술. 가중치 3, 크리티컬 +50%, 적중시 다음 턴 피해량 증가 5' } ],
+  sup:{ n:'결사항전', tgt:'low', from:3, every:1, f:'pw2!', cond:'neg3', txt:'3턴부터 체력이 가장 낮고 부정 효과 3개 이상인 아군 최종 위력 +2' } },
+
+{ id:'flow', tab:'플로우', grp:'svet', n:'플로우 시안티스트', sub:'2급 해결사', g:'Ⅳ', hp:78, st:48, sp:33, lt:7, spd:0, res:'RRW/NNN',
+  w:[{ n:'Le tour du cité', ty:'참', d:[[1,7,5]], f:'use: s.burn4 hit: t.smoke4 t.frag1 s.haste4', txt:'적중시 연기 4, 다음 턴 취약 1, 신속 4 / 사용시 자신 화상 4' },
+     { n:'실험 폭발 잔해물', ty:'타', d:[[1,6,5]], f:'use: s.bleed1 hit: t.burn1', txt:'적중시 화상 1 / 사용시 자신 출혈 1' }],
+  c:{ n:'ST: 오버 더 레인보우', pa:[1,6,6], gu:[1,2,1], ev:[1,7,6], f:'res:burn3' },
+  pas:'conv:haste/2>str:5 ifT:smoke>0:p+1 hpLoss30:haste:3', pasTxt:'Afterpiece Tonic: 신속 2당 힘 1(최대 5), 상대에게 연기가 있으면 위력 +1, 체력 30% 잃을 때마다 신속 1',
+  mys:{ n:'Le tour du cité', cond:'always', txt:'상시 발현 (무기형)' },
+  sk:[
+   { n:'변속 증기 방출', t:'공격', l:1, f:'use: s.burn4 hit: t.smoke3 t.disarm1 s.haste4 if:t.smoke>=6:hit: t.frag1', txt:'적중시 연기 3, 무장해제 1, 신속 4 (연기 6 이상이면 취약 1) / 자신 화상 4' },
+   { n:'Windforce', t:'공격', l:3, f:'x3 w3 use: s.burn4 amp:smoke2 hit: t.smoke1 if:t.smoke>=6:hit: t.para2 t.weak2', txt:'주사위 3개, 가중치 3, 연기 6 이상이면 마비 2, 허약 2' },
+   { n:'Phileas Fog', t:'공격', l:2, f:'mx+5 p+1 use: s.burn4 hit: t.frag1 if:t.smoke>=6:hit: t.frag2 t.weak2', txt:'최댓값 +5, 위력 +1, 적중시 취약 1 (연기 6 이상이면 취약 2, 허약 2)' },
+   { n:'증기 꾸러미 주입', t:'행동', l:1, f:'use: a.str2! s.str1 s.haste4 s.rup4', txt:'아군 1명 이번 턴 힘 2 / 다음 턴 힘 1, 신속 4, 파열 4' },
+   { n:'최상 최대 최고의 결과물!!', t:'행동', l:0, mys:1, f:'use: A2.str5! s.frag2 s.burn1 s.haste4', txt:'신비 기술. 아군 2명 이번 턴 힘 5 / 자신 취약 2, 화상 1, 신속 4' } ],
+  sup:{ n:'호기심이 고양이를 죽인다', tgt:'high', from:3, every:3, f:'rand:dmgUp2|prot2|sprot2', txt:'3턴마다 체력이 가장 높은 아군에게 피해량 증가 2 / 보호 2 / 흐트러짐 보호 2 중 하나' } },
+
+{ id:'dachia', tab:'다이스', grp:'svet', n:'다치아 요비나스', sub:'3급 해결사', g:'Ⅳ', hp:78, st:60, sp:27, lt:7, spd:0, res:'NWW/NNN',
+  w:[{ n:'골프채', ty:'타', d:[[1,6,5]], f:'hit: t.burn2 t.rup2 t.tremC1 use: s.dmg1 s.rup2', txt:'적중시 화상 2, 파열 2, 진동 횟수 1 / 체력 1, 자신 파열 2' }],
+  c:{ n:'태엽 장식 코트', pa:[1,6,4], gu:[1,6,3], ev:[1,4,4], f:'dr2' },
+  pas:'ifT:rup>0:p+1 win: t.rup4 s.sheal4', pasTxt:'근육 수축 이완 시술: 타격 합 승리시 파열 4, 흐트러짐 4 회복, 상대에게 파열이 있으면 위력 +1',
+  mys:{ n:'갈취', cond:'hp50', wmod:'mx+3 hit: t.rup4 t.burn2 t.burnC1 use: s.frag2 s.rup1', txt:'체력 50% 이하에서 발현. 최댓값 +3, 적중시 파열 4, 화상 2/1 / 자신 취약 2, 파열 1' },
+  sk:[
+   { n:'발길질', t:'공격', l:1, f:'mx+3 hit: t.burnC1 burst use: s.dmg4', txt:'최댓값 +3, 적중시 화상 횟수 1, 진동 폭발 / 체력 4 감소' },
+   { n:'주고받기', t:'공격', l:1, f:'amp:burn2 hit: t.para3 burst use: s.rup4', txt:'적중시 다음 턴 마비 3, 진동 폭발 / 자신 파열 4' },
+   { n:'추심', t:'공격', l:2, f:'w3 hit: t.trem2 t.tremC2 burst use: s.rup4', txt:'가중치 3, 적중시 진동 2/2, 진동 폭발 / 자신 파열 4' },
+   { n:'퍽치기', t:'공격', l:1, f:'w2 ign2 hit: t.trem3 t.tremC1 use: s.rup3', txt:'가중치 2, 상태이상 무시, 적중시 진동 3/1 / 자신 파열 3' },
+   { n:'수금', t:'공격', l:0, mys:1, f:'w4 x2 amp:burn3 hit2: t.seal use: s.bind4', txt:'신비 기술. 주사위 2개, 두 번째 적중시 봉인 / 다음 턴 속박 4' },
+   { n:'독촉', t:'행동', l:0, mys:1, f:'use: O.dmgUp2 O.poise3', txt:'신비 기술. 다음 턴 자신 외 아군 전원 피해량 증가 2, 호흡 3' } ],
+  sup:{ n:'압박', tgt:'low', from:2, every:2, f:'sheal4', txt:'2턴마다 체력이 가장 낮은 아군 흐트러짐 4 회복' },
+  gift:{ n:'회색 먼지', f:'greyDust', txt:'체력 50% 이하가 되면 모든 적에게 고정 체력·흐트러짐 피해 10 (전투당 1번)' } },
+
+{ id:'anna', tab:'안나', grp:'svet', n:'바알세르 안나', sub:'2급 해결사', g:'Ⅳ', hp:84, st:56, sp:33, lt:7, spd:0, res:'WWN/WWW',
+  w:[{ n:'가시공의 레이피어', ty:'관', d:[[1,6,6]], f:'hit: t.burn2 t.bleed3 use: s.rup2', txt:'적중시 화상 2, 출혈 3 / 자신 파열 2' },
+     { n:'기어오르는 지네', ty:'참', d:[[1,6,6]], f:'hit: t.bleedC2 t.rup2 use: s.burn3', txt:'적중시 출혈 횟수 2, 파열 2 / 자신 화상 3' }],
+  c:{ n:'검은 고스로리 정장', pa:[1,6,6], gu:[1,6,5], ev:[1,6,2] },
+  pas:'', pasTxt:'',
+  mys:{ n:'미학적 포식', cond:'kill', wmod:'hit: t.bleed3 t.burn3 t.rup3 t.rupC1 use: s.bleed2', txt:'적 처치 후 발현. 적중시 출혈 3, 화상 3, 파열 3/1 / 자신 출혈 2' },
+  sk:[
+   { n:'해부 및 관측', t:'공격', l:1, f:'amp:burn3 use: s.burnC2 hit: t.rupC4 t.weak1', txt:'부여 화상 +3, 적중시 파열 횟수 4, 허약 1 / 자신 화상 횟수 2' },
+   { n:'개화 형성', t:'공격', l:2, f:'x4 amp:bleed2 use: s.bind4 hit: t.bleed1', txt:'주사위 4개, 부여 출혈 +2, 적중마다 출혈 1 / 자신 속박 4' },
+   { n:'내장 보존', t:'공격', l:2, f:'x3 if:t.burn>=8:p+4 amp:bleed2 use: s.bind4 hit1: t.para1 hit2: t.bleed1 hit3: t.bleed1', txt:'주사위 3개, 대상 화상 8 이상이면 위력 +4, 마비 1, 출혈 1·1' },
+   { n:'잔열된 애정', t:'공격', l:1, f:'x2 if:t.bleed>=5:p+2 use: s.burnC2 hit1: t.bleed2 hit2: t.burnC2', txt:'주사위 2개, 대상 출혈 5 이상이면 위력 +2, 출혈 2, 화상 횟수 2' },
+   { n:'이또한 미식입니다.', t:'공격', l:0, mys:1, f:'if:t.rup>=7:p+3 if:t.bleed>=7:p+3 if:t.burn>=7:p+3 hit: s.heal5 s.sheal5', txt:'신비 기술. 대상 파열·출혈·화상 7 이상마다 위력 +3, 적중시 체력·흐트러짐 5 회복' },
+   { n:'눈알 적출', t:'방어', l:0, mys:1, f:'use: s.bleedC2 s.str3 win: t.seal', txt:'신비 기술. 다음 턴 힘 3, 합 승리시 봉인 / 자신 출혈 횟수 2' } ],
+  sup:{ n:'눈사탕 보급', tgt:'slow2', onKill:1, f:'pw1', txt:'적 처치 시 속도가 느린 아군 2명 다음 턴 합 위력 +1' },
+  gift:{ n:'금으로 각인된 주사위', f:'goldDie', txt:'합 주사위가 1이면 다음 턴 힘 2, 2면 힘 1' } },
+
+{ id:'human', tab:'휴먼', grp:'svet', n:'휴먼', sub:'2급 해결사', g:'Ⅳ', hp:84, st:52, sp:27, lt:7, spd:0, res:'NFN/NFN',
+  w:[{ n:'그녀의 호의', ty:'참', d:[[1,6,6]], f:'', txt:'스승이 만들어준 검' },
+     { n:'큰 거 한 방', ty:'관', d:[[1,6,6]], ammo:5, f:'hit: t.bleed2 t.bleedC1', txt:'총알 5발, 적중시 출혈 2, 횟수 1' }],
+  c:{ n:'특제 패딩', pa:[1,6,4], gu:[1,8,4], ev:[1,7,4] },
+  pas:'', pasTxt:'',
+  mys:{ n:'특제 패딩', cond:'always', txt:'상시 발현 (의상형)' },
+  sk:[
+   { n:'선을 위해.', t:'공격', l:2, f:'use: s.stg1 hit: dmg1 t.bleedC2 t.bleed3', txt:'적중시 체력 피해 1, 출혈 3, 출혈 횟수 2 / 자신 흐트러짐 1' },
+   { n:'안돼.', t:'회피', l:1, f:'mx+4 p+1 use: s.stg2', txt:'회피 최댓값 +4, 위력 +1 / 자신 흐트러짐 2' },
+   { n:'자비심', t:'공격', l:4, wOnly:0, f:'mx+2 use: s.dmg6 hit: t.bleed4 t.bleedC4', txt:'그녀의 호의 전용. 최댓값 +2, 출혈 4/4 / 체력 6 감소' },
+   { n:'지정&처형', t:'공격', l:4, wOnly:1, f:'mx+4 p+3 use: s.stg3 hit: t.bleedC1 dmg1', txt:'큰 거 한 방 전용. 최댓값 +4, 위력 +3, 출혈 횟수 1 / 흐트러짐 3' },
+   { n:'꼭 해내고 말겠어.', t:'방어', l:0, mys:1, f:'mx+2 use: s.dmg3 s.stg3', txt:'신비 기술. 방어 최댓값 +2 / 자신 체력·흐트러짐 3' },
+   { n:'에헤이, 조졌네. 이거!', t:'회피', l:0, mys:1, f:'p+1 use: s.haste1', txt:'신비 기술. 회피 위력 +1 / 다음 턴 신속 1' },
+   { n:'한번. 해보자고.', t:'공격', l:0, mys:1, f:'mx+4', txt:'신비 기술. 공격 최댓값 +4' } ],
+  sup:{ n:'빠르고 신속하게', tgt:'slow', onKill:2, f:'haste2', txt:'적 2명 처치 시 속도가 가장 낮은 아군 신속 2' } },
+
+{ id:'kokona', tab:'코코나', grp:'svet', n:'코코나', sub:'3급 해결사', g:'Ⅳ', hp:78, st:52, sp:30, lt:7, spd:0, res:'NNN/NWW',
+  w:[{ n:'올빼미', ty:'관', d:[[1,4,6]], ammo:7, f:'use: s.bind1', txt:'탄환 7, 다음 턴 자신 속박 1 (재장전 자동)' },
+     { n:'닌자도', ty:'참', d:[[1,5,5]], f:'hit: s.bind1 t.rupC4', txt:'적중시 파열 횟수 4 / 다음 턴 자신 속박 1' }],
+  c:{ n:'수사관 표준 의상(자칭)', pa:[1,6,5], gu:[1,6,4], ev:[1,6,5], f:'autoGuard' },
+  pas:'hpLoss30:str:2 hpLoss20:sprot:3 calmHeal1', pasTxt:'사격 특화 강화 시술: 체력 30% 잃을 때마다 힘 1, 20%마다 흐트러짐 보호 1 / 힐링 팩터: 지난 턴 피해가 없으면 체력·흐트러짐 1 회복',
+  mys:{ n:'퀘이사', cond:'kill', wmod0:'p+5 mx+3 use: s.bind4 s.stg1', txt:'적 처치 후 발현. 올빼미 위력 +5, 최댓값 +3 / 자신 속박 4, 흐트러짐 1' },
+  sk:[
+   { n:'힐링 드론', t:'행동', l:2, f:'use: a.regen4 a.regenC2', txt:'아군 1명에게 힐링 드론 2 (턴 끝마다 체력 4 회복)' },
+   { n:'의료 스테이션', t:'행동', l:3, f:'use: A.regen2 A.regenC5', txt:'모든 아군 턴 끝마다 체력·흐트러짐 2 회복 (5턴)' },
+   { n:'풀차지... 샷!', t:'공격', l:1, wOnly:0, f:'s.pwNext3', note:'지연: 다음 턴 올빼미 위력·최댓값 +3', txt:'올빼미 전용. 다음 턴 공격 위력 +3, 최댓값 +3' },
+   { n:'강공격', t:'공격', l:1, wOnly:1, f:'if:t.rup>=5:p+2 hit: t.rup2 if:t.rup>=8:hit: t.para1', txt:'닌자도 전용. 대상 파열 5 이상이면 위력 +2, 파열 2 (8 이상이면 마비 1)' },
+   { n:'코코나류 비기 - 총공격!!!', t:'공격', l:0, mys:1, dice:[[1,3,5],[1,6,6],[1,6,6]], f:'hit2: t.rup2 hit3: burst t.weak2', txt:'신비 기술. 주사위 3개 (1~3+5, 1~6+6, 1~6+6), 파열 2, 진동 폭발, 허약 2' } ],
+  sup:{ n:'제압 사격', tgt:'fast', from:3, every:3, f:'followUp:1,4,6', txt:'3턴마다 가장 빠른 아군 공격 후 올빼미(1~4+6) 추가 공격' } },
+
+{ id:'dunamis', tab:'듀나메스', grp:'svet', n:'듀나메스', sub:'스베트 사무소 소장', g:'EX', hp:150, st:104, sp:42, lt:13, spd:3, res:'REN/NEN',
+  w:[{ n:'홍옥으로 빚어진 장미', ty:'참', d:[[1,6,11]], f:'x2 p-2 hit: t.bleed4 t.bleedC1 use: s.bleed5', txt:'2연속 공격(위력 -2), 적중시 출혈 4/1 / 자신 출혈 5' },
+     { n:'빛의 검 아르칸셸', ty:'관', d:[[1,6,15]], f:'use: s.stg10', txt:'무한 탄창 / 사용시 자신 흐트러짐 10' }],
+  c:{ n:'검은 후드', pa:[1,6,9], gu:[1,4,9], ev:[1,10,10], f:'extraReact' },
+  pas:'imm:bleed bleedAmp6 conv:bleed/3>str:5', pasTxt:'유필리아: 출혈 피해 면역, 부여 출혈 +6, 출혈 3당 힘 1(최대 5)',
+  mys:{ n:'홍옥으로 빚어진 장미', cond:'always', txt:'상시 발현 (개화 E.G.O)' },
+  sk:[
+   { n:'조금 아플지도 몰라~', t:'공격', l:2, f:'unb mx+2 p+3 hit: t.bleed6 t.bleedC1 use: s.bleed1 s.bleedC2', txt:'파괴불가, 최댓값 +2, 위력 +3, 출혈 6/1' },
+   { n:'장미 향기 좋지~?', t:'회피', l:1, f:'mx+6 use: s.bleed5 ewin: t.weak1 t.seal', txt:'회피 최댓값 +6, 성공시 다음 턴 상대 허약 1, 봉인' },
+   { n:'자~ 큰거 준비한다아?', t:'공격', l:1, f:'area3 mx+2 p+1 hit: s.sheal6 use: s.bleedC2', txt:'광역 3인, 적중시 흐트러짐 6 회복' },
+   { n:'밸런스 붕괴! 라고 해야겠지?', t:'공격', l:3, wOnly:1, f:'area5 ilg6 mx+3 p+3 use: s.bleed1 s.bleedC2', txt:'빛의 검 전용. 광역 5인, 리액션 안 쓰면 위력 +6' },
+   { n:'「Rosetta Finale」', t:'공격', l:0, mys:1, f:'area5 mx+4 hit: t.bleed3 t.bleedC2 use: s.bleedC4', txt:'신비 기술. 광역 5인, 출혈 3/2' },
+   { n:'만개하는 꽃잎', t:'공격', l:0, mys:1, f:'if:s.bleed>=10:p+7 mx+5 use: s.stg1', txt:'신비 기술. 자신 출혈 10 이상이면 위력 +7, 최댓값 +5' },
+   { n:'미안~ 그런건 안맞아서어~', t:'회피', l:0, mys:1, f:'p+4 use: s.sheal10 s.bleedC1 ewin: t.frag4', txt:'신비 기술. 회피 위력 +4, 흐트러짐 10 회복, 성공시 취약 4' } ],
+  sup:{ n:'감미롭고 진한 향기', tgt:'low', from:1, every:1, f:'healPct5', txt:'매 턴 체력이 가장 낮은 아군 최대 체력 5% 회복' },
+  gift:{ n:'붉은 장미', f:'roseGift', txt:'수비 성공시 다음 턴 공격 위력 +2, 부여 출혈 횟수 +1' } },
+
+{ id:'rei', tab:'하츠나 레이', grp:'rei', n:'하츠나 레이', sub:'레이 탐정 사무소 탐정', g:'Ⅲ', hp:72, st:44, sp:24, lt:6, spd:1, res:'NNN/NNN',
+  w:[{ n:'데저트 이글', ty:'관', d:[[1,8,5]], ammo:5, f:'win: s.poise4 s.poiseC3', txt:'탄환 5, 합 승리시 호흡 4, 횟수 3' },
+     { n:'심문을 위한 도구', ty:'참', d:[[1,6,5]], f:'win: s.poise4 s.poiseC1', txt:'합 승리시 호흡 4, 횟수 1' }],
+  c:{ n:'레이의 복장', pa:[1,5,3], gu:[1,6,2], ev:[1,8,4], f:'autoGuard' },
+  pas:'hpLoss30:str:2 hpLoss30:haste:3 hpLoss20:prot:3', pasTxt:'신체 강화 시약 IK-3: 체력 30% 잃을 때마다 힘 1·신속 1, 20%마다 보호 1',
+  mys:{ n:'미제사건은 끝나야 하니까', cond:'always', txt:'상시 발현 (무기형)' },
+  sk:[
+   { n:'증거 수집', t:'회피', l:1, f:'ewin: s.prot2 s.poiseC2', txt:'회피 성공시 다음 턴 보호 2, 호흡 횟수 2' },
+   { n:'사건 바탕 추리', t:'공격', l:3, f:'mx+1 win: s.poise3 s.poiseC3 use: s.para1', txt:'최댓값 +1, 합 승리시 호흡 3/3 / 다음 턴 자신 마비 1' },
+   { n:'조각을 맞추다 보면..', t:'공격', l:3, f:'mx+3 win: s.poise4 s.poiseC2', txt:'최댓값 +3, 합 승리시 호흡 4/2' },
+   { n:'이렇게! 답이 모이게 된다고!', t:'공격', l:2, f:'w2 p+1 crit+20', txt:'가중치 2, 위력 +1, 크리티컬 +20%' },
+   { n:'이 사건의 전말은!', t:'공격', l:0, mys:1, f:'crit+80 critRe4 use: s.frag4 s.bind2', txt:'신비 기술. 크리티컬 +80%, 크리티컬시 호흡 10 소모해 재사용 / 다음 턴 취약 4, 속박 2' } ],
+  sup:{ n:'진실을 향해 달리는 심장', tgt:'fast', from:2, every:2, f:'ifPoise:poise2,poiseC4', txt:'2턴마다 가장 빠른 아군이 호흡이 있으면 호흡 2, 횟수 4' } },
+
+{ id:'aoi', tab:'무라사키 아오이', grp:'rei', n:'무라사키 아오이', sub:'레이 탐정 사무소 조수', g:'Ⅲ', hp:60, st:44, sp:24, lt:6, spd:0, res:'NNN/NNN',
+  w:[{ n:'과열식 과충전 건틀릿', ty:'타', d:[[1,9,4]], f:'hit: s.charge6 use: s.burn1 s.burnC1 s.bind1', txt:'적중시 충전 6 / 다음 턴 자신 화상 1/1, 속박 1' }],
+  c:{ n:'평범한 하얀 후드티', pa:[1,6,3], gu:[1,8,7], ev:[1,3,1], f:'autoGuard' },
+  pas:'hpLoss30:end:2 hpLoss20:prot:3', pasTxt:'에페메린: 체력 30% 잃을 때마다 인내 1, 20%마다 보호 1',
+  mys:{ n:'맑은 하늘', cond:'always', txt:'상시 발현 (의상형)' },
+  sk:[
+   { n:'충전 역장', t:'공격', l:1, f:'mx+2 hit: ?charge10 a.prot2 a.sprot2', txt:'최댓값 +2, 적중시 충전 10 소모해 아군 보호 2, 흐트러짐 보호 2' },
+   { n:'충격 흡수', t:'방어', l:1, f:'win: s.charge8', txt:'합 승리시 충전 8' },
+   { n:'오버플로우', t:'공격', l:2, f:'p+1 use: ?charge12 areaAll hit: ?charge6 t.disarm3', txt:'충전 12 소모해 광역, 적중시 충전 6 소모해 무장해제 3' },
+   { n:'Re:Current', t:'공격', l:4, f:'spend:charge5:x2 spend:charge7:p+5 hit: t.weak1', txt:'충전 5 소모 2연속(위력 -2), 충전 7 소모 위력 +5, 적중시 허약 1' },
+   { n:'지켜 드릴게요, 반드시..!', t:'방어', l:0, mys:1, f:'mx+3 p+2 win: stg6 rei.end2 use: s.frag2', txt:'신비 기술. 최댓값 +3, 위력 +2, 승리시 흐트러짐 6, 아군(레이 우선) 인내 2' } ],
+  sup:{ n:'조수는 혼자 두지 않아요', tgt:'low', from:1, every:1, at:'end', f:'heal3', txt:'매 턴 끝에 체력이 가장 낮은 아군 체력 3 회복' } },
+
+{ id:'scarlet', tab:'스칼릿[4장]', grp:'rei', n:'스칼릿', sub:'혈귀(5권속)', g:'Ⅳ', hp:84, st:52, sp:21, lt:7, spd:1, res:'NNN/NNN',
+  w:[{ n:'혈을옥', ty:'참', d:[[1,6,6]], f:'x3 p-4 hit: t.bleedC1 use: s.haste4 s.bleed4', txt:'연타 +2 (위력 -4), 적중시 출혈 횟수 1 / 다음 턴 신속 4, 자신 출혈 4' }],
+  c:{ n:'혈귀의 옷', pa:[1,6,2], gu:[1,6,3], ev:[1,6,4], f:'res:bleed4' },
+  pas:'conv:haste/2>str:5 conv:bleed/3>str:5 ifT:bleed>0:p+1 winHeal4', pasTxt:'혈귀, 적색 눈: 신속 2당·출혈 3당 힘 1(각 최대 5), 대상 출혈시 위력 +1, 합 승리시 체력 4',
+  mys:{ n:'혈율옥(血律獄)', cond:'always', txt:'개화 E.G.O' },
+  sk:[
+   { n:'심예', t:'공격', l:1, f:'use: s.haste2 s.dmg2 hit: t.bleed4', txt:'적중시 출혈 4 / 신속 2, 체력 2 감소' },
+   { n:'유검무', t:'회피', l:1, f:'use: s.haste4 s.end2 s.bleed4', txt:'다음 턴 신속 4, 인내 2 / 자신 출혈 4' },
+   { n:'적월도', t:'공격', l:2, f:'p+1 hit: t.bleedC2 s.heal8 use: s.bind3', txt:'위력 +1, 적중시 출혈 횟수 2, 체력 8 회복 / 속박 3' },
+   { n:'혈우', t:'공격', l:3, f:'area3 mx+3 hit: t.para1 use: s.dmg5', txt:'광역 3인, 최댓값 +3, 다음 턴 마비 1 / 체력 5 감소' },
+   { n:'시산혈하(屍山血河)', t:'공격', l:0, mys:1, f:'area3 hit: t.seal t.bleed2 use: s.dmg4', txt:'신비 기술. 광역 3인, 봉인, 출혈 2 / 체력 4 감소' },
+   { n:'혈제연참(血祭連斬)', t:'공격', l:0, mys:1, f:'x5 if:t.bleed>=5:p+2 hit: t.bleed3', txt:'신비 기술. 총 5회 공격, 대상 출혈 5 이상이면 위력 +2, 출혈 +3' },
+   { n:'혈무일섬(血霧一閃)', t:'공격', l:0, mys:1, f:'p-4 mx+14 hit: t.bleed2', txt:'신비 기술. 위력 -4, 최댓값 +14' } ],
+  sup:{ n:'혈 위의 인', tgt:'low', from:2, every:2, f:'heal3', txt:'2턴마다 체력이 가장 낮은 아군 체력 3 회복' } },
+
+{ id:'lucy', tab:'루시', grp:'rei', n:'루시', sub:'달빛 여관 3급 해결사', g:'Ⅳ', hp:78, st:60, sp:30, lt:7, spd:0, res:'ENN/ENN',
+  w:[{ n:'채찍', ty:'타', d:[[5,9,5]], f:'win: breakDie lose: s.frag2', txt:'합 승리시 상대 다음 주사위 1개 파괴 / 합 패배시 취약 2' },
+     { n:'무늬가 새겨진 단검', ty:'참', d:[[3,8,5],[3,6,5]], f:'hit1: t.bleed2 t.bleedC1 hit2: t.bleed4 lose: s.weak1 s.disarm2', txt:'2개 주사위, 출혈 2/1, 출혈 4 / 패배시 허약 1, 무장해제 2' }],
+  c:{ n:'여관 제복', gu:[1,6,4], ev:[1,6,3], f:'dr1' },
+  pas:'start: s.haste2 round: s.haste1! s.str1! hpLoss30:str:2 hpLoss30:haste:3', pasTxt:'신속화 시술: 전투 시작 신속 2, 매 턴 신속 1·힘 1, 체력 30% 잃을 때마다 힘 1·신속 1',
+  mys:{ n:'사랑의 채찍', cond:'always', txt:'상시 발현' },
+  sk:[
+   { n:'제압', t:'공격', l:1, f:'hit: t.disarm4', note:'회피율 감소 5는 무장해제 4로 처리', txt:'적중시 회피 위력 감소(무장해제 4로 처리)' },
+   { n:'휘감기', t:'공격', l:1, f:'hit: t.disarm4', txt:'적중시 무장해제 4' },
+   { n:'사랑의 채찍', t:'행동', l:1, f:'healRoll:5', txt:'체력이 가장 낮은 아군에게 (위력+매력 5)만큼 회복' },
+   { n:'듀얼 아리아', t:'공격', l:2, f:'p+2', note:'모카와 연계: GM이 수동 확인', txt:'모카와 연계 성공시 결속 주사위, 체력·흐트러짐 10 회복' } ],
+  sup:{ n:'라이프 베리어', tgt:'all', from:2, every:2, f:'prot3', note:'공유 보호막 18은 보호 3으로 단순화', txt:'2턴마다 모든 아군 보호 (공유 보호막 18 단순화)' } },
+
+{ id:'moka', tab:'모카', grp:'rei', n:'모카', sub:'달빛 여관 4급 해결사', g:'Ⅳ', hp:84, st:60, sp:24, lt:7, spd:0, res:'ENN/ENN',
+  w:[{ n:'전기톱(수제)', ty:'참', d:[[1,8,6],[3,7,6],[5,6,6]], f:'hit1: t.bleed2 hit2: t.bleed3 hit3: t.bleedC2 lose3: s.frag3', txt:'3개 주사위, 출혈 2·3, 출혈 횟수 2 / 세 번째 패배시 취약 3' }],
+  c:{ n:'작업복', pa:[1,6,3], gu:[1,6,2], ev:[1,6,3], f:'dr1' },
+  pas:'start: s.haste2 round: s.haste1! s.str1! hpLoss30:str:2 hpLoss30:haste:3 defib lowHpDmg', pasTxt:'신속화 시술 + 긴급 제세동기(쓰러질 피해를 1번 무시하고 체력 50% 회복) + 체력이 낮을수록 피해 최대 +50%',
+  mys:{ n:'긴급 제세동기', cond:'always', txt:'상시 발현 (도구형)' },
+  sk:[
+   { n:'강하게 베기!', t:'공격', l:1, f:'p+3 hit: t.frag2', txt:'위력 +3, 적중시 취약 2' },
+   { n:'지이이이잉!', t:'공격', l:1, f:'p+3 hit: t.frag2', note:'방어력 감소는 취약으로 처리', txt:'위력 +3, 방어력 감소 2(취약으로 처리)' },
+   { n:'갈기갈기 조각내기!', t:'공격', l:3, f:'w3 if:t.bleed>=5:p+3 hit2: t.bleedC2 if:t.bleed>=10:hit: t.para3', txt:'가중치 3, 대상 출혈 5 이상이면 위력 +3, 10 이상이면 마비 3' },
+   { n:'연계 공격!', t:'공격', l:2, f:'dmgPct50', note:'루시와 연계: GM이 수동 확인', txt:'루시와 연계시 피해량 +50%' } ],
+  sup:{ n:'엔진 재시동!', tgt:'low', from:2, every:2, f:'prot2!', note:'도발치·빈사 면역은 보호 2로 단순화', txt:'2턴마다 체력이 가장 낮은 아군 보호' } },
+
+{ id:'garcia', tab:'가르시아', grp:'rei', n:'가르시아', sub:'코그 앤 기어 공방 주인', g:'Ⅴ', hp:90, st:68, sp:30, lt:8, spd:0, res:'NNE/NNE',
+  w:[{ n:'소울리스', ty:'참', d:[[1,6,6]], f:'oppP-4 soulless hit: t.smoke3', txt:'피해 = 대상 최대 체력 × (주사위 원래 값×2)%, 상대 위력 -4, 연기 3' },
+     { n:'가속 건틀렛', ty:'타', d:[[1,6,6]], f:'oppP-2 use: s.charge4', txt:'상대 위력 -2, 사용시 충전 4' }],
+  c:{ n:'정장', pa:[1,6,5], gu:[1,6,6], ev:[1,7,5], f:'dr1' },
+  pas:'oppP-4 winHeal2 winSheal2', pasTxt:'히트 앤 런 시술: 상대 위력 -4, 합 승리시 체력·흐트러짐 2 회복',
+  mys:{ n:'소울리스', cond:'always', txt:'상시 발현 (무기형)' },
+  sk:[
+   { n:'고속 충전', t:'행동', l:0, f:'use: s.charge10 s.stg3', txt:'충전 10 / 자신 흐트러짐 3' },
+   { n:'약점 파악', t:'공격', l:1, f:'use: t.frag1 win: t.frag2 t.weak1', txt:'다음 턴 취약 1, 합 승리시 취약 2, 허약 1' },
+   { n:'에너지 전환', t:'행동', l:0, f:'use: ?charge9 s.str3 use: s.heal4', txt:'충전 9 소모해 다음 턴 힘 3, 체력 4 회복' },
+   { n:'취약화 연기', t:'공격', l:1, f:'use: s.stg1 win: t.frag1 t.smoke5', txt:'합 승리시 취약 1, 연기 5 / 자신 흐트러짐 1' },
+   { n:'충격 난타', t:'공격', l:0, mys:1, f:'w3 p-4 spend:charge8:x3', txt:'신비 기술. 위력 -4, 충전 8 소모해 최대 3회' },
+   { n:'무력화 연기', t:'공격', l:0, mys:1, f:'unb use: t.smoke5 hit: s.charge6 if:t.smoke>=9:hit: t.weak3', txt:'신비 기술. 파괴불가, 연기 5, 연기 9 이상이면 허약 3' } ],
+  sup:{ n:'거리 조절 특훈', tgt:'fast', from:4, every:1, f:'oppPw2!', txt:'4턴부터 속도가 가장 빠른 아군과 합하는 상대 위력 -2' } },
+
+{ id:'yoruka', tab:'요루카', grp:'rei', n:'요루카', sub:'윈드 애쉬 조직원', g:'Ⅴ', hp:96, st:56, sp:30, lt:8, spd:0, res:'NNN/NNN',
+  w:[{ n:'보랏빛 단검', ty:'참', d:[[1,7,8]], f:'win: s.poise8 s.poiseC2 use: s.trem6', txt:'합 승리시 호흡 8, 횟수 2 / 자신 진동 6' },
+     { n:'HK33', ty:'관', d:[[1,12,7]], f:'use: s.smoke3', txt:'사용시 자신 연기 3' }],
+  c:{ n:'백색 가운과 전술장비', pa:[1,5,4], gu:[1,6,4], ev:[1,10,5], f:'res:bleed2' },
+  pas:'hpLoss30:haste:3 conv:haste/2>str:5 winHeal4 hpLoss20:prot:3', pasTxt:'안데르센: 체력 30%마다 신속 1, 신속 2당 힘 1, 합 승리시 체력 4, 체력 20%마다 보호 1',
+  mys:{ n:'紫色(자색)', cond:'stag', wmod:'p+3 mx+3 win: s.haste3 use: s.bleed2 s.trem2', txt:'흐트러진 뒤 발현. 위력·최댓값 +3, 합 승리시 신속 3 / 자신 출혈·진동 2' },
+  sk:[
+   { n:'천천히 갈까', t:'공격', l:1, f:'win: s.poise14 s.poiseC1 t.bind3 use: s.trem6', txt:'합 승리시 호흡 14, 횟수 1, 상대 속박 3' },
+   { n:'이제, 달려도 되는거지?', t:'공격', l:2, f:'mx+2 win: s.haste6 s.poiseC1 use: s.bleed2 s.tremC1', txt:'최댓값 +2, 합 승리시 신속 6, 호흡 횟수 1' },
+   { n:'한번 받아보렴~', t:'공격', l:3, f:'w3 ilg6 use: s.stg4', txt:'가중치 3, 리액션 안 쓰면 위력 +6 / 자신 흐트러짐 4' },
+   { n:'잠깐 좀 쉴게?', t:'공격', l:1, f:'x2 p-2 dis win: s.poise4 s.haste2 s.poiseC2 use: s.bleed3', txt:'2연속(불리함, 위력 -2), 합 승리시 호흡 4/2, 신속 2' },
+   { n:'잊을수 없는 그날의 기억', t:'공격', l:0, mys:1, f:'w3 crit+200 x2 p-2 dis use: s.trem6', txt:'신비 기술. 크리티컬 +200%, 2연속(불리함, 위력 -2)' } ] },
+
+{ id:'shoichi', tab:'쇼이치', grp:'rei', n:'아즈마 쇼이치', sub:'(전) 회사원', g:'Ⅳ', hp:84, st:48, sp:24, lt:7, spd:0, res:'NNN/NNN',
+  w:[{ n:'월식', ty:'참', d:[[1,8,6]], f:'hit: t.bleed1 t.tremC1', note:'시트에 수치가 없어 출혈 1, 진동 횟수 1로 가정', txt:'출혈·진동 계열' },
+     { n:'악의', ty:'관', d:[[1,6,8]], f:'hit: t.rup2 t.smoke1', note:'시트에 수치가 없어 파열 2, 연기 1로 가정', txt:'파열·연기 계열' }],
+  c:{ n:'히트맨', pa:[1,6,3], gu:[1,5,2], ev:[1,8,6], f:'dr2' },
+  pas:'win: t.bleed4 winHeal4', pasTxt:'구밀복검: 참격 합 승리시 출혈 4, 관통 합 승리시 체력 4 회복',
+  mys:{ n:'정당한 거래', cond:'kill', wmod:'p+1 mx+2 hit: s.haste1', txt:'적 처치 후 발현. 위력 +1, 최댓값 +2, 적중시 신속 1' },
+  sk:[] }
+];
+
+/* 보스. hpX·stX 는 시트의 x*n-1 공식의 x. 코인 [최소,최대,보정] */
+const BOSSES = {
+ hikari: { id:'hikari', n:'히카리 (Fracture)', sub:'거울 굴절 철도 3호선', hpX:70, stX:40, spd:[4,8], res:'NWE/NWE', mem:'따뜻한 기억',
+  sk:{
+   panel:{ n:'하얀 판넬', ty:'타', d:[[1,5,1]], clashP:5, unb:1, brokenNoFx:1, f:'hit: memNext1', txt:'합 시작시 합 위력 +5, 적중시 다음 턴 따뜻한 기억 +1, 파괴 불가' },
+   eq:{ n:'Equalibrium', ty:'참', d:[[2,7,4]], f:'hit: s.heal5 ?mem2 s.heal5 s.prot1 lose: mem-2', txt:'적중시 체력 5 회복 (기억 2 소모: +5 회복, 보호 1) / 합 패배시 기억 -2' },
+   ether:{ n:'Ether Strike', ty:'타', d:[[2,7,4],[3,9,4]], f:'hit: memNext1', txt:'적중마다 다음 턴 따뜻한 기억 +1' },
+   fray:{ n:'Fracture Ray', ty:'참', d:[[2,8,4],[4,8,7]], from:4, f:'hit1: partner.heal5 ?mem3 partner.heal10 hit2: partner.prot1 ?mem1 partner.prot1', txt:'4턴부터. 타이리츠 체력 5 회복(기억 3: +10), 보호 1(기억 1: +1)' },
+   prag:{ n:'Pragmatism', ty:'타', d:[[5,10,7]], w:4, from:5, f:'hit: ?mem5 t.bind5 t.para3 s.heal20', txt:'5턴부터. 가중치 4, 기억 5 소모: 속박 5, 마비 3, 체력 20 회복' }
+  },
+  react:{ n:'ㅁ, 막아줘...!', t:'방어', d:[[10,10,0]], needMem:3, txt:'기억 3 이상일 때 방어 10 (행동 칸 안 씀)' },
+  pattern:{ base:['panel','eq','eq','ether'], t4:['panel','eq','ether','fray'], t5:['panel','eq','fray','prag'] },
+  txt:['따뜻한 기억: 5로 시작, 매 턴 +1, 1당 보호 1·흐트러짐 보호 1','죽으면 안되는 아이: 매 턴 체력 15 회복(한 턴에 합 3번 이기면 다음 턴 2배), 체력 1이 되면 전투 제외','싸우기 싫어: 주는 피해 -20%, 받는 피해 -10%. 타이리츠가 쓰러지면 기억 없이 강화'] },
+ tairitsu: { id:'tairitsu', n:'타이리츠 (Grievous)', sub:'거울 굴절 철도 3호선', hpX:80, stX:35, spd:[4,10], res:'NEW/NEW', mem:'어두운 기억',
+  sk:{
+   parasol:{ n:'검은 양산', ty:'관', d:[[1,5,2]], clashP:3, unb:1, brokenNoFx:1, f:'hit: memNext1', txt:'합 시작시 합 위력 +3, 적중시 다음 턴 어두운 기억 +1, 파괴 불가' },
+   antag:{ n:'Antagonism', ty:'참', d:[[2,7,4]], f:'hit: t.frag2 ?mem2 t.frag2 s.str1 lose: mem-2', txt:'적중시 취약 2 (기억 2 소모: 취약 +2, 다음 턴 힘 1) / 합 패배시 기억 -2' },
+   lost:{ n:'Lost Desire', ty:'관', d:[[2,10,1],[2,10,2]], f:'hit: memNext1', txt:'적중마다 다음 턴 어두운 기억 +1' },
+   griev:{ n:'Grievous lady', ty:'참', d:[[3,7,4],[4,7,8]], from:4, f:'hit1: partner.heal5 ?mem3 partner.heal10 hit2: partner.str1 ?mem3 partner.str1', txt:'4턴부터. 히카리 체력 5 회복(기억 3: +10), 힘 1(기억 3: +1)' },
+   sheri:{ n:'Sheriruth', ty:'타', d:[[5,13,7]], w:2, from:5, f:'hit: ?mem5 t.frag5 t.para3 s.heal20', txt:'5턴부터. 가중치 2, 기억 5 소모: 취약 5, 마비 3, 체력 20 회복' }
+  },
+  react:{ n:'아플거야.', t:'패링', d:[[4,4,0]], needMem:3, txt:'기억 3 이상일 때 반격 관통 4 (행동 칸 안 씀)' },
+  pattern:{ base:['parasol','antag','antag','lost'], t4:['parasol','antag','lost','griev'], t5:['parasol','antag','griev','sheri'] },
+  txt:['어두운 기억: 5로 시작, 매 턴 +1, 1당 피해량 +1','죽어야 하는 아이: 매 턴 체력 10 감소, 합을 한 번이라도 이기면 다음 턴 기억 +1, 체력 1이 되면 전투 제외','싸울 수밖에 없다면: 주는 피해 +10%, 받는 피해 +20%. 히카리가 쓰러지면 기억 없이 강화'] }
+};
+const GRADE_AR = { 'Ⅲ':[2,2], 'Ⅳ':[2,3], 'Ⅴ':[3,3], 'EX':[3,3] };
+if (typeof module !== 'undefined') module.exports = { ROSTER, BOSSES, GROUPS, GRADE_AR };
+
+/* 시트에 적힌 기술 대사 (컷인에 표시) */
+const QUOTES = {
+ adrian:{ '팡트':'몰락의 시작을 알리는 찌르기.', '플래쉬':'몰락의 전진.', '꾸드르와':'몰락이 다가오다.', '데팡시브':'몰락을 피하기 위한 처절한 몸부림.', '몰락의 끝':'...몰락을 당신이 알기나 해?' },
+ isao:{ '괴혈병 치료제':'그냥 귤이 아니라 감귤이야.', '화공(火攻)':'불을 놓아라!!!', '보급선':'누릴 건 누리면서 일해야지.', '적벽':'난 익사했다 건져올려진 자다. 날 죽일 수 있으리라 생각하냐!!!!' },
+ isiyuma:{ '인신검「속제상주」':'빨리 끝내는게, 중요하니까요.', '대소반사위성참':'자세를 바로잡고, 다시, 치는겁니다.' },
+ blue:{ '평정심':'집중. 다른것에 휘둘리지 말고.', '몽롱':'연기가 불어나도 두렵지 않아.', '공격 쳐내기':'침착하게.', '잠깐의 기다림':'밀물과 썰물처럼...', '케인 소드':'넘어지지 않게 조심히 나아가는거야.' },
+ miyaka:{ '정안':'덤벼.', '황혼베기':'결연하게.' },
+ dachia:{ '수금':'자아~...고갱님드을~...? 상납하실 돈은 준비되셨나?' },
+ anna:{ '이또한 미식입니다.':'오늘 저의 메뉴는..당신입니다.', '눈알 적출':'당신의 눈이 탐스럽네요.. 아하핫!' },
+ human:{ '선을 위해.':'그녀에게 배운 검술.', '안돼.':'안되지, 안돼.', '자비심':'오, 이건 좀 멋질거같은데.', '지정&처형':'너희같은 놈들은 곱게 죽어선 안돼.' },
+ kokona:{ '힐링 드론':'다녀와! 힐링 드론 쨩!', '의료 스테이션':'이리로 들어와!', '풀차지... 샷!':'잠시만... 조준 중이야.', '강공격':'오랴아아앗!!', '코코나류 비기 - 총공격!!!':'뭔가 절호조인것 같아!', '올빼미':'오늘도 힘차게 가볼까!', '닌자도':'우왓?! 적 너무 많은거 아냐?!? 하나씩 처리하자.' },
+ dunamis:{ '「Rosetta Finale」':'이걸로 끝~! …이라면 멋있겠지?', '「La Marseyeuse de Rose」':'다들 물러서, 꽃밭에 피 흘리는 거 보기 싫으니까.', '홍옥으로 빚어진 장미':'우린, 모두 빛나고 있으니까. 더욱 빛을 내기위해 살아가야지?' },
+ rei:{ '증거 수집':'대의에 거스르지 말ㄱ..아이, 이 대사가 아닌데...?', '사건 바탕 추리':'그러니까 이 사건은..여기에서 일어난거네.', '조각을 맞추다 보면..':'그럼 이곳에 있는 것들을 맞추다 보면..', '이렇게! 답이 모이게 된다고!':'그래, 이렇게 답이 딱딱 나오게 되는거지!...아니라고? 엥?', '이 사건의 전말은!':'발단 부터, 전개부터, 결론까지!....전부 당신을 향하고 있었네요.' },
+ aoi:{ '충전 역장':'이러면 덜 아플거에요..!', '충격 흡수':'이런건 받아내면 된다고요..!', '오버플로우':'조금 많이 짜릿할거에요..!.....아마도..', 'Re:Current':'지금 가진 모든걸..! 여기에...!', '지켜 드릴게요, 반드시..!':'반드시 지킬거에요..' },
+ scarlet:{ '시산혈하(屍山血河)':'시체..산이고...피가..강처럼 흐르다', '혈제연참(血祭連斬)':'혈귀를 사냥하려고 했다면.. 너도 죽을각오를 했어야지.', '혈을옥':'지금부터, 피의 율법으로 심판한다.' },
+ yoruka:{},
+ garcia:{}, lucy:{}, moka:{}, shoichi:{ '월식':'뭐든 해주고픈 마음 아니겠습니까...' }
+};
+if (typeof module !== 'undefined') module.exports.QUOTES = QUOTES;
+
+/* ===== 롭티알 전투 엔진 ===== */
+const TEMP = ['para','frag','weak','disarm','bind','haste','str','end','prot','sprot','dmgUp','dmgDn','seal','pw','dmgPct','oppPw','atkBurnC','pwNext'];
+const SELF_DEF = ['heal','sheal','charge','poise','poiseC','memNext','mem','pw','pwNext','regen','regenC'];
+const RES_MUL = { F:2, W:1.5, N:1, E:0.5, R:0.25, I:0 };
+const RES_NAME = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' };
+const TY_IDX = { '참':0, '관':1, '타':2 };
+const ST_NAME = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
+const PAIRED = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
+
+let RNG = Math.random;
+const ri = (a, b) => a + Math.floor(RNG() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = arr => arr[Math.floor(RNG() * arr.length)];
+
+/* ---------- 효과 문법 파서 ---------- */
+const _pc = new Map();
+function parseFx(str) {
+  str = str || '';
+  if (_pc.has(str)) return _pc.get(str);
+  const P = { m: { p:0, mx:0, mn:0, x:0, w:0, area:0, ilg:0, crit:0, critRe:0, oppP:0, dmgPct:0 }, flags:{}, conds:[], spends:[], trig:{}, amp:{}, pas:[] };
+  let cur = 'use', curCond = null;
+  const push = (eff) => {
+    const key = curCond ? 'cond' : cur;
+    if (curCond) { curCond.effs.push(eff); return; }
+    (P.trig[key] = P.trig[key] || []).push(eff);
+  };
+  for (const tok of str.split(/\s+/).filter(Boolean)) {
+    let m;
+    if ((m = tok.match(/^(use|win|hit\d?|lose\d?|ewin|last|crit|start|round):$/))) { cur = m[1]; curCond = null; continue; }
+    if ((m = tok.match(/^if:([st])\.(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:m[1], stat:m[2], op:m[3], val:+m[4], mod:m[5], amt:+m[6] }); continue; }
+    if ((m = tok.match(/^if:([st])\.(\w+)(>=|<=|>|<)(\d+):(\w+\d?):$/))) { curCond = { who:m[1], stat:m[2], op:m[3], val:+m[4], trig:m[5], effs:[] }; (P.trig.cond = P.trig.cond || []).push(curCond); continue; }
+    if ((m = tok.match(/^ifT:(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:'t', stat:m[1], op:m[2], val:+m[3], mod:m[4], amt:+m[5] }); continue; }
+    if ((m = tok.match(/^spend:([a-z]+)(\d+):(.+)$/))) { P.spends.push({ res:m[1], amt:+m[2], mod:parseFx(m[3]).m }); continue; }
+    if ((m = tok.match(/^\?([a-z]+)(\d+)$/))) { push({ gate:m[1], amt:+m[2] }); continue; }
+    if ((m = tok.match(/^amp:([a-z]+)(\d+)$/))) { P.amp[m[1]] = (P.amp[m[1]] || 0) + (+m[2]); continue; }
+    if ((m = tok.match(/^(p|mx|mn)([+-]\d+)$/))) { P.m[m[1]] += +m[2]; continue; }
+    if ((m = tok.match(/^x(\d+)$/))) { P.m.x = +m[1]; continue; }
+    if ((m = tok.match(/^w(\d+)$/))) { P.m.w = +m[1]; continue; }
+    if ((m = tok.match(/^area(\d*)$/))) { P.m.area = m[1] ? +m[1] : 9; continue; }
+    if (tok === 'areaAll') { P.m.area = 9; continue; }
+    if ((m = tok.match(/^ilg(\d+)$/))) { P.m.ilg = +m[1]; continue; }
+    if ((m = tok.match(/^crit\+(\d+)$/))) { P.m.crit += +m[1]; continue; }
+    if ((m = tok.match(/^critRe(\d+)$/))) { P.m.critRe = +m[1]; continue; }
+    if ((m = tok.match(/^oppP-(\d+)$/))) { P.m.oppP += +m[1]; continue; }
+    if ((m = tok.match(/^dmgPct(\d+)$/))) { P.m.dmgPct += +m[1]; continue; }
+    if (['unb','dis','ign','ign2','soulless'].includes(tok)) { P.flags[tok] = 1; continue; }
+    if ((m = tok.match(/^healRoll:(\d+)$/))) { push({ who:'a', key:'healRoll', val:+m[1] }); continue; }
+    // 패시브 전용
+    if ((m = tok.match(/^conv:(\w+)\/(\d+)>(\w+):(\d+)$/))) { P.pas.push({ k:'conv', from:m[1], per:+m[2], to:m[3], max:+m[4] }); continue; }
+    if ((m = tok.match(/^hpLoss(\d+):(\w+):(\d+)$/))) { P.pas.push({ k:'hpLoss', pct:+m[1], to:m[2], max:+m[3] }); continue; }
+    if ((m = tok.match(/^first:p\+(\d+)$/))) { P.pas.push({ k:'first', amt:+m[1] }); continue; }
+    if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
+    if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
+    if ((m = tok.match(/^res:(\w+?)(\d+)$/))) { P.pas.push({ k:'res', st:m[1], amt:+m[2] }); continue; }
+    if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst'].includes(tok)) {
+      if (['breakDie','burnDmg','burst'].includes(tok)) push({ who:'t', key:tok, val:1 }); else P.pas.push({ k:tok });
+      continue;
+    }
+    if ((m = tok.match(/^(?:(t|s|a|A|A2|O|partner|rei)\.)?([a-zA-Z]+)(-?\d+)(!?)$/))) {
+      const key = m[2];
+      const who = m[1] || (SELF_DEF.includes(key) ? 's' : 't');
+      push({ who, key, val:+m[3], now: !!m[4] });
+      continue;
+    }
+    if ((m = tok.match(/^(?:(t|s)\.)?(seal)$/))) { push({ who:m[1] || 't', key:'seal', val:1 }); continue; }
+    P.flags['?' + tok] = 1; // 모르는 토큰은 무시하고 표시만
+  }
+  _pc.set(str, P);
+  return P;
+}
+
+/* ---------- 유닛 생성 ---------- */
+function rosterById(id) { return ROSTER.find(r => r.id === id); }
+function controllable(S) { return [...S.allies, ...S.enemies].filter(id => S.units[id] && !S.units[id].boss); }
+function teamOf(S, side) { return side === 'ally' ? S.allies : S.enemies; }
+function makeAlly(r) {
+  const [act, rea] = GRADE_AR[r.g] || [2, 2];
+  const cl = parseFx((r.c && r.c.f) || '');
+  const pas = parseFx([r.pas, r.c && r.c.f, r.gift && r.gift.f].filter(Boolean).join(' '));
+  const extra = pas.pas.filter(p => p.k === 'extraReact' || p.k === 'autoGuard').length;
+  const ammo = {}; (r.w || []).forEach((w, i) => { if (w.ammo) ammo[i] = w.ammo; });
+  return { id:r.id, side:'ally', ref:r.id, name:r.n, g:r.g, hp:r.hp, mhp:r.hp, st:r.st, mst:r.st, sp:r.sp, msp:r.sp, lt:r.lt, mlt:r.lt,
+    s:{}, nx:{}, act, rea: rea + extra, reaLeft: rea + extra, spdDice:[], stag:0, down:false, out:false, mys: r.mys && r.mys.cond === 'always',
+    kills:0, fl:{}, ammo, hit:0 };
+}
+function makeBoss(b, n) {
+  const mhp = Math.max(1, b.hpX * n - 1), mst = Math.max(1, b.stX * n - 1);
+  return { id:b.id, side:'enemy', ref:b.id, name:b.n, boss:1, hp:mhp, mhp, st:mst, mst, sp:0, msp:0, lt:0, mlt:0,
+    s:{}, nx:{}, act:4, rea:1, reaLeft:1, spdDice:[], stag:0, down:false, out:false, mem:5, memNext:0, wins:0, fl:{}, hit:0 };
+}
+
+function newBattle(allyIds, opts) {
+  const n = allyIds.length;
+  const S = { v:1, round:0, phase:'plan', opts:Object.assign({ lightRegen:true, n }, opts || {}), units:{}, allies:[], enemies:[],
+    intents:[], picks:{}, log:[], ev:[], obj:{ deadline:null, deadlineFor:null, failed:[], done:[] }, result:null };
+  for (const id of allyIds) { const r = rosterById(id); if (!r) continue; S.units[id] = makeAlly(r); S.allies.push(id); }
+  if (S.opts.mode === 'pvp') {
+    for (const rid of (S.opts.teamB || [])) { const r = rosterById(rid); if (!r) continue; const u = makeAlly(r); u.id = 'b-' + r.id; u.side = 'enemy'; S.units[u.id] = u; S.enemies.push(u.id); }
+  } else for (const bid of ['hikari','tairitsu']) { S.units[bid] = makeBoss(BOSSES[bid], S.opts.n); S.enemies.push(bid); }
+  // 전투 시작 효과
+  for (const id of controllable(S)) {
+    const u = S.units[id], r = rosterById(u.ref);
+    const P = parseFx(r.pas || '');
+    for (const e of (P.trig.start || [])) applyEff(S, u, u, e, {});
+    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
+  }
+  if (S.opts.mode === 'pvp') logl(S, 'sys', `대련 시작: 청팀 ${S.allies.map(i => S.units[i].name).join(', ')} vs 홍팀 ${S.enemies.map(i => S.units[i].name).join(', ')}`);
+  else logl(S, 'sys', `전투 시작: ${S.allies.map(i => S.units[i].name).join(', ')} vs 히카리·타이리츠 (보스 체력 공식 x×${n}−1)`);
+  startRound(S);
+  return S;
+}
+
+/* ---------- 로그 ---------- */
+function logl(S, kind, msg) { S.log.push({ r:S.round, k:kind, m:msg }); if (S.log.length > 400) S.log.splice(0, S.log.length - 400); }
+function evt(S, e) { S.ev.push(e); }
+
+/* ---------- 상태 ---------- */
+function addSt(u, key, val, now) {
+  if (!val) return;
+  if (TEMP.includes(key) && !now) { u.nx[key] = (u.nx[key] || 0) + val; return; }
+  u.s[key] = Math.max(0, (u.s[key] || 0) + val);
+  if (PAIRED[key] && u.s[key] > 0 && !(u.s[PAIRED[key]] > 0)) u.s[PAIRED[key]] = 1;
+  const base = Object.keys(PAIRED).find(k => PAIRED[k] === key);
+  if (base && u.s[key] > 0 && !(u.s[base] > 0)) u.s[base] = 1;
+  if (base && !(u.s[key] > 0)) u.s[base] = 0;
+}
+const st = (u, k) => (u && u.s[k]) || 0;
+function alive(u) { return u && !u.down && !u.out; }
+function canAct(u) { return alive(u) && u.stag === 0; }
+function pasOf(u) {
+  if (u.boss) return parseFx('');
+  const r = rosterById(u.ref);
+  return parseFx([r.pas, r.c && r.c.f, r.gift && r.gift.f].filter(Boolean).join(' '));
+}
+const hasPas = (u, k) => pasOf(u).pas.some(p => p.k === k);
+const pasVal = (u, k) => pasOf(u).pas.filter(p => p.k === k).reduce((a, p) => a + (p.amt || 0), 0);
+function partnerOf(S, u) { if (!u.boss) return null; return S.units[u.id === 'hikari' ? 'tairitsu' : 'hikari']; }
+function partnerOutFree(S, u) { const p = partnerOf(S, u); return p && !alive(p); }
+
+function negCount(u) { return ['bleed','burn','rup','trem','para','frag','weak','disarm','bind','smoke'].filter(k => st(u, k) > 0).length; }
+function lowest(S, side, key) {
+  const ids = side === 'ally' ? S.allies : S.enemies;
+  const us = ids.map(i => S.units[i]).filter(alive);
+  if (!us.length) return null;
+  if (key === 'low') return us.slice().sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0];
+  if (key === 'high') return us.slice().sort((a, b) => b.hp / b.mhp - a.hp / a.mhp)[0];
+  const sp = u => Math.max(0, ...(u.spdDice.length ? u.spdDice : [0]));
+  if (key === 'fast') return us.slice().sort((a, b) => sp(b) - sp(a))[0];
+  if (key === 'slow') return us.slice().sort((a, b) => sp(a) - sp(b))[0];
+  return us[0];
+}
+
+/* ---------- 효과 적용 ---------- */
+function targetsFor(S, src, tgt, who) {
+  if (who === 's') return [src];
+  if (who === 't') return tgt ? [tgt] : [];
+  const side = src.side;
+  const ids = side === 'ally' ? S.allies : S.enemies;
+  const mates = ids.map(i => S.units[i]).filter(alive);
+  if (who === 'a') { const l = lowest(S, side, 'low'); return l ? [l] : []; }
+  if (who === 'A') return mates;
+  if (who === 'A2') return mates.slice().sort((a, b) => a.hp / a.mhp - b.hp / b.mhp).slice(0, 2);
+  if (who === 'O') return mates.filter(m => m !== src);
+  if (who === 'partner') { const p = partnerOf(S, src); return p && alive(p) ? [p] : []; }
+  if (who === 'rei') { const r = S.units.rei; return r && alive(r) ? [r] : (lowest(S, side, 'low') ? [lowest(S, side, 'low')] : []); }
+  return [];
+}
+function runEffs(S, src, tgt, effs, ctx) {
+  for (const e of effs || []) {
+    if (e.gate) {
+      if (e.gate === 'mem') {
+        if (partnerOutFree(S, src)) continue;
+        if ((src.mem || 0) >= e.amt) { src.mem -= e.amt; continue; }
+        return;
+      }
+      if (st(src, e.gate) >= e.amt) { src.s[e.gate] -= e.amt; continue; }
+      if (ctx.log !== false) logl(S, 'note', `${src.name}: ${ST_NAME[e.gate] || e.gate} 부족으로 추가 효과 생략`);
+      return;
+    }
+    for (const t of targetsFor(S, src, tgt, e.who)) applyEff(S, src, t, e, ctx);
+  }
+}
+function applyEff(S, src, t, e, ctx) {
+  const k = e.key; let v = e.val;
+  if (!t || (!alive(t) && k !== 'heal')) return;
+  if (ctx.ign2 && t !== src && t.side !== src.side) return; // 상태이상 무시 (상대가 부여)
+  switch (k) {
+    case 'heal': healU(S, t, v); return;
+    case 'sheal': t.st = Math.min(t.mst, t.st + v); return;
+    case 'healPct': healU(S, t, Math.floor(t.mhp * v / 100)); return;
+    case 'dmg': if (t === src) dealRaw(S, t, v, 0, `${t.name} 자해`); else dealRaw(S, t, v, 0, `${src.name}의 추가 피해`); return;
+    case 'stg': if (t === src) dealRaw(S, t, 0, v, `${t.name} 흐트러짐 자해`); else dealRaw(S, t, 0, v, `${src.name}의 흐트러짐 피해`); return;
+    case 'mem': src.mem = Math.max(0, (src.mem || 0) + v); return;
+    case 'memNext': src.memNext = (src.memNext || 0) + v; return;
+    case 'burst': if (st(t, 'trem') > 0) { dealRaw(S, t, 0, st(t, 'trem'), `진동 폭발 (${st(t, 'trem')})`); } return;
+    case 'burnDmg': { const b = Math.min(30, st(t, 'burn')); if (b) dealRaw(S, t, b, 0, `화상만큼 피해 ${b}`); return; }
+    case 'breakDie': if (ctx.breakNext) ctx.breakNext(); return;
+    case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); return; }
+    case 'pwNext': addSt(t, 'pw', v, false); return;
+  }
+  if (['bleed','burn','smoke','rup','trem'].includes(k) && t !== src && v > 0) {
+    v += (ctx.amp && ctx.amp[k]) || 0;
+    if (k === 'bleed') v += pasVal(src, 'bleedAmp');
+  }
+  addSt(t, k, v, e.now);
+  if (v > 0 && ST_NAME[k]) evt(S, { t:'st', u:t.id, k, v, nx:TEMP.includes(k) && !e.now });
+}
+function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp = Math.min(u.mhp, u.hp + v); if (u.hp > b) evt(S, { t:'heal', u:u.id, hp:u.hp - b, sg:0, hpA:u.hp, stA:u.st }); }
+
+/* 원시 피해 (상태이상·자해 등) */
+function dealRaw(S, u, hp, stg, why) {
+  if (!alive(u)) return;
+  if (hp > 0) { u.hp -= hp; u.hit = 1; }
+  if (stg > 0) u.st -= stg;
+  if (why) logl(S, 'dmg', `${why}: ${u.name} ${hp ? '체력 -' + hp : ''}${hp && stg ? ', ' : ''}${stg ? '흐트러짐 -' + stg : ''}`);
+  evt(S, { t:'dot', u:u.id, hp:Math.max(0, hp), sg:Math.max(0, stg), why:why || '', hpA:Math.max(0, u.hp), stA:Math.max(0, u.st) });
+  afterDamage(S, u, null);
+}
+function afterDamage(S, u, by) {
+  if (u.defib > 0) u.hp = Math.max(u.hp, Math.ceil(u.mhp / 2));
+  if (u.boss && u.hp <= 1 && !u.out) {
+    u.hp = Math.max(u.hp, 1); u.out = true; logl(S, 'big', `${u.name} 전투 제외!`); evt(S, { t:'down', u:u.id, out:1 });
+    onEnemyOut(S, u, by); return;
+  }
+  if (!u.boss && u.hp <= 0 && !u.down) {
+    if (hasPas(u, 'defib') && !u.fl.defibUsed) { u.fl.defibUsed = 1; u.hp = Math.ceil(u.mhp / 2); u.defib = 3; addSt(u, 'pw', 3, true); logl(S, 'big', `${u.name}의 긴급 제세동기! 체력 50%로 복귀`); evt(S, { t:'banner', u:u.id, n:'긴급 제세동기!' }); return; }
+    u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 전투 불능`); evt(S, { t:'down', u:u.id });
+    S.obj.failed.includes('allAlive') || S.obj.failed.push('allAlive');
+    return;
+  }
+  if (!u.boss && u.ref === 'dachia' && !u.fl.grey && u.hp <= u.mhp / 2 && u.hp > 0) {
+    u.fl.grey = 1; logl(S, 'big', '회색 먼지: 모든 적에게 고정 피해 10');
+    for (const e of S.enemies.map(i => S.units[i]).filter(alive)) dealRaw(S, e, 10, 10, null);
+  }
+  if (u.st <= 0 && u.stag === 0 && alive(u)) {
+    u.st = 0; u.stag = 2; if (u.msp) u.sp = Math.max(0, u.sp - 5);
+    logl(S, 'big', `${u.name} 흐트러짐!`);
+    evt(S, { t:'stagger', u:u.id, stA:0 });
+    if (!u.boss && u.ref === 'yoruka') u.mys = true;
+  }
+}
+function onEnemyOut(S, u, by) {
+  const p = partnerOf(S, u);
+  if (p && alive(p) && !S.obj.deadline) {
+    const turns = u.id === 'hikari' ? 2 : 3;
+    S.obj.deadline = S.round + turns; S.obj.deadlineFor = p.id;
+    logl(S, 'sys', `추가 목표: ${p.name}을(를) ${turns}턴 안에 격퇴 (${S.obj.deadline}턴 끝까지)`);
+  }
+  if (by && !by.boss) {
+    by.kills++; by.lt = Math.min(by.mlt, by.lt + 1);
+    const r = rosterById(by.ref);
+    if (r.mys && r.mys.cond === 'kill') by.mys = true;
+    for (const a of teamOf(S, by.side).map(i => S.units[i])) {
+      const ar = rosterById(a.ref);
+      if (ar.sup && ar.sup.onKill && alive(a)) supportFire(S, a, ar.sup);
+    }
+  }
+}
+
+/* ---------- 주사위·위력 ---------- */
+function skillOf(u, ref) {
+  // ref: 'w0' 무기 기본 공격, 's2' 기술, 'r:gu'/'r:ev'/'r:pa' 의상 리액션, boss: key
+  if (u.boss) {
+    const b = BOSSES[u.ref];
+    if (ref === 'react') return Object.assign({ t:b.react.t, ty:'관' }, b.react, { P:parseFx('') });
+    const s = b.sk[ref];
+    return Object.assign({ t:'공격' }, s, { P:parseFx(s.f), key:ref });
+  }
+  const r = rosterById(u.ref);
+  if (ref.startsWith('r:')) {
+    const k = ref.slice(2), d = r.c[k];
+    return { n:{ gu:'방어', ev:'회피', pa:'패링' }[k] + ' (' + r.c.n + ')', t:{ gu:'방어', ev:'회피', pa:'패링' }[k], d:[d], P:parseFx(''), react:1 };
+  }
+  if (ref[0] === 'w') { const w = r.w[+ref.slice(1)]; return Object.assign({ t:'공격', wi:+ref.slice(1), basic:1 }, w, { P:parseFx(w.f) }); }
+  const s = r.sk[+ref.slice(1)]; return Object.assign({ l:0 }, s, { P:parseFx(s.f) });
+}
+function weaponFor(u, sk, wi) {
+  const r = rosterById(u.ref);
+  if (sk.wi !== undefined) return { w:r.w[sk.wi], wi:sk.wi };
+  if (sk.wOnly !== undefined) return { w:r.w[sk.wOnly], wi:sk.wOnly };
+  const i = wi !== undefined && r.w[wi] ? wi : 0; return { w:r.w[i], wi:i };
+}
+/* 행동 하나의 주사위 묶음 */
+function buildAction(S, u, ref, wi) {
+  const sk = skillOf(u, ref);
+  const A = { uid:u.id, ref, name:sk.n, kind:sk.t, ty:sk.ty || '참', light:sk.l || 0, mods:Object.assign({}, sk.P.m), flags:Object.assign({}, sk.P.flags),
+    conds:sk.P.conds.slice(), trig:{}, amp:Object.assign({}, sk.P.amp), dice:[], clashP:sk.clashP || 0, unb:sk.unb || sk.P.flags.unb, brokenNoFx:sk.brokenNoFx, w:sk.w || sk.P.m.w, skTxt:sk.txt, spends:sk.P.spends.slice() };
+  const addTrig = P => { for (const k of Object.keys(P.trig)) A.trig[k] = (A.trig[k] || []).concat(P.trig[k]); for (const k of Object.keys(P.amp)) A.amp[k] = (A.amp[k] || 0) + P.amp[k]; };
+  addTrig(sk.P);
+  let base = sk.d;
+  if (!u.boss && !sk.react && sk.t !== '행동') {
+    const { w, wi:wii } = weaponFor(u, sk, wi);
+    A.wi = wii; A.wname = w.n; A.ty = w.ty;
+    if (!sk.dice) base = w.d;
+    else base = sk.dice;
+    if (!sk.basic) { const WP = parseFx(w.f); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; if (WP.m.x && !A.mods.x) A.mods.x = WP.m.x, A.mods.p += WP.m.p; }
+    const r = rosterById(u.ref);
+    if (u.mys && r.mys) {
+      const wm = r.mys.wmod || (A.wi === 0 && r.mys.wmod0);
+      if (wm) { const MP = parseFx(wm); A.mods.p += MP.m.p; A.mods.mx += MP.m.mx; addTrig(MP); }
+    }
+    if (w.ammo) A.ammo = 1;
+  }
+  if (sk.t === '행동') base = [];
+  // 주사위 복제(연타)
+  let dice = (base || []).map(d => ({ mn:d[0], mx:d[1], b:d[2] }));
+  if (A.mods.x && dice.length === 1) { const d0 = dice[0]; dice = []; for (let i = 0; i < A.mods.x; i++) dice.push(Object.assign({}, d0)); }
+  A.dice = dice.map((d, i) => Object.assign(d, { i, mx: Math.max(d.mn, d.mx + A.mods.mx), mn: d.mn + A.mods.mn }));
+  return A;
+}
+function condOk(S, u, tgt, c) {
+  const who = c.who === 's' ? u : tgt; if (!who) return false;
+  let v = c.stat === 'mem' ? (who.mem || 0) : c.stat === 'hp' ? who.hp / who.mhp * 100 : st(who, c.stat);
+  return c.op === '>=' ? v >= c.val : c.op === '<=' ? v <= c.val : c.op === '>' ? v > c.val : v < c.val;
+}
+/* 위력 보정 계산: 설명 줄을 같이 만든다 */
+function powerOf(S, u, A, opp, oppA, isAtk) {
+  const parts = []; let p = 0;
+  const add = (v, why) => { if (v) { p += v; parts.push((v > 0 ? '+' : '') + v + ' ' + why); } };
+  add(A.mods.p, '기술');
+  if (A.clashP && oppA) add(A.clashP, '합 시작');
+  if (!A.flags.ign && !(oppA && oppA.flags.ign)) {
+    if (isAtk) { add(st(u, 'str') + convStr(u), '힘'); add(-st(u, 'weak'), '허약'); }
+    else { add(st(u, 'end'), '인내'); add(-st(u, 'disarm'), '무장해제'); }
+    if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) : 0)), '상대 위력 감소');
+    if (opp) add(-st(opp, 'oppPw'), '상대 지원');
+    for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '조건');
+    if (!u.boss) for (const c of pasOf(u).conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '패시브');
+  }
+  add(st(u, 'pw'), '지원');
+  if (!u.boss) {
+    if (isAtk) add(pasVal(u, 'atkP'), '시술');
+    const f = pasOf(u).pas.find(q => q.k === 'first'); if (f && S.round === 1 && isAtk) add(f.amt, '첫 턴');
+  }
+  if (A.ilgOn) add(A.mods.ilg, '일격');
+  if (A.spendP) add(A.spendP, '소모');
+  return { p, parts };
+}
+function convStr(u) {
+  if (u.boss) return 0; let s = 0;
+  for (const c of pasOf(u).pas.filter(q => q.k === 'conv')) s += Math.min(c.max, Math.floor(st(u, c.from) / c.per));
+  return s;
+}
+function pasOppP(u) { return pasOf(u).pas.filter(q => q.k === 'oppP').reduce((a, q) => a + q.amt, 0) + (parseFx(rosterById(u.ref).pas).m.oppP || 0); }
+function rollDie(S, u, d, A) {
+  let mx = d.mx;
+  if (st(u, 'para') > 0 && (u.paraUsed || 0) < st(u, 'para')) { mx = Math.max(d.mn, mx - st(u, 'para')); u.paraUsed = (u.paraUsed || 0) + 1; }
+  let raw = ri(d.mn, mx);
+  if (A.flags.dis) raw = Math.min(raw, ri(d.mn, mx));
+  return { raw, mx };
+}
+
+/* ---------- 라운드 ---------- */
+function startRound(S) {
+  S.round++; S.ev = S.ev || [];
+  S.picks = S.picks || {};
+  for (const id of [...S.allies, ...S.enemies]) {
+    const u = S.units[id];
+    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
+    u.paraUsed = 0; u.usedReact = 0; u.noReact = 0; u.wins = 0;
+    if (!alive(u)) continue;
+    if (u.boss) {
+      if (S.round > 1) u.mem = (u.mem || 0) + 1 + (u.memNext || 0);
+      u.memNext = 0;
+    } else {
+      const r = rosterById(u.ref), P = pasOf(u);
+      for (const q of P.pas.filter(q => q.k === 'hpLoss')) { const steps = Math.min(q.max, Math.floor((u.mhp - u.hp) / u.mhp * 100 / q.pct)); if (steps > 0) addSt(u, q.to, steps, true); }
+      const rp = parseFx(r.pas || ''); for (const e of (rp.trig.round || [])) applyEff(S, u, u, e, {});
+      if (hasPas(u, 'calmHeal') && !u.hit && S.round > 1) { healU(S, u, 1); u.st = Math.min(u.mst, u.st + 1); }
+      if (S.opts.lightRegen && S.round > 1) u.lt = Math.min(u.mlt, u.lt + 1);
+      if (r.mys && r.mys.cond === 'hp50' && u.hp <= u.mhp / 2) u.mys = true;
+      if (u.defib > 0) u.defib--;
+      u.reaLeft = u.rea;
+    }
+    u.hit = 0;
+    // 속도
+    const n = Math.max(0, (u.act || 1) - (st(u, 'seal') ? 1 : 0));
+    u.spdDice = [];
+    if (canAct(u)) for (let i = 0; i < n; i++) {
+      let v = u.boss ? ri(BOSSES[u.ref].spd[0], BOSSES[u.ref].spd[1]) : ri(1, 6) + (rosterById(u.ref).spd || 0);
+      v += st(u, 'haste') - st(u, 'bind'); u.spdDice.push(Math.max(1, v));
+    }
+    u.spdDice.sort((a, b) => b - a);
+  }
+  // 보스 패시브: 기억 → 보호
+  const hk = S.units.hikari; if (hk && alive(hk)) { hk.s.prot = (hk.s.prot || 0) + hk.mem; hk.s.sprot = (hk.s.sprot || 0) + hk.mem; }
+  // 지원 패시브
+  for (const id of controllable(S)) { const u = S.units[id], r = rosterById(u.ref); if (alive(u) && r.sup && !r.sup.onKill && r.sup.at !== 'end') { const sp = r.sup; if (S.round >= (sp.from || 1) && ((S.round - (sp.from || 1)) % (sp.every || 1) === 0)) supportFire(S, u, sp); } }
+  makeIntents(S);
+  S.picks = {};
+  S.phase = 'plan';
+  logl(S, 'round', `── ${S.round}턴 시작 ──`);
+}
+function supportFire(S, u, sp) {
+  if (sp.f && sp.f.startsWith('followUp')) { u.fl.followUp = 1; return; }
+  let tg;
+  const team = teamOf(S, u.side);
+  if (sp.tgt === 'all') tg = team.map(i => S.units[i]).filter(alive);
+  else if (sp.tgt === 'slow2') tg = team.map(i => S.units[i]).filter(alive).sort((a, b) => Math.max(0, ...a.spdDice) - Math.max(0, ...b.spdDice)).slice(0, 2);
+  else { const l = lowest(S, u.side, sp.tgt); tg = l ? [l] : []; }
+  if (sp.cond === 'neg3') tg = tg.filter(t => negCount(t) >= 3);
+  if (!tg.length) return;
+  let f = sp.f;
+  if (f.startsWith('rand:')) f = pick(f.slice(5).split('|'));
+  if (f.startsWith('ifPoise:')) { if (!tg.some(t => st(t, 'poise') > 0)) return; f = f.slice(8).replace(',', ' '); }
+  const P = parseFx(f.replace(/^healPct(\d+)/, 'healPct$1').replace(/^(\w+?)(\d+)(!?)$/, '$1$2$3'));
+  for (const t of tg) for (const e of (P.trig.use || [])) applyEff(S, u, t, Object.assign({}, e, { who:'t' }), {});
+  logl(S, 'sup', `${u.name}의 지원 「${sp.n}」 → ${tg.map(t => t.name).join(', ')}`);
+  evt(S, { t:'sup', u:u.id, n:sp.n, tg:tg.map(t => t.id) });
+}
+function makeIntents(S) {
+  S.intents = [];
+  for (const bid of S.enemies) {
+    const u = S.units[bid]; if (!u.boss || !canAct(u)) continue;
+    const b = BOSSES[u.ref];
+    let pat = S.round <= 3 ? b.pattern.base : S.round === 4 ? b.pattern.t4 : (S.round % 2 ? b.pattern.t5 : b.pattern.t4);
+    pat = pat.slice(0, u.spdDice.length);
+    const targets = S.allies.map(i => S.units[i]).filter(alive);
+    pat.forEach((key, i) => {
+      if (!targets.length) return;
+      const tgt = pick(targets);
+      S.intents.push({ id:`${bid}-${i}`, uid:bid, ref:key, spd:u.spdDice[i], tgt:tgt.id, name:b.sk[key].n });
+    });
+  }
+}
+/* 플레이어가 고를 수 있는지 */
+function canClash(S, uid, spd, intent) { return intent && (intent.tgt === uid || spd >= intent.spd); }
+
+/* ---------- 해결 ---------- */
+function resolveRound(S) {
+  S.phase = 'resolving'; S.ev = [];
+  evt(S, { t:'snap', r:S.round, units:Object.fromEntries([...S.allies, ...S.enemies].map(i => [i, [Math.max(0, S.units[i].hp), Math.max(0, S.units[i].st), S.units[i].stag, S.units[i].down || S.units[i].out ? 1 : 0]])) });
+  const acts = [];
+  for (const id of controllable(S)) {
+    const u = S.units[id]; if (!canAct(u)) continue;
+    const pk = S.picks[id] || { slots:[] };
+    u.spdDice.forEach((spd, i) => {
+      const sl = pk.slots && pk.slots[i];
+      if (!sl || !sl.sk) { u.reaLeft++; return; } // 안 쓴 행동은 리액션으로
+      acts.push({ id:`${id}-${i}`, uid:id, spd, ref:sl.sk, wi:sl.w, tgt:sl.tgt, clash:sl.clash || null, side:u.side });
+    });
+    u.reactPref = pk.react || 'auto';
+  }
+  for (const it of S.intents) acts.push({ id:it.id, uid:it.uid, spd:it.spd, ref:it.ref, tgt:it.tgt, side:'enemy', intent:1 });
+  // 합 짝짓기
+  const byId = Object.fromEntries(acts.map(a => [a.id, a]));
+  for (const a of acts.filter(x => x.clash && byId[x.clash]).sort((x, y) => y.spd - x.spd)) {
+    const b = byId[a.clash]; if (a.pair || b.pair || b.side === a.side) continue;
+    const ok = b.intent ? canClash(S, a.uid, a.spd, S.intents.find(x => x.id === b.id)) : (a.spd >= b.spd || b.clash === a.id || b.tgt === a.uid);
+    if (ok) { a.pair = b.id; b.pair = a.id; }
+  }
+  acts.sort((x, y) => (Math.max(y.spd, y.pair ? byId[y.pair].spd : 0) - Math.max(x.spd, x.pair ? byId[x.pair].spd : 0)) || (x.side === 'ally' ? -1 : 1));
+  for (const a of acts) {
+    if (a.done) continue; a.done = 1;
+    const u = S.units[a.uid]; if (!canAct(u)) { logl(S, 'note', `${u.name}: 행동 불가로 취소`); continue; }
+    if (a.pair) { const b = byId[a.pair]; b.done = 1; const bu = S.units[b.uid];
+      if (canAct(bu)) { doClash(S, a, b); continue; } }
+    doOneSided(S, a);
+    if (!S.enemies.some(i => alive(S.units[i])) || !S.allies.some(i => alive(S.units[i]))) break;
+  }
+  // 코코나 제압 사격
+  for (const id of controllable(S)) { const u = S.units[id]; if (u.fl.followUp && canAct(u)) { u.fl.followUp = 0; const t = pick(teamOf(S, u.side === 'ally' ? 'enemy' : 'ally').map(i => S.units[i]).filter(alive)); if (t) { const A = { uid:u.id, name:'제압 사격 (올빼미)', kind:'공격', ty:'관', mods:{ p:0, mx:0, mn:0, oppP:0, crit:0, dmgPct:0 }, flags:{}, conds:[], trig:{}, amp:{}, dice:[{ mn:1, mx:4, b:6, i:0 }] }; logl(S, 'act', `${u.name}의 제압 사격 → ${t.name}`); evt(S, { t:'skill', u:u.id, n:'제압 사격', q:'', k:'공격', tg:[t.id], nd:1 }); evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, A, t, {}); evt(S, { t:'end' }); } } }
+  endRound(S);
+}
+function prepAction(S, act) {
+  const u = S.units[act.uid];
+  const A = buildAction(S, u, act.ref, act.wi);
+  A.spd = act.spd;
+  // 빛
+  if (!u.boss && A.light) {
+    if (u.lt < A.light) { logl(S, 'note', `${u.name}: 빛 부족으로 기본 공격으로 대체`); return prepAction(S, Object.assign({}, act, { ref:'w' + (A.wi || 0) })); }
+    u.lt -= A.light;
+  }
+  // 탄환
+  if (A.ammo && !u.boss) { const wi = A.wi; if (u.ammo[wi] !== undefined) { if (u.ammo[wi] <= 0) { u.ammo[wi] = rosterById(u.ref).w[wi].ammo; logl(S, 'note', `${u.name} 재장전`); return null; } u.ammo[wi]--; } }
+  // 소모 선택지
+  for (const sp of A.spends) {
+    if (st(u, sp.res) >= sp.amt) { u.s[sp.res] -= sp.amt; if (sp.mod.x) { const d0 = A.dice[0]; A.dice = []; for (let i = 0; i < sp.mod.x; i++) A.dice.push(Object.assign({}, d0, { i })); }
+      A.spendP = (A.spendP || 0) + sp.mod.p; A.dice.forEach(d => d.mx += sp.mod.mx); }
+  }
+  // 일격
+  if (A.mods.ilg) { if (!u.usedReact) { A.ilgOn = 1; u.noReact = 1; } }
+  // 출혈 (행동할 때)
+  bleedTick(S, u);
+  return A;
+}
+function bleedTick(S, u) {
+  if (st(u, 'bleed') > 0 && alive(u)) {
+    let d = st(u, 'bleed'); if (!u.boss && pasOf(u).pas.some(p => p.k === 'imm' && p.st === 'bleed')) d = 0;
+    if (!u.boss) d = Math.max(0, d - pasOf(u).pas.filter(p => p.k === 'res' && p.st === 'bleed').reduce((a, p) => a + p.amt, 0));
+    addSt(u, 'bleedC', -1, true);
+    if (d) dealRaw(S, u, d, 0, `출혈`);
+  }
+}
+function fireTrig(S, u, A, tgt, name, ctx) {
+  if (A.noFx) return;
+  runEffs(S, u, tgt, A.trig[name], Object.assign({ amp:A.amp, ign2:ctx && ctx.oppIgn2 }, ctx || {}));
+  for (const c of (A.trig.cond || [])) if (c.trig === name && condOk(S, u, tgt, c)) runEffs(S, u, tgt, c.effs, Object.assign({ amp:A.amp }, ctx || {}));
+}
+function passiveTrig(S, u, tgt, name) {
+  if (u.boss) return;
+  const r = rosterById(u.ref); const P = parseFx(r.pas || '');
+  runEffs(S, u, tgt, P.trig[name], {});
+  if (name === 'win') { const h = pasVal(u, 'winHeal'), sh = pasVal(u, 'winSheal'); if (h) healU(S, u, h); if (sh) u.st = Math.min(u.mst, u.st + sh); }
+}
+
+/* 한쪽 공격 (리액션 가능) */
+function quoteOf(u, name) { return u.boss ? '' : ((typeof QUOTES !== 'undefined' && QUOTES[u.ref] && QUOTES[u.ref][name]) || ''); }
+function doOneSided(S, a) {
+  const u = S.units[a.uid];
+  const A = prepAction(S, a); if (!A) return;
+  if (!alive(u)) return;
+  if (A.kind === '행동' || !A.dice.length) {
+    logl(S, 'act', `${u.name} [${a.spd}] 「${A.name}」`);
+    evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd });
+    fireTrig(S, u, A, S.units[a.tgt], 'use', {}); evt(S, { t:'end' }); return;
+  }
+  if (A.kind !== '공격') { fireTrig(S, u, A, null, 'use', {}); logl(S, 'note', `${u.name}의 수비 기술이 짝을 못 찾아 효과만 적용`); return; }
+  let main = S.units[a.tgt];
+  const foes = (u.side === 'ally' ? S.enemies : S.allies).map(i => S.units[i]).filter(alive);
+  if (!main || !alive(main)) main = foes[0];
+  if (!main) return;
+  logl(S, 'act', `${u.name} [${a.spd}] 「${A.name}」 → ${main.name}`);
+  const tgts = [main];
+  const extra = Math.max(A.mods.area || 0, A.w || 0) - 1;
+  if (extra > 0) for (const f of foes) if (!tgts.includes(f) && tgts.length <= extra) tgts.push(f);
+  evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd, tg:tgts.map(t => t.id), nd:A.dice.length });
+  fireTrig(S, u, A, main, 'use', {});
+  tgts.forEach((t, k) => {
+    if (!alive(u) || !alive(t)) return;
+    const R = k === 0 || A.mods.area ? pickReaction(S, t, u) : null;
+    const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
+    if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
+    else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
+  });
+  evt(S, { t:'end' });
+}
+function pickReaction(S, t, att) {
+  if (!canAct(t) || t.noReact) return null;
+  if (t.boss) {
+    const b = BOSSES[t.ref]; if (t.usedReact) return null;
+    if ((t.mem || 0) >= b.react.needMem || partnerOutFree(S, t)) { t.usedReact = 1; const R = buildAction(S, t, 'react'); R.dice = b.react.d.map((d, i) => ({ mn:d[0], mx:d[1], b:d[2], i })); R.kind = b.react.t; R.name = b.react.n; return R; }
+    return null;
+  }
+  if (t.reaLeft <= 0) return null;
+  const pref = t.reactPref || 'auto'; if (pref === 'none') return null;
+  const c = rosterById(t.ref).c; let k = { 방어:'gu', 회피:'ev', 패링:'pa' }[pref];
+  if (!k || !c[k]) { const avg = d => d ? (d[0] + d[1]) / 2 + d[2] : -99; k = ['ev','gu','pa'].sort((x, y) => avg(c[y]) - avg(c[x]))[0]; }
+  t.reaLeft--; t.usedReact = 1;
+  bleedTick(S, t);
+  return buildAction(S, t, 'r:' + k);
+}
+function doClash(S, a, b) {
+  const ua = S.units[a.uid], ub = S.units[b.uid];
+  const A = prepAction(S, a), B = prepAction(S, b);
+  if (!A || !B) { if (A) doOneSided(S, a); if (B) doOneSided(S, b); return; }
+  logl(S, 'act', `합! ${ua.name} [${a.spd}] 「${A.name}」 vs ${ub.name} [${b.spd}] 「${B.name}」`);
+  evt(S, { t:'clash', a:{ u:ua.id, n:A.name, q:quoteOf(ua, A.name), k:A.kind, nd:A.dice.length, spd:a.spd }, b:{ u:ub.id, n:B.name, q:quoteOf(ub, B.name), k:B.kind, nd:B.dice.length, spd:b.spd } });
+  fireTrig(S, ua, A, ub, 'use', {}); fireTrig(S, ub, B, ua, 'use', {});
+  if (A.kind === '행동' && B.kind === '공격') hitSeq(S, ub, B, ua, {});
+  else if (B.kind === '행동' && A.kind === '공격') hitSeq(S, ua, A, ub, {});
+  else if (A.kind !== '행동' && B.kind !== '행동') clashSeq(S, ua, A, ub, B, false);
+  evt(S, { t:'end' });
+}
+/* 림버스식 합: 진 쪽 주사위가 하나씩 깨지고, 이긴 주사위는 남아서 다음 주사위와 다시 붙는다 */
+function clashSeq(S, ua, A, ub, B, isReaction) {
+  const sides = [
+    { u:ua, A, dice:A.dice.slice(), unb:[], pen:0, guard:0, key:'a' },
+    { u:ub, A:B, dice:B.dice.slice(), unb:[], pen:0, guard:0, key:'b' }
+  ];
+  let cnt = 0, ties = 0, ewA = 0, ewB = 0;
+  while (sides[0].dice.length && sides[1].dice.length && alive(ua) && alive(ub) && cnt < 24) {
+    cnt++;
+    const [X, Y] = sides, dX = X.dice[0], dY = Y.dice[0];
+    const pX = powerOf(S, X.u, X.A, Y.u, Y.A, X.A.kind === '공격' || X.A.kind === '패링'), pY = powerOf(S, Y.u, Y.A, X.u, X.A, Y.A.kind === '공격' || Y.A.kind === '패링');
+    const rX = rollDie(S, X.u, dX, X.A), rY = rollDie(S, Y.u, dY, Y.A);
+    const vX = Math.max(0, rX.raw + dX.b + pX.p - X.pen), vY = Math.max(0, rY.raw + dY.b + pY.p - Y.pen);
+    goldDie(S, X.u, rX.raw); goldDie(S, Y.u, rY.raw);
+    const w = vX > vY ? 'a' : vY > vX ? 'b' : '=';
+    evt(S, { t:'ex', n:cnt, a:{ u:X.u.id, v:vX, d:`${dX.mn}~${rX.mx}+${dX.b}`, p:pX.parts.concat(X.pen ? ['-' + X.pen + ' 재사용'] : []), left:X.dice.length }, b:{ u:Y.u.id, v:vY, d:`${dY.mn}~${rY.mx}+${dY.b}`, p:pY.parts.concat(Y.pen ? ['-' + Y.pen + ' 재사용'] : []), left:Y.dice.length }, w });
+    logl(S, 'roll', `  합 ${cnt}회: ${X.u.name} ${dX.mn}~${rX.mx}+${dX.b}→${vX} vs ${Y.u.name} ${dY.mn}~${rY.mx}+${dY.b}→${vY} : ${w === 'a' ? X.u.name + ' 승' : w === 'b' ? Y.u.name + ' 승' : '무승부'}`);
+    if (w === '=') { if (++ties >= 3) { X.dice.shift(); Y.dice.shift(); ties = 0; evt(S, { t:'break', u:X.u.id }); evt(S, { t:'break', u:Y.u.id }); } continue; }
+    ties = 0;
+    const W = w === 'a' ? X : Y, L = w === 'a' ? Y : X, vW = w === 'a' ? vX : vY, vL = w === 'a' ? vY : vX;
+    // 수비 주사위의 즉시 효과
+    if (W.A.kind === '방어' && L.A.kind !== '방어') { logl(S, 'eff', `  ${W.u.name} 방어 성공`); dealHit(S, W.u, L.u, 0, vW - vL, '방어 성공', W.A); }
+    if (W.A.kind === '회피') { W.u.st = Math.min(W.u.mst, W.u.st + vW); W.pen++; evt(S, { t:'heal', u:W.u.id, sg:vW, hp:0, hpA:W.u.hp, stA:W.u.st }); logl(S, 'eff', `  ${W.u.name} 회피 성공, 흐트러짐 ${vW} 회복`); }
+    if (['방어','회피','패링'].includes(W.A.kind) && !(W === sides[0] ? ewA++ : ewB++)) { fireTrig(S, W.u, W.A, L.u, 'ewin', {}); roseGift(S, W.u); }
+    if (L.A.kind === '방어' && W.A.kind !== '방어') W.guard += vL;
+    // 진 쪽 주사위 파괴
+    const lost = L.dice.shift();
+    if (L.A.unb && L.A.kind === '공격') L.unb.push(lost);
+    evt(S, { t:'break', u:L.u.id, unb:!!(L.A.unb && L.A.kind === '공격') });
+    fireTrig(S, L.u, L.A, W.u, 'lose' + (lost.i + 1), {});
+    if (W.A.trig.win && W.A.trig.win.some(e => e.key === 'breakDie') && L.dice.length) { L.dice.shift(); evt(S, { t:'break', u:L.u.id }); logl(S, 'eff', `  ${W.u.name}: 상대 주사위 하나 추가 파괴`); }
+  }
+  const [X, Y] = sides;
+  const win = X.dice.length && !Y.dice.length ? X : Y.dice.length && !X.dice.length ? Y : null;
+  const lose = win ? (win === X ? Y : X) : null;
+  evt(S, { t:'clashEnd', w:win ? win.u.id : null, n:cnt });
+  if (win) {
+    logl(S, 'eff', `  ${win.u.name} 합 승리 (${cnt}회)`);
+    if (win.u.boss) win.u.wins++;
+    fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
+    fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
+    if ((win.A.kind === '공격' || win.A.kind === '패링') && alive(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
+  }
+  for (const Z of sides) if (Z !== win && Z.unb.length && alive(Z.u)) {
+    const O = Z === X ? Y : X; if (!alive(O.u)) continue;
+    logl(S, 'eff', `  ${Z.u.name}의 파괴 불가 주사위가 그대로 들어간다`);
+    evt(S, { t:'unb', u:Z.u.id });
+    hitSeq(S, Z.u, Object.assign({}, Z.A, { dice:Z.unb, noFx:Z.A.brokenNoFx ? 1 : 0 }), O.u, {});
+  }
+}
+function goldDie(S, u, raw) { if (!u.boss && u.ref === 'anna' && (raw === 1 || raw === 2)) addSt(u, 'str', raw === 1 ? 2 : 1, false); }
+function roseGift(S, u) { if (!u.boss && u.ref === 'dunamis') addSt(u, 'pw', 2, false); }
+
+/* 남은 주사위로 연속 공격 */
+function hitSeq(S, u, A, t, o) {
+  let guard = (o && o.guard) || 0;
+  A.dice.forEach((d, k) => {
+    if (!alive(u) || !alive(t)) return;
+    const p = powerOf(S, u, A, t, null, true);
+    const r = rollDie(S, u, d, A);
+    let v = Math.max(0, r.raw + d.b + p.p);
+    goldDie(S, u, r.raw);
+    logl(S, 'roll', `  ${u.name} ${d.mn}~${r.mx}+${d.b}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
+    evt(S, { t:'hit', u:u.id, tgt:t.id, v, d:`${d.mn}~${r.mx}+${d.b}`, p:p.parts, i:k, n:A.dice.length });
+    hitOne(S, u, A, d, v, t, { raw:r.raw, guard });
+    guard = 0;
+  });
+}
+/* 주사위 하나 적중 */
+function hitOne(S, u, A, d, v, t, o) {
+  if (!alive(t)) return;
+  let crit = false;
+  if (st(u, 'poise') > 0 && RNG() < Math.min(1, st(u, 'poise') * 0.05)) { crit = true; addSt(u, 'poiseC', -1, true); }
+  const raw = o.raw;
+  let hp = Math.max(0, v - (o.guard || 0)), sg = Math.max(0, v);
+  if (A.flags.soulless && raw) hp = Math.floor(t.mhp * raw * 2 / 100);
+  dealHit(S, u, t, hp, sg, crit ? '크리티컬!' : '', A, crit, !!A.flags.soulless);
+  if (A.noFx) return;
+  if (st(t, 'rup') > 0 && alive(t)) { const r = st(t, 'rup'); addSt(t, 'rupC', -1, true); dealRaw(S, t, r, 0, '파열'); }
+  fireTrig(S, u, A, t, 'hit', {}); fireTrig(S, u, A, t, 'hit' + (d.i + 1), {});
+  if (d.i === A.dice.length - 1) fireTrig(S, u, A, t, 'last', {});
+  if (crit) fireTrig(S, u, A, t, 'crit', {});
+  if (!u.boss) {
+    const h = pasVal(u, 'hitHeal'); if (h) healU(S, u, h);
+    if (hasPas(u, 'hit5Heal') && v >= 5) healU(S, u, 1);
+    if (st(u, 'atkBurnC')) addSt(t, 'burnC', st(u, 'atkBurnC'), true);
+  }
+  if (crit && A.mods.critRe && st(u, 'poise') >= 10) {
+    A._re = (A._re || 0) + 1;
+    if (A._re <= A.mods.critRe) {
+      u.s.poise -= 10; logl(S, 'eff', `  호흡 10 소모, 주사위 재사용 (${A._re})`);
+      const nd = Object.assign({}, d, { b:d.b - 2 * A._re }); const p = powerOf(S, u, A, t, null, true); const r = rollDie(S, u, nd, A);
+      const nv = Math.max(0, r.raw + nd.b + p.p);
+      evt(S, { t:'hit', u:u.id, tgt:t.id, v:nv, d:`${nd.mn}~${r.mx}+${nd.b}`, p:p.parts, re:A._re });
+      hitOne(S, u, A, nd, nv, t, { raw:r.raw });
+    }
+  }
+}
+/* 피해 계산 */
+function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
+  if (!alive(t)) return;
+  const ty = TY_IDX[A.ty || '참'] || 0;
+  const res = t.boss ? BOSSES[t.ref].res : rosterById(t.ref).res;
+  const hpM = t.stag ? 2 : RES_MUL[res[ty]], sgM = t.stag ? 2 : RES_MUL[res[4 + ty]];
+  let hp = fixed ? hpBase : Math.floor(hpBase * hpM), sg = Math.floor(sgBase * sgM);
+  const flatUp = st(u, 'dmgUp') - st(u, 'dmgDn') + (u.ref === 'tairitsu' ? (u.mem || 0) : 0);
+  const smoke = (t.boss || !pasOf(t).pas.some(p => p.k === 'imm' && p.st === 'smoke')) ? Math.floor(st(t, 'smoke') / 3) : 0;
+  const dr = t.boss ? 0 : pasVal(t, 'dr');
+  if (hp > 0) hp = Math.max(0, hp + flatUp + smoke + st(t, 'frag') - st(t, 'prot') - dr);
+  if (sg > 0) sg = Math.max(0, sg - st(t, 'sprot') - dr);
+  let pct = 100 + st(u, 'dmgPct') + (A.mods.dmgPct || 0);
+  if (crit) pct += 20 + (A.mods.crit || 0);
+  if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu') pct += 10;
+  if (t.ref === 'hikari') pct -= 10; if (t.ref === 'tairitsu') pct += 20;
+  if (!u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
+  hp = Math.floor(hp * pct / 100); sg = Math.floor(sg * pct / 100);
+  t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
+  const resTxt = t.stag ? '흐트러짐 상태(×2)' : `${RES_NAME[res[ty]]}`;
+  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt})`);
+  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
+  afterDamage(S, t, u);
+}
+
+/* ---------- 라운드 끝 ---------- */
+function endRound(S) {
+  evt(S, { t:'roundEnd', r:S.round });
+  for (const id of [...S.allies, ...S.enemies]) {
+    const u = S.units[id]; if (!alive(u)) continue;
+    // 화상
+    if (st(u, 'burn') > 0) { let d = st(u, 'burn'); if (!u.boss) d = Math.max(0, d - pasOf(u).pas.filter(p => p.k === 'res' && p.st === 'burn').reduce((a, p) => a + p.amt, 0)); addSt(u, 'burnC', -1, true); if (d) dealRaw(S, u, d, 0, '화상'); }
+    if (!alive(u)) continue;
+    if (st(u, 'tremC') > 0) addSt(u, 'tremC', -1, true);
+    if (st(u, 'smoke') > 0) u.s.smoke--;
+    if (st(u, 'regen') > 0) { healU(S, u, st(u, 'regen')); u.st = Math.min(u.mst, u.st + (u.ref ? 0 : 0)); addSt(u, 'regenC', -1, true); }
+  }
+  // 보스 패시브
+  const hk = S.units.hikari, tr = S.units.tairitsu;
+  if (hk && alive(hk)) { const h = 15 * (hk.fl.dbl ? 2 : 1); healU(S, hk, h); logl(S, 'sup', `죽으면 안되는 아이: 히카리 체력 ${h} 회복`); hk.fl.dbl = hk.wins >= 3; }
+  if (tr && alive(tr)) { dealRaw(S, tr, 10, 0, '죽어야 하는 아이'); if (tr.wins > 0) tr.memNext = (tr.memNext || 0) + 1; }
+  // 아오이 지원(턴 끝)
+  for (const id of controllable(S)) { const u = S.units[id], r = rosterById(u.ref); if (alive(u) && r.sup && r.sup.at === 'end') supportFire(S, u, r.sup); }
+  // 임시 상태 정리, 흐트러짐 회복
+  for (const id of [...S.allies, ...S.enemies]) {
+    const u = S.units[id];
+    for (const k of TEMP) delete u.s[k];
+    if (u.stag > 0) { u.stag--; if (u.stag === 0 && alive(u)) { u.st = u.mst; logl(S, 'sys', `${u.name} 흐트러짐 회복`); } }
+  }
+  checkEnd(S);
+  if (!S.result) startRound(S); else S.phase = 'over';
+}
+function checkEnd(S) {
+  const foes = S.enemies.map(i => S.units[i]).filter(alive), mates = S.allies.map(i => S.units[i]).filter(alive);
+  if (S.obj.deadline && S.round >= S.obj.deadline && foes.length) { if (!S.obj.failed.includes('deadline')) { S.obj.failed.push('deadline'); logl(S, 'sys', '추가 목표 실패: 제한 턴 안에 격퇴하지 못함'); } }
+  const pvp = S.opts.mode === 'pvp';
+  if (!foes.length) { S.result = 'win'; logl(S, 'big', pvp ? `청팀 승리! (${S.round}턴)` : `승리! (${S.round}턴)`); }
+  else if (!mates.length) { S.result = 'lose'; logl(S, 'big', pvp ? `홍팀 승리! (${S.round}턴)` : '패배...'); }
+}
+
+/* ---------- 승률 예측 (첫 주사위 기준) ---------- */
+function winChance(S, uid, ref, wi, intent) {
+  const u = S.units[uid], e = S.units[intent.uid]; if (!u || !e) return null;
+  const A = buildAction(S, u, ref, wi), B = buildAction(S, e, intent.ref);
+  if (!A.dice.length || !B.dice.length) return null;
+  const pa = powerOf(S, u, A, e, B, A.kind === '공격').p, pb = powerOf(S, e, B, u, A, true).p;
+  const d1 = A.dice[0], d2 = B.dice[0];
+  let w = 0, tot = 0;
+  for (let x = d1.mn; x <= d1.mx; x++) for (let y = d2.mn; y <= d2.mx; y++) { tot++; const a = x + d1.b + pa, b = y + d2.b + pb; if (a > b) w++; else if (a === b) w += 0.5; }
+  return { pct: Math.round(w / tot * 100), a:[d1.mn + d1.b + pa, d1.mx + d1.b + pa], b:[d2.mn + d2.b + pb, d2.mx + d2.b + pb] };
+}
+
+const ENGINE = { controllable, parseFx, newBattle, startRound, resolveRound, buildAction, skillOf, canClash, winChance, rosterById, st, alive, canAct, weaponFor, negCount, setRng: f => { RNG = f; } };
+if (typeof module !== 'undefined') module.exports = ENGINE;
+
+/* ===== 전투 무대: 토큰 배치, 의도 선, 실시간 연출 ===== */
+const ARENA = (() => {
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  let S = null, speed = 1, skipFn = () => false;
+  let sfxOn = true; try { sfxOn = localStorage.getItem('robtrpg_sfx') !== 'off'; } catch (e) {}
+  const W = ms => new Promise(r => setTimeout(r, skipFn() ? 0 : ms / speed));
+  const hue = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+  /* ---------- 효과음 (직접 합성) ---------- */
+  let ac = null;
+  function audio() { if (!sfxOn) return null; try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } return ac; }
+  document.addEventListener('pointerdown', () => { if (sfxOn) audio(); }, { passive:true });
+  function tone(f, d, type, vol, slide) { const a = audio(); if (!a || skipFn()) return; const o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, a.currentTime); if (slide) o.frequency.exponentialRampToValueAtTime(slide, a.currentTime + d); g.gain.setValueAtTime(vol || .15, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d); }
+  function noise(d, freq, vol, hp) { const a = audio(); if (!a || skipFn()) return; const n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(); s.buffer = buf; const f = a.createBiquadFilter(); f.type = hp ? 'highpass' : 'lowpass'; f.frequency.value = freq; const g = a.createGain(); g.gain.value = vol || .3; s.connect(f).connect(g).connect(a.destination); s.start(); }
+  const SFX = {
+    clang() { tone(880, .18, 'triangle', .12, 1320); tone(1460, .12, 'square', .04); noise(.08, 3000, .18, true); },
+    hit() { noise(.14, 500, .4); tone(140, .16, 'sine', .25, 60); },
+    crit() { noise(.2, 900, .5); tone(1800, .25, 'sawtooth', .06, 600); tone(110, .3, 'sine', .3, 40); },
+    crack() { noise(.07, 2500, .25, true); },
+    boom() { tone(70, .55, 'sine', .4, 30); noise(.3, 200, .3); },
+    whoosh() { noise(.18, 1200, .12, true); },
+    win() { tone(660, .12, 'triangle', .1); setTimeout(() => tone(990, .2, 'triangle', .1), 90); }
+  };
+
+  /* ---------- 배치 ---------- */
+  function homes(S) {
+    const P = {}, al = S.allies, n = al.length;
+    const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
+    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = 34 - c * 11 - (r % 2) * 3; const y = rows === 1 ? 58 : 30 + r * (56 / (rows - 1)); P[id] = [x, y]; });
+    const en = S.enemies, m = en.length;
+    if (en.some(id => !S.units[id].boss)) {
+      const c2 = m <= 3 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
+      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [66 + c * 11 + (r % 2) * 3, r2 === 1 ? 58 : 30 + r * (56 / (r2 - 1))]; });
+    } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
+    return P;
+  }
+  function figSvg(u, side) {
+    const r = typeof ENGINE !== 'undefined' && !u.boss ? ENGINE.rosterById(u.ref) : null;
+    const ty = r ? (r.w[0] && r.w[0].ty) : (u.ref === 'hikari' ? '타' : '관');
+    const h = !u.boss ? hue(u.ref) : (u.ref === 'hikari' ? 210 : 350);
+    const body = !u.boss ? `hsl(${h} 42% 42%)` : u.ref === 'hikari' ? '#c9ccd6' : '#2a2328';
+    const trim = !u.boss ? (side === 'a' ? `hsl(${h} 50% 70%)` : '#e0454f') : u.ref === 'hikari' ? '#7f8aa8' : '#b81f2b';
+    const wpn = ty === '관' ? '<path d="M43 40 L62 37" stroke="#333" stroke-width="3" stroke-linecap="round"/><rect x="40" y="38" width="6" height="7" rx="1" fill="#333"/>'
+      : ty === '타' ? '<path d="M44 46 L55 26" stroke="#4a3a2a" stroke-width="7" stroke-linecap="round"/>'
+      : '<path d="M44 46 L60 16" stroke="#cfd6dc" stroke-width="3.2" stroke-linecap="round"/><path d="M42 49 L48 43" stroke="#333" stroke-width="4" stroke-linecap="round"/>';
+    return `<svg viewBox="0 0 64 92" aria-hidden="true"><ellipse cx="30" cy="88" rx="19" ry="4" fill="rgba(0,0,0,.25)"/>
+      <path d="M21 62 L18 86 M39 62 L42 86" stroke="${body}" stroke-width="6" stroke-linecap="round"/>
+      <path d="M17 31 Q30 24 43 31 L47 64 L13 64 Z" fill="${body}"/><path d="M17 31 Q30 24 43 31" fill="none" stroke="${trim}" stroke-width="2.5"/>
+      <path d="M44 34 L46 50" stroke="${body}" stroke-width="5" stroke-linecap="round"/>${wpn}
+      <circle cx="30" cy="15" r="10" fill="#e9dccb" stroke="${trim}" stroke-width="2"/></svg>`;
+  }
+  let OPT = {};
+  function build(state, getPick, opt) {
+    S = state; if (!S) return; OPT = opt || {};
+    const P = homes(S), box = $('toks');
+    const ids = [...S.allies, ...S.enemies];
+    box.innerHTML = ids.map(id => {
+      const u = S.units[id], side = u.side === 'enemy' ? 'e' : 'a';
+      const pt = S.portraits && S.portraits[id];
+      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
+        .map(([k, v]) => `<i class="mc ${['str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
+      return `<div class="tok ${side} ${u.boss ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%">
+        <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${figSvg(u, side)}</div>
+        <div class="np"><b>${esc(u.boss ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
+          <span class="mb hp"><i style="width:${Math.max(0, u.hp) / u.mhp * 100}%"></i></span><span class="mb sg"><i style="width:${Math.max(0, u.st) / u.mst * 100}%"></i></span>
+          <span class="mcs">${chips}</span></div>
+        <div class="spdb">${(ENGINE.canAct(u) ? u.spdDice : []).map(v => `<em>${v}</em>`).join('')}</div>
+      </div>`;
+    }).join('');
+    requestAnimationFrame(() => drawLines(getPick, OPT.see));
+  }
+  function center(id) {
+    const a = $('arena').getBoundingClientRect(), el = $('tk-' + id); if (!el) return [0, 0];
+    const r = el.getBoundingClientRect(); return [r.left + r.width / 2 - a.left, r.top + r.height / 2 - a.top];
+  }
+  function drawLines(getPick, see) {
+    const svg = $('lines'); if (!svg || !S) return; see = see || (() => true);
+    const a = $('arena').getBoundingClientRect(); svg.setAttribute('viewBox', `0 0 ${a.width} ${a.height}`);
+    if (S.phase !== 'plan' || S.result) { svg.innerHTML = ''; return; }
+    const paired = {};
+    if (getPick) for (const id of S.allies) (getPick(id).slots || []).forEach(sl => { if (sl && sl.clash) paired[sl.clash] = id; });
+    let out = '';
+    for (const it of S.intents) {
+      const [x1, y1] = center(it.uid), [x2, y2] = paired[it.id] ? center(paired[it.id]) : center(it.tgt);
+      const cls = paired[it.id] ? 'ln pair' : 'ln';
+      out += `<path class="${cls}" d="M${x1} ${y1 - 20} Q${(x1 + x2) / 2} ${Math.min(y1, y2) - 60} ${x2} ${y2 - 20}"/>`;
+    }
+    if (getPick) for (const id of [...S.allies, ...S.enemies]) {
+      const u = S.units[id]; if (u.boss || !see(id) || !(S.opts && S.opts.mode === 'pvp')) continue;
+      (getPick(id).slots || []).forEach(sl => {
+        if (!sl || !sl.sk) return;
+        const to = sl.clash ? sl.clash.slice(0, sl.clash.lastIndexOf('-')) : sl.tgt; if (!to || !S.units[to]) return;
+        const [x1, y1] = center(id), [x2, y2] = center(to);
+        out += `<path class="ln ${sl.clash ? 'pair' : 'mine'}" d="M${x1} ${y1 - 20} Q${(x1 + x2) / 2} ${Math.min(y1, y2) - 60} ${x2} ${y2 - 20}"/>`;
+      });
+    }
+    svg.innerHTML = out;
+  }
+
+  /* ---------- 연출 도구 ---------- */
+  const fig = id => { const t = $('tk-' + id); return t && t.querySelector('.fig'); };
+  const off = {};
+  function moveTo(id, dx, dy, dur) { const f = fig(id); if (!f) return; { const a = $('arena').getBoundingClientRect(), [cx, cy] = center(id); dy = Math.max(70 - cy, Math.min(a.height - 70 - cy, dy)); dx = Math.max(40 - cx, Math.min(a.width - 40 - cx, dx)); } const from = off[id] || [0, 0]; off[id] = [dx, dy]; f.animate([{ transform:`translate(${from[0]}px,${from[1]}px)` }, { transform:`translate(${dx}px,${dy}px)` }], { duration:skipFn() ? 0 : dur / speed, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' }); }
+  function dash(a, b, frac) { const [x1, y1] = center(a), [x2, y2] = center(b); const o = off[a] || [0, 0]; moveTo(a, (x2 - x1) * frac + o[0] * 0, (y2 - y1) * frac, 280); SFX.whoosh(); }
+  function meet(a, b) { const [x1, y1] = center(a), [x2, y2] = center(b); moveTo(a, (x2 - x1) * .38, (y2 - y1) * .38, 300); moveTo(b, (x1 - x2) * .38, (y1 - y2) * .38, 300); SFX.whoosh(); }
+  function resetAll() { for (const id of Object.keys(off)) moveTo(id, 0, 0, 320); }
+  function jab(id, toward) { const f = fig(id); if (!f) return; const o = off[id] || [0, 0]; const [x1] = center(id), [x2] = center(toward); const d = x2 > x1 ? 16 : -16; f.animate([{ transform:`translate(${o[0]}px,${o[1]}px)` }, { transform:`translate(${o[0] + d}px,${o[1] - 4}px)` }, { transform:`translate(${o[0]}px,${o[1]}px)` }], { duration:skipFn() ? 0 : 200 / speed, fill:'forwards' }); }
+  function recoil(id, big) { const t = $('tk-' + id); if (!t || skipFn()) return; t.animate([{ filter:'brightness(2.2) saturate(0)', transform:'translate(-50%,-50%) translateX(0)' }, { filter:'none', transform:`translate(-50%,-50%) translateX(${big ? 10 : 6}px)` }, { transform:'translate(-50%,-50%) translateX(0)' }], { duration:260 / speed }); }
+  function shake(power) { if (skipFn()) return; $('arena').animate([{ transform:'translate(0,0)' }, { transform:`translate(${-power}px,${power / 2}px)` }, { transform:`translate(${power}px,${-power / 2}px)` }, { transform:'translate(0,0)' }], { duration:300 / speed }); }
+  function flash(color) { if (skipFn()) return; const f = document.createElement('div'); f.className = 'flash'; f.style.background = color; $('fxl').appendChild(f); f.animate([{ opacity:.55 }, { opacity:0 }], { duration:380 / speed }).onfinish = () => f.remove(); }
+  function pop(id, text, cls, dy) {
+    if (skipFn()) return; const [x, y] = center(id); const p = document.createElement('div'); p.className = 'pop ' + (cls || ''); p.textContent = text;
+    p.style.left = x + (Math.random() * 30 - 15) + 'px'; p.style.top = (y - 50 + (dy || 0)) + 'px'; $('fxl').appendChild(p);
+    p.animate([{ transform:'translate(-50%,0) scale(.6)', opacity:0 }, { transform:'translate(-50%,-14px) scale(1.15)', opacity:1, offset:.25 }, { transform:'translate(-50%,-46px) scale(1)', opacity:0 }], { duration:1000 / speed, easing:'ease-out' }).onfinish = () => p.remove();
+  }
+  function spark(x, y, big) { if (skipFn()) return; const s = document.createElement('div'); s.className = 'spark' + (big ? ' big' : ''); s.style.left = x + 'px'; s.style.top = y + 'px'; $('fxl').appendChild(s); s.animate([{ transform:'translate(-50%,-50%) scale(.2) rotate(0)', opacity:1 }, { transform:'translate(-50%,-50%) scale(1.4) rotate(45deg)', opacity:0 }], { duration:420 / speed }).onfinish = () => s.remove(); }
+  function midpoint(a, b) { const [x1, y1] = center(a), [x2, y2] = center(b); const o1 = off[a] || [0, 0], o2 = off[b] || [0, 0]; return [(x1 + o1[0] + x2 + o2[0]) / 2, (y1 + o1[1] + y2 + o2[1]) / 2 - 20]; }
+  /* 주사위 뱃지 */
+  function badge(id, left) { const t = $('tk-' + id); if (!t) return null; let b = t.querySelector('.dice'); if (!b) { b = document.createElement('div'); b.className = 'dice'; b.innerHTML = '<span class="dv">?</span><span class="dp"></span>'; t.appendChild(b); } b.querySelector('.dp').innerHTML = '<i></i>'.repeat(Math.max(0, left)); return b; }
+  function clearBadges() { document.querySelectorAll('#toks .dice').forEach(b => b.remove()); }
+  async function rollTo(id, v, left) {
+    const b = badge(id, left); if (!b) return; const dv = b.querySelector('.dv'); b.classList.remove('won', 'lost');
+    if (!skipFn()) for (let k = 0; k < 6; k++) { dv.textContent = Math.floor(Math.random() * (v + 7)); await new Promise(r => setTimeout(r, 38 / speed)); }
+    dv.textContent = v;
+  }
+  function crackBadge(id) { const t = $('tk-' + id); const b = t && t.querySelector('.dice'); if (!b) return; b.classList.add('lost'); const pips = b.querySelectorAll('.dp i'); if (pips.length) pips[pips.length - 1].classList.add('gone'); }
+  /* 컷인 */
+  async function cutin(side, title, sub, who, dual) {
+    const c = $('cut'); if (skipFn()) return;
+    c.className = 'cut ' + side + (dual ? ' dual' : '');
+    c.innerHTML = dual ? `<div class="cl"><small>${esc(dual.a.who)}</small><b>${esc(dual.a.n)}</b>${dual.a.q ? `<q>${esc(dual.a.q)}</q>` : ''}</div><div class="cv">합</div><div class="cr"><small>${esc(dual.b.who)}</small><b>${esc(dual.b.n)}</b>${dual.b.q ? `<q>${esc(dual.b.q)}</q>` : ''}</div>`
+      : `<small>${esc(who)}</small><b>${esc(title)}</b>${sub ? `<q>${esc(sub)}</q>` : ''}`;
+    c.animate([{ opacity:0, transform:`translateX(${side === 'e' ? 60 : -60}px) skewX(-8deg)` }, { opacity:1, transform:'translateX(0) skewX(-8deg)', offset:.18 }, { opacity:1, transform:'translateX(0) skewX(-8deg)', offset:.82 }, { opacity:0, transform:`translateX(${side === 'e' ? -30 : 30}px) skewX(-8deg)` }], { duration:(dual ? 1500 : (sub ? 1250 : 900)) / speed, fill:'forwards' });
+    await W(dual ? 1050 : sub ? 850 : 560);
+  }
+  function setBars(id, hp, st) { const u = S.units[id], t = $('tk-' + id); if (!t || !u) return; if (hp !== undefined) t.querySelector('.mb.hp i').style.width = Math.max(0, hp) / u.mhp * 100 + '%'; if (st !== undefined) t.querySelector('.mb.sg i').style.width = Math.max(0, st) / u.mst * 100 + '%'; }
+  const info = t => { const el = $('stInfo'); if (el) el.textContent = t; };
+  const nm = id => (S.units[id] || {}).name || '';
+  const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
+  const KIND = { 방어:'방어!', 회피:'회피!', 패링:'반격!' };
+  const STN = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
+
+  /* ---------- 타임라인 재생 ---------- */
+  async function play(state, evs, opts) {
+    S = state; skipFn = opts.skip || (() => false); speed = opts.speed || 1;
+    $('lines').innerHTML = ''; clearBadges(); for (const k of Object.keys(off)) delete off[k];
+    const snap = evs.find(e => e.t === 'snap');
+    if (snap) for (const [id, v] of Object.entries(snap.units)) { setBars(id, v[0], v[1]); const t = $('tk-' + id); if (t) { t.classList.toggle('dead', !!v[3]); t.classList.toggle('stg', !!v[2]); } }
+    let cur = null, ccnt = $('ccnt');
+    for (const e of evs) {
+      if (skipFn()) break;
+      switch (e.t) {
+        case 'skill': info(`${nm(e.u)} 「${e.n}」`); await cutin(sideOf(e.u), e.n, e.q, nm(e.u)); if (e.tg && e.tg.length) { dash(e.u, e.tg[0], .62); await W(260); } cur = e.u; break;
+        case 'charge': if (e.tgt && cur) { dash(e.u, e.tgt, .62); await W(200); } break;
+        case 'clash': info(`합! ${nm(e.a.u)} vs ${nm(e.b.u)}`); await cutin('c', '', '', '', { a:{ who:nm(e.a.u), n:e.a.n, q:e.a.q }, b:{ who:nm(e.b.u), n:e.b.n, q:e.b.q } }); meet(e.a.u, e.b.u); badge(e.a.u, e.a.nd); badge(e.b.u, e.b.nd); await W(320); break;
+        case 'react': pop(e.u, KIND[e.k] || e.k, 'kind'); badge(e.u, e.nb); badge(e.vs, e.na); { const [x1, y1] = center(e.vs), [x2, y2] = center(e.u); moveTo(e.u, (x1 - x2) * .18, (y1 - y2) * .18, 220); } await W(260); break;
+        case 'ex': {
+          ccnt.textContent = `합 ×${e.n}`; ccnt.classList.remove('on'); void ccnt.offsetWidth; ccnt.classList.add('on');
+          info(`합 ${e.n}회: ${nm(e.a.u)} ${e.a.v} vs ${nm(e.b.u)} ${e.b.v}`);
+          await Promise.all([rollTo(e.a.u, e.a.v, e.a.left), rollTo(e.b.u, e.b.v, e.b.left)]);
+          const [mx, my] = midpoint(e.a.u, e.b.u); spark(mx, my, e.n > 2); SFX.clang();
+          if (e.w !== '=') { const wid = e.w === 'a' ? e.a.u : e.b.u; const b = $('tk-' + wid) && $('tk-' + wid).querySelector('.dice'); if (b) b.classList.add('won'); jab(wid, e.w === 'a' ? e.b.u : e.a.u); }
+          else pop(e.a.u, '무승부', 'kind');
+          await W(e.n > 3 ? 300 : 420); break; }
+        case 'break': crackBadge(e.u); SFX.crack(); if (e.unb) pop(e.u, '파괴 불가', 'kind'); await W(140); break;
+        case 'clashEnd': ccnt.classList.remove('on'); if (e.w) { pop(e.w, e.n > 1 ? `합 승리 ×${e.n}` : '합 승리', 'win'); SFX.win(); } await W(260); clearBadges(); break;
+        case 'unb': pop(e.u, '파괴 불가 주사위!', 'kind'); await W(220); break;
+        case 'hit': { cur = e.u; const b = badge(e.u, (e.n || 1) - (e.i || 0)); if (b) { b.querySelector('.dv').textContent = e.v; b.classList.add('won'); } jab(e.u, e.tgt); if (e.re) pop(e.u, `재사용 ${e.re}`, 'kind'); await W(140); break; }
+        case 'dmg': {
+          const [x, y] = center(e.u); spark(x + (off[e.u] || [0])[0], y - 10, e.crit);
+          recoil(e.u, e.crit); setBars(e.u, e.hpA, e.stA);
+          if (e.crit) { pop(e.u, '크리티컬!', 'crit', -26); flash('rgba(255,210,80,.35)'); shake(9); SFX.crit(); } else { SFX.hit(); if (e.hp >= 20) shake(5); }
+          pop(e.u, `-${e.hp}`, 'hp' + (e.res === 'W' || e.res === 'F' ? ' weak' : e.res === 'E' || e.res === 'R' ? ' res' : ''));
+          if (e.sg) pop(e.u, `흐트 -${e.sg}`, 'sg', 22);
+          if (e.res === 'W' || e.res === 'F') pop(e.u, e.res === 'F' ? '취약!' : '약점!', 'kind', -46);
+          await W(e.crit ? 420 : 280); break; }
+        case 'dot': setBars(e.u, e.hpA, e.stA); if (e.hp || e.sg) pop(e.u, `${e.why || ''} -${e.hp || e.sg}`, 'dot'); await W(170); break;
+        case 'heal': setBars(e.u, e.hpA, e.stA); pop(e.u, e.hp ? `+${e.hp}` : `흐트 +${e.sg}`, 'heal'); await W(90); break;
+        case 'st': pop(e.u, `${STN[e.k] || e.k} ${e.v}${e.nx ? ' (다음 턴)' : ''}`, 'stc', 30); await W(70); break;
+        case 'stagger': { const t = $('tk-' + e.u); if (t) t.classList.add('stg'); setBars(e.u, undefined, 0); pop(e.u, '흐트러짐!', 'stag', -30); shake(12); flash('rgba(184,31,43,.3)'); SFX.boom(); info(`${nm(e.u)} 흐트러짐!`); await W(600); break; }
+        case 'down': { const t = $('tk-' + e.u); if (t) t.classList.add('dead'); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
+        case 'banner': pop(e.u, e.n, 'win', -30); await W(400); break;
+        case 'sup': pop(e.u, `지원 「${e.n}」`, 'win', -40); await W(260); break;
+        case 'end': resetAll(); clearBadges(); await W(300); break;
+        case 'roundEnd': resetAll(); clearBadges(); info('턴 종료: 지속 피해와 회복을 계산해요'); await cutin('c', `${e.r}턴 종료`, '', ''); break;
+      }
+    }
+    clearBadges(); ccnt.classList.remove('on'); resetAll();
+  }
+  return { build, play, drawLines, toggleSfx() { sfxOn = !sfxOn; try { localStorage.setItem('robtrpg_sfx', sfxOn ? 'on' : 'off'); } catch (e) {} if (sfxOn) audio(); return sfxOn; }, sfx() { return sfxOn; } };
+})();
+
+{
+const E = ENGINE, $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const LS = 'robtrpg_board_v1';
+let claims = {}, myPid = '', myName = '', setupCfg = { mode:'boss', light:true };
+try { myPid = sessionStorage.getItem(LS + '_pid') || ''; if (!myPid) { myPid = 'p' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(LS + '_pid', myPid); } myName = localStorage.getItem(LS + '_name') || ''; } catch (e) { myPid = 'p' + Math.random().toString(36).slice(2, 10); }
+let S = null, role = { gm:true, write:true, mode:'solo' }, me = 'gm', picksDocs = {}, NET = null, firstState = true, lastEvId = 0, anim = null, newArm = false, nTouched = false;
+let writing = false, dirty = false, pickTimers = {};
+
+/* ---------- 저장 ---------- */
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+function loadLocal() { try { const t = localStorage.getItem(LS); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+try { me = localStorage.getItem(LS + '_me') || 'gm'; } catch (e) {}
+async function pushState() {
+  if (!NET || !role.gm) return;
+  if (writing) { dirty = true; return; }
+  writing = true;
+  try { await NET.push({ json: S ? JSON.stringify(Object.assign({}, S, { log: S.log.slice(-150) })) : 'null', setup: setupCfg, at: Date.now(), evId: lastEvId }); $('syncNote').textContent = '실시간 공유 중: 플레이어 화면에 바로 반영돼요.'; }
+  catch (e) { $('syncNote').textContent = '공유 저장 실패 (' + (e && e.code || '오류') + '). 이 화면에서는 계속 진행돼요.'; }
+  writing = false;
+  if (dirty) { dirty = false; pushState(); }
+}
+function commit() { saveLocal(); pushState(); render(); }
+
+/* ---------- 선택(픽) ---------- */
+function getPick(uid) {
+  if (!S) return { slots:[], react:'auto' };
+  if (role.mode === 'multi') { const d = picksDocs[uid]; if (d && d.bid === S.bid && d.round === S.round) return { slots:d.slots || [], react:d.react || 'auto' }; return { slots:[], react:'auto' }; }
+  return S.picks[uid] || { slots:[], react:'auto' };
+}
+function setPick(uid, pk) {
+  if (role.mode === 'multi') {
+    picksDocs[uid] = { bid:S.bid, round:S.round, slots:pk.slots, react:pk.react, at:Date.now() };
+    clearTimeout(pickTimers[uid]);
+    pickTimers[uid] = setTimeout(() => { NET.pick(uid, picksDocs[uid]).catch(e => { $('syncNote').textContent = '선택을 보내지 못했어요. GM에게 말로 알려 주세요.'; role.write = false; render(); }); }, 350);
+  } else { S.picks[uid] = pk; saveLocal(); }
+  renderMates(); renderFoes(); renderTop(); ARENA.drawLines(getPick, canSee);
+}
+const isPvp = () => !!(S && S.opts && S.opts.mode === 'pvp');
+const R = id => E.rosterById(S && S.units[id] ? S.units[id].ref : id);
+const oppOf = id => (S.units[id].side === 'ally' ? S.enemies : S.allies);
+const referee = () => role.gm && !myUnits().length;
+const canSee = uid => !isPvp() || role.mode === 'solo' || mine(uid) || referee() || (role.gm && !claimOf(uid));
+const canEditUnit = uid => role.mode === 'solo' || (role.write && mine(uid)) || (role.gm && (!isPvp() || referee() || !claimOf(uid)));
+const isReady = uid => { const u = S.units[uid], p = getPick(uid); return !E.canAct(u) || u.spdDice.every((_, i) => p.slots[i] && p.slots[i].sk); };
+
+/* ---------- 준비 화면 ---------- */
+const preClaim = rid => { const c = claims['pre-' + rid]; return c && c.pid ? c : null; };
+function renderSetup() {
+  const box = $('rosterBox'), multi = role.mode === 'multi', gmc = role.gm;
+  const pv = setupMode() === 'pvp';
+  document.querySelectorAll('input[name=mode]').forEach(x => { x.checked = x.value === (pv ? 'pvp' : 'boss'); x.disabled = multi && !gmc; });
+  $('optLight').checked = setupCfg.light !== false; $('optLight').disabled = multi && !gmc;
+  const keep = {}; document.querySelectorAll('input[name=pk]').forEach(x => { keep[x.value] = x.checked ? 'a' : ''; });
+  document.querySelectorAll('select[name=pk]').forEach(x => { keep[x.dataset.id] = x.value; });
+  const card = r => {
+    const c = multi ? preClaim(r.id) : null, m = c && c.pid === myPid;
+    const team = c ? (pv ? (c.team === 'b' ? 'red' : 'blue') : 'blue') : '';
+    const who = c ? `<span class="who">${pv ? (c.team === 'b' ? '홍팀 · ' : '청팀 · ') : ''}${m ? '내가 맡음' : esc(c.name) + ' 맡음'}</span>` : (multi ? '<span class="who free">비어 있음</span>' : '');
+    let btns = '';
+    if (multi) {
+      if (!c) btns = pv ? `<button class="pb a" data-pre="${esc(r.id)}" data-team="a">청팀으로</button><button class="pb b" data-pre="${esc(r.id)}" data-team="b">홍팀으로</button>` : `<button class="pb a" data-pre="${esc(r.id)}" data-team="a">내가 할래</button>`;
+      else if (m) btns = (pv ? `<button class="pb" data-pre="${esc(r.id)}" data-team="${c.team === 'b' ? 'a' : 'b'}">${c.team === 'b' ? '청팀으로' : '홍팀으로'} 옮기기</button>` : '') + `<button class="pb" data-pre="${esc(r.id)}" data-team="">그만두기</button>`;
+      else if (gmc) btns = `<button class="pb" data-pre="${esc(r.id)}" data-team="">풀기</button>`;
+    }
+    const gmCtl = gmc && !c ? (pv ? `<select name="pk" data-id="${esc(r.id)}" aria-label="${esc(r.n)} 팀"><option value="">${multi ? 'GM이 안 넣음' : '안 나감'}</option><option value="a">${multi ? 'GM이 청팀에' : '청팀'}</option><option value="b">${multi ? 'GM이 홍팀에' : '홍팀'}</option></select>`
+      : `<label class="gp"><input type="checkbox" name="pk" value="${esc(r.id)}"> ${multi ? 'GM이 대신 조작해서 넣기' : '참가'}</label>`) : '';
+    return `<div class="rc ${team} ${m ? 'me' : ''}"><span class="g">${esc(r.g)}</span><b>${esc(r.n)}</b><small>${esc(r.tab)} · ${esc(r.sub)} · 체력 ${r.hp}</small>${who}<div class="rcb">${btns}${gmCtl}</div></div>`;
+  };
+  box.innerHTML = (multi ? `<div class="cl-head"><b>하고 싶은 캐릭터를 직접 맡아 주세요</b><label class="hint">내 이름 <input id="myName" maxlength="16" value="${esc(myName)}" placeholder="이름"></label><span class="hint">${summary()}</span></div>` : '') +
+    Object.entries(GROUPS).map(([g, gn]) => `<div class="lbl">${esc(gn)}</div><div class="roster">${ROSTER.filter(r => r.grp === g).map(card).join('')}</div>`).join('');
+  box.querySelectorAll('input[name=pk]').forEach(x => { x.checked = keep[x.value] === 'a'; });
+  box.querySelectorAll('select[name=pk]').forEach(x => { x.value = keep[x.dataset.id] || ''; x.closest('.rc').classList.toggle('blue', x.value === 'a'); x.closest('.rc').classList.toggle('red', x.value === 'b'); });
+  $('bossOnly').hidden = pv; $('optNWrap').hidden = pv || (multi && !gmc); $('hpPreview').hidden = pv;
+  $('setupLead').textContent = pv ? '대련은 청팀과 홍팀으로 나눠 싸워요. 방에 들어온 사람은 각자 캐릭터와 팀을 직접 맡고, 방장은 「전투 시작」만 누르면 돼요. 상대 팀이 뭘 골랐는지는 합이 시작될 때까지 보이지 않아요.'
+    : multi ? '방에 들어온 사람은 각자 하고 싶은 캐릭터를 직접 맡아요. 방장은 사람이 없는 캐릭터만 대신 넣고 「전투 시작」을 누르면 돼요. 보스 체력은 참가 인원수에 맞춰 정해져요.'
+    : '전투에 나갈 인물을 고르면 보스 체력이 인원수에 맞춰 정해져요. 계산은 전부 전투판이 하고, GM은 「합 진행」만 누르면 돼요.';
+  $('bossPre').innerHTML = ['hikari','tairitsu'].map(k => { const b = BOSSES[k]; return `<div class="bp"><b>${esc(b.n)}</b> <small class="hint">속도 ${b.spd[0]}~${b.spd[1]}</small><ul>${b.txt.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`; }).join('');
+  updPreview();
+  $('startBtn').hidden = !gmc;
+  $('setupNote').textContent = gmc ? '' : '방장이 「전투 시작」을 누르면 이 화면이 전투판으로 바뀌어요. 그 전에 하고 싶은 캐릭터를 맡아 두세요.';
+}
+function participants() {
+  const pv = setupMode() === 'pvp', A = new Set(), B = new Set();
+  if (pv) { teamPicks('a').forEach(x => A.add(x)); teamPicks('b').forEach(x => B.add(x)); } else selectedIds().forEach(x => A.add(x));
+  if (role.mode === 'multi') for (const r of ROSTER) { const c = preClaim(r.id); if (!c) continue; if (pv && c.team === 'b') { B.add(r.id); A.delete(r.id); } else { A.add(r.id); B.delete(r.id); } }
+  return { A:[...A], B:[...B] };
+}
+function summary() { const p = participants(); return setupMode() === 'pvp' ? `지금 청팀 ${p.A.length}명 · 홍팀 ${p.B.length}명` : `지금 참가 ${p.A.length}명`; }
+function selectedIds() { return [...document.querySelectorAll('input[name=pk]:checked')].map(x => x.value); }
+function setupMode() { if (role.mode === 'multi' && !role.gm) return setupCfg.mode || 'boss'; const r = document.querySelector('input[name=mode]:checked'); return r ? r.value : (setupCfg.mode || 'boss'); }
+function teamPicks(t) { return [...document.querySelectorAll('select[name=pk]')].filter(x => x.value === t).map(x => x.dataset.id); }
+document.addEventListener('change', e => {
+  if (e.target.name === 'mode' && role.gm) { setupCfg.mode = e.target.value; renderSetup(); pushState(); }
+  if (e.target.id === 'optLight' && role.gm) { setupCfg.light = e.target.checked; pushState(); }
+  if (e.target.matches && e.target.matches('select[name=pk]')) { const c = e.target.closest('.rc'); c.classList.toggle('blue', e.target.value === 'a'); c.classList.toggle('red', e.target.value === 'b'); }
+  if (e.target.matches && e.target.matches('[name=pk]') && $('rosterBox').querySelector('.cl-head .hint:last-child')) $('rosterBox').querySelector('.cl-head .hint:last-child').textContent = summary();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pre]'); if (!b || !NET) return;
+  const key = 'pre-' + b.dataset.pre, team = b.dataset.team;
+  if (team) { const d = { pid:myPid, name:myName || '플레이어', team, bid:'pre', at:Date.now() }; claims[key] = d; NET.claim(key, d).catch(() => {}); }
+  else { delete claims[key]; NET.claim(key, null).catch(() => {}); }
+  render();
+});
+function updPreview() {
+  const k = participants().A.length; if (!nTouched) $('optN').value = Math.max(1, k || 4);
+  const n = +$('optN').value || 1;
+  $('hpPreview').textContent = `히카리 체력 ${70 * n - 1} · 흐트러짐 ${40 * n - 1} / 타이리츠 체력 ${80 * n - 1} · 흐트러짐 ${35 * n - 1}`;
+}
+$('rosterBox').addEventListener('change', updPreview);
+$('optN').addEventListener('input', () => { nTouched = true; updPreview(); });
+$('startBtn').addEventListener('click', () => {
+  const P = participants();
+  if (setupMode() === 'pvp') {
+    if (!P.A.length || !P.B.length) { $('setupNote').textContent = '청팀과 홍팀에 한 명 이상씩 있어야 해요.'; return; }
+    S = E.newBattle(P.A, { mode:'pvp', teamB:P.B, lightRegen: $('optLight').checked });
+  } else {
+    if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
+    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked });
+  }
+  S.bid = Math.random().toString(36).slice(2, 9); lastEvId = 0; picksDocs = {};
+  if (NET) for (const r of ROSTER) { const c = preClaim(r.id); if (!c) continue; const uid = S.opts.mode === 'pvp' && c.team === 'b' ? 'b-' + r.id : r.id; if (!S.units[uid]) continue; const d = { pid:c.pid, name:c.name, bid:S.bid, at:Date.now() }; claims[uid] = d; NET.claim(uid, d).catch(() => {}); }
+  commit();
+});
+
+/* ---------- 상단 ---------- */
+function renderTop() {
+  $('roundPill').textContent = !S ? '준비 중' : S.result ? (isPvp() ? (S.result === 'win' ? '청팀 승리' : '홍팀 승리') : S.result === 'win' ? `승리 · ${S.round}턴` : '패배') : `${S.round}턴`;
+  $('modePill').textContent = role.mode === 'solo' ? '혼자 모드 (이 화면에서 전부 조작)' : role.gm ? 'GM · 실시간 공유' : role.write ? '플레이어 · 내 캐릭터 조작 가능' : '관전 · 실시간 보기';
+  const ob = $('objBar');
+  if (!S) { ob.innerHTML = '<span>승리 목표: <b>히카리와 타이리츠를 모두 전투에서 제외</b></span>'; return; }
+  if (isPvp()) {
+    const rd = ids => ids.filter(i => E.alive(S.units[i]) && isReady(i)).length + '/' + ids.filter(i => E.alive(S.units[i])).length;
+    ob.innerHTML = `<span>대련: <b>상대 팀을 모두 쓰러뜨리면 승리</b></span><span>청팀 준비 ${rd(S.allies)}</span><span>홍팀 준비 ${rd(S.enemies)}</span><span>상대 팀의 선택은 합이 시작될 때까지 가려져요</span>`;
+    return;
+  }
+  const o = S.obj, dl = o.deadline ? `${S.units[o.deadlineFor].name}을(를) ${o.deadline}턴 끝까지 격퇴` : '먼저 쓰러뜨린 쪽에 따라 히카리 → 2턴 / 타이리츠 → 3턴 안에 나머지 격퇴';
+  const done = S.result === 'win';
+  ob.innerHTML = `<span>승리 목표: <b>${done ? '달성' : '히카리·타이리츠 전투 제외'}</b></span>` +
+    `<span class="${o.failed.includes('deadline') ? 'bad' : done ? 'ok' : ''}">추가 목표: ${esc(dl)}</span>` +
+    `<span class="${o.failed.includes('allAlive') ? 'bad' : done ? 'ok' : ''}">추가 목표: 파티 전원 생존</span>`;
+}
+
+/* ---------- 유닛 공통 ---------- */
+const PAIR = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
+const BAD = ['bleed','burn','rup','trem','smoke','para','frag','weak','disarm','bind','seal','dmgDn'];
+function chipsOf(u) {
+  const out = [];
+  for (const [k, v] of Object.entries(u.s)) {
+    if (!v || Object.values(PAIR).includes(k)) continue;
+    const nm = { bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || k;
+    out.push(`<span class="chip ${BAD.includes(k) ? 'bad' : 'good'}">${esc(nm)} ${v}${PAIR[k] ? '·' + (u.s[PAIR[k]] || 0) : ''}</span>`);
+  }
+  for (const [k, v] of Object.entries(u.nx || {})) if (v) out.push(`<span class="chip nx">다음 턴 ${esc(k === 'frag' ? '취약' : k === 'weak' ? '허약' : k === 'str' ? '힘' : k === 'haste' ? '신속' : k === 'bind' ? '속박' : k === 'para' ? '마비' : k === 'prot' ? '보호' : k === 'sprot' ? '흐트 보호' : k === 'end' ? '인내' : k === 'disarm' ? '무장해제' : k === 'dmgUp' ? '피해량+' : k === 'seal' ? '봉인' : k)} ${v}</span>`);
+  return out.join('');
+}
+function bars(u, side) {
+  const hp = Math.max(0, u.hp), sg = Math.max(0, u.st);
+  return `<div class="bar hp ${side}"><i style="width:${Math.max(0, Math.min(100, hp / u.mhp * 100))}%"></i><span><b>체력</b><b>${hp} / ${u.mhp}</b></span></div>
+  <div class="bar sg"><i style="width:${Math.max(0, Math.min(100, sg / u.mst * 100))}%"></i><span><b>흐트러짐</b><b>${sg} / ${u.mst}</b></span></div>`;
+}
+function resLine(res) { const T = ['참','관','타'], N = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' }; return `<div class="res">${T.map((t, i) => `<span>${t} ${N[res[i]]}${res[i] !== res[4 + i] ? '/' + N[res[4 + i]] : ''}</span>`).join(' · ')}</div>`; }
+
+/* ---------- 적 ---------- */
+function renderFoes() {
+  if (!S || isPvp()) return;
+  $('foes').innerHTML = S.enemies.map(id => {
+    const u = S.units[id], b = BOSSES[u.ref];
+    const its = S.intents.filter(x => x.uid === id);
+    const pickedBy = {}; for (const a of S.allies) getPick(a).slots.forEach(sl => { if (sl && sl.clash) pickedBy[sl.clash] = S.units[a].name; });
+    return `<article class="card enemy ${E.alive(u) ? '' : 'off'}"><h3>${esc(u.name)} <small>${esc(b.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.out ? '<span class="tag">전투 제외</span>' : ''}</h3>
+      ${bars(u, 'e')}${resLine(b.res)}
+      <div class="mem">${esc(b.mem)} ${u.mem || 0} ${'<i></i>'.repeat(Math.min(12, u.mem || 0))}</div>
+      <div class="chips">${chipsOf(u)}</div>
+      <div class="intents">${its.length ? its.map(x => { const sk = b.sk[x.ref]; return `<div class="it ${pickedBy[x.id] ? 'hl' : ''}"><span class="spd">${x.spd}</span><span><b>${esc(sk.n)}</b> <span class="hint">${sk.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')}${sk.clashP ? ' (합 +' + sk.clashP + ')' : ''}</span>${pickedBy[x.id] ? `<br><span class="hint">↔ ${esc(pickedBy[x.id])}이(가) 합</span>` : ''}</span><span class="tg">→ ${esc(S.units[x.tgt] ? S.units[x.tgt].name : '?')}</span></div>`; }).join('') : '<span class="hint">이번 턴 행동 없음</span>'}</div>
+      <details class="sk"><summary>스킬·패시브 보기</summary>${b.txt.map(t => `<p>${esc(t)}</p>`).join('')}${Object.values(b.sk).map(s => `<p><b>${esc(s.n)}</b> ${s.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(' · ')} — ${esc(s.txt)}</p>`).join('')}<p><b>${esc(b.react.n)}</b> — ${esc(b.react.txt)}</p></details>
+      ${gmTools(u)}</article>`;
+  }).join('');
+}
+
+/* ---------- 아군 ---------- */
+function optList(u, r) {
+  const o = [['', '— 비워 두기 (리액션 +1)']];
+  r.w.forEach((w, i) => o.push(['w' + i, `기본 공격 · ${w.n} (${w.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(', ')})`]));
+  r.sk.forEach((s, i) => { const lock = (s.mys && !u.mys); o.push(['s' + i, `${s.mys ? '★' : ''}${s.n} · ${s.t}${s.l ? ' · 빛 ' + s.l : ''}${lock ? ' (신비 미발현)' : ''}`, lock]); });
+  return o;
+}
+function lightSpent(uid, upto) { const r = R(uid), pk = getPick(uid); let t = 0; pk.slots.forEach((sl, i) => { if (i !== upto && sl && sl.sk && sl.sk[0] === 's') t += r.sk[+sl.sk.slice(1)].l || 0; }); return t; }
+function kindOf(r, ref) { if (!ref) return ''; if (ref[0] === 'w') return '공격'; return r.sk[+ref.slice(1)].t; }
+function renderMates() {
+  if (!S) return;
+  if (isPvp()) { renderTeam(S.allies, 'mates'); renderTeam(S.enemies, 'foes'); $('lblMates').textContent = '청팀 · 속도 주사위마다 행동 고르기'; $('lblFoes').textContent = '홍팀 · 속도 주사위마다 행동 고르기'; }
+  else { renderTeam(S.allies, 'mates'); $('lblMates').textContent = '아군 · 속도 주사위마다 행동 고르기'; $('lblFoes').textContent = '적 · 이번 턴 의도'; }
+  renderClaims();
+}
+function clashOptions(id, spd, sl, kind) {
+  if (!isPvp()) {
+    const elig = S.intents.filter(x => E.canClash(S, id, spd, x) && E.alive(S.units[x.uid]));
+    return elig.map(x => `<option value="${x.id}" ${x.id === sl.clash ? 'selected' : ''}>합 ↔ ${esc(x.name)} [${x.spd}]${x.tgt === id ? ' (나를 노림)' : ''}</option>`).join('');
+  }
+  let o = '';
+  for (const oid of oppOf(id)) { const ou = S.units[oid]; if (!E.canAct(ou)) continue;
+    ou.spdDice.forEach((v, j) => { const val = `${oid}-${j}`; o += `<option value="${val}" ${val === sl.clash ? 'selected' : ''}>합 ↔ ${esc(ou.name)}의 [${v}] 주사위${v > spd ? ' (상대가 나를 노리면 걸려요)' : ''}</option>`; }); }
+  return o;
+}
+function renderTeam(ids, el) {
+  $(el).innerHTML = ids.map(id => {
+    const u = S.units[id], r = R(id), ed = canEditUnit(id) && S.phase === 'plan' && !S.result && !anim, pk = getPick(id), see = canSee(id);
+    const side = u.side === 'enemy' ? 'enemy' : 'ally';
+    const cl = claimOf(id);
+    const who = cl ? (cl.pid === myPid ? '<span class="tag mine">내 캐릭터</span>' : `<span class="tag">${esc(cl.name)} 조작 중</span>`) : (role.mode === 'multi' ? '<span class="tag free">빈 자리</span>' : '');
+    const ready = E.canAct(u) && isReady(id) ? '<span class="tag rdy">준비 완료</span>' : '';
+    const head = `<h3>${esc(u.name)} <small>${esc(r.tab)} · ${esc(r.g)} · ${esc(r.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.mys && r.mys ? `<span class="tag mys">신비 ${esc(r.mys.n)}</span>` : ''}${who}${ready}</h3>`;
+    if (!see) {
+      const filled = pk.slots.filter(x => x && x.sk).length;
+      return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}${bars(u, side === 'enemy' ? 'e' : 'a')}${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
+        <div class="hidepk">${E.canAct(u) ? u.spdDice.map(v => `<span class="spd ${side === 'enemy' ? '' : 'a'}">${v}</span>`).join('') + `<span class="hint">${filled ? `행동 ${filled}/${u.spdDice.length} 고름` : '고르는 중...'} · 내용은 합이 시작될 때 공개돼요</span>` : `<span class="hint">${u.down ? '전투 불능' : '흐트러짐'}</span>`}</div></article>`;
+    }
+    const slots = E.canAct(u) ? u.spdDice.map((spd, i) => {
+      const sl = pk.slots[i] || {}, kind = kindOf(r, sl.sk);
+      const opts = optList(u, r).map(([v, t, lock]) => { const s = v[0] === 's' ? r.sk[+v.slice(1)] : null; const noL = s && (s.l || 0) > u.lt - lightSpent(id, i); return `<option value="${v}" ${v === (sl.sk || '') ? 'selected' : ''} ${(lock || noL) && v !== sl.sk ? 'disabled' : ''}>${esc(t)}${noL && !lock ? ' (빛 부족)' : ''}</option>`; }).join('');
+      const sk = sl.sk && sl.sk[0] === 's' ? r.sk[+sl.sk.slice(1)] : null;
+      const showW = r.w.length > 1 && sl.sk && sl.sk[0] === 's' && sk.t !== '행동' && sk.wOnly === undefined;
+      const clashSel = kind && kind !== '행동' ? `<select data-u="${id}" data-i="${i}" data-f="clash" ${ed ? '' : 'disabled'} aria-label="합 상대"><option value="">${kind === '공격' ? '합 안 함 (일방 공격)' : '합 상대를 골라 주세요'}</option>${clashOptions(id, spd, sl, kind)}</select>` : '';
+      const tgtSel = kind === '공격' && !sl.clash ? `<select data-u="${id}" data-i="${i}" data-f="tgt" ${ed ? '' : 'disabled'} aria-label="대상">${oppOf(id).filter(e => E.alive(S.units[e])).map(e => `<option value="${e}" ${e === sl.tgt ? 'selected' : ''}>대상: ${esc(S.units[e].name)}</option>`).join('')}</select>` : '';
+      const wp = sl.sk && kind === '공격' && !sl.clash ? '<div class="wp">일방 공격: 상대가 리액션으로 막을 수 있어요</div>' : '';
+      const desc = sk ? `<div class="hint">${esc(sk.txt)}${sk.note ? ' · ' + esc(sk.note) : ''}</div>` : sl.sk ? `<div class="hint">${esc(r.w[+sl.sk.slice(1)].txt)}</div>` : '';
+      return `<div class="slot"><span class="spd ${side === 'enemy' ? '' : 'a'}">${spd}</span><div class="f"><select data-u="${id}" data-i="${i}" data-f="sk" ${ed ? '' : 'disabled'} aria-label="행동">${opts}</select>
+        ${showW ? `<select data-u="${id}" data-i="${i}" data-f="w" ${ed ? '' : 'disabled'} aria-label="무기">${r.w.map((w, k) => `<option value="${k}" ${k === (sl.w || 0) ? 'selected' : ''}>무기: ${esc(w.n)}</option>`).join('')}</select>` : ''}
+        ${clashSel}${tgtSel}${wp}${desc}</div></div>`;
+    }).join('') : `<p class="hint">${u.down ? '전투 불능' : u.stag ? '흐트러짐: 이번 턴 행동 불가' : ''}</p>`;
+    const ammo = Object.entries(u.ammo || {}).map(([k, v]) => `${esc(r.w[k].n)} 탄 ${v}`).join(' · ');
+    return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}
+      ${bars(u, side === 'enemy' ? 'e' : 'a')}
+      <div class="res"><span>빛 <span class="lt">${Array.from({ length:u.mlt }, (_, k) => `<i class="${k < u.lt ? 'on' : ''}"></i>`).join('')}</span> ${u.lt}/${u.mlt}</span><span>정신력 ${u.sp}/${u.msp}</span><span>리액션 ${u.reaLeft}</span>${ammo ? `<span>${ammo}</span>` : ''}</div>
+      ${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
+      ${skillList(u, r, ed)}
+      ${slots}
+      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>` : ''}
+      <details class="sk"><summary>패시브·신비</summary>${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
+      ${gmTools(u)}</article>`;
+  }).join('');
+}
+/* ---------- 캐릭터 맡기 ---------- */
+function claimOf(id) { const c = claims[id]; return c && c.pid && (!c.bid || !S || c.bid === S.bid) ? c : null; }
+const mine = id => { const c = claimOf(id); return !!(c && c.pid === myPid); };
+const myUnits = () => S ? E.controllable(S).filter(mine) : [];
+function renderClaims() {
+  const box = $('claimBox'); if (!box) return;
+  if (role.mode !== 'multi' || !S) { box.hidden = true; return; }
+  box.hidden = false;
+  const ids = E.controllable(S);
+  box.innerHTML = `<div class="cl-head"><b>캐릭터 맡기</b><label class="hint">내 이름 <input id="myName" maxlength="16" value="${esc(myName)}" placeholder="이름"></label><span class="hint">맡은 캐릭터는 나만 조작할 수 있어요${isPvp() ? ' · 대련에서는 내 캐릭터의 선택만 보여요' : ''}</span></div>
+    <div class="cl-grid">${ids.map(id => { const u = S.units[id], c = claimOf(id), m = c && c.pid === myPid;
+      const team = isPvp() ? (u.side === 'ally' ? '<i class="tm b">청</i>' : '<i class="tm r">홍</i>') : '';
+      return `<div class="cl ${m ? 'm' : c ? 't' : ''}">${team}<span><b>${esc(u.name)}</b><small>${c ? (m ? '내가 맡음' : esc(c.name) + ' 맡음') : '아무도 안 맡음'}</small></span>
+        ${m ? `<button data-claim="${id}" data-act="drop">그만하기</button>` : c ? (role.gm ? `<button data-claim="${id}" data-act="kick">풀기</button>` : '') : `<button data-claim="${id}" data-act="take" ${role.write ? '' : 'disabled'}>맡기</button>`}</div>`; }).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-claim]'); if (!b || !S || !NET) return;
+  const id = b.dataset.claim, act = b.dataset.act;
+  if (act === 'take') { const d = { pid:myPid, name:myName || '플레이어', bid:S.bid, at:Date.now() }; claims[id] = d; NET.claim(id, d).catch(() => {}); }
+  else { delete claims[id]; NET.claim(id, null).catch(() => {}); }
+  render();
+});
+document.addEventListener('change', e => { if (e.target.id === 'myName') { myName = e.target.value.trim(); try { localStorage.setItem(LS + '_name', myName); } catch (x) {} } });
+const dstr = d => d ? `${d[0]}~${d[1]}+${d[2]}` : '';
+const MYS_COND = { always:'상시 발현', hp50:'체력 50% 이하에서 발현', kill:'적을 처치하면 발현', stag:'흐트러진 뒤 발현' };
+let lastSlot = {};
+function skillList(u, r, ed) {
+  const can = ed && E.canAct(u) && u.spdDice.length;
+  const btn = (ref, name, meta, txt, lock, cls) => `<button class="skb ${cls || ''}" data-assign="${u.id}" data-ref="${ref}" ${!can || lock ? 'disabled' : ''} title="${esc(txt)}"><b>${esc(name)}</b><small>${esc(meta)}</small><span>${esc(txt)}</span></button>`;
+  const ws = r.w.map((w, i) => btn('w' + i, w.n, `기본 공격 · ${w.ty} · ${w.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(', ')}${w.ammo ? ' · 탄 ' + w.ammo : ''}`, w.txt || '', false, 'w'));
+  const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => !s.mys).map(([s, i]) => btn('s' + i, s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ' · 빛 0'}${s.wOnly !== undefined ? ' · ' + r.w[s.wOnly].n + ' 전용' : ''}`, s.txt + (s.note ? ' (' + s.note + ')' : ''), (s.l || 0) > u.lt));
+  const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${u.mys ? '' : ' · 잠김'}`, s.txt, !u.mys, 'm'));
+  const lockTxt = r.mys ? `신비 「${r.mys.n}」: ${u.mys ? '발현 중' : (MYS_COND[r.mys.cond] || '조건 충족 시 발현')}` : '';
+  return `<details class="skl" ${ed ? 'open' : ''}><summary>무기·기술 ${r.w.length + r.sk.length}개 <span class="hint">${can ? '누르면 고른 속도 칸에 들어가요' : ''}</span></summary>
+    <div class="skg">${ws.join('')}${sks.join('')}</div>
+    ${mys.length || lockTxt ? `<div class="hint" style="margin-top:6px">${esc(lockTxt)}</div><div class="skg">${mys.join('')}</div>` : ''}
+    ${!r.sk.length ? '<p class="hint">시트에 기술이 비어 있어요.</p>' : ''}</details>`;
+}
+function applySk(uid, i, ref) {
+  const pk = JSON.parse(JSON.stringify(getPick(uid))), r = R(uid), u = S.units[uid];
+  pk.slots[i] = pk.slots[i] || {}; const sl = pk.slots[i];
+  sl.sk = ref || null; const k = kindOf(r, sl.sk);
+  if (sl.sk && sl.sk[0] === 'w') sl.w = +sl.sk.slice(1);
+  if (!k || k === '행동') sl.clash = null;
+  else if (!sl.clash) { const it = S.intents.find(x => x.tgt === uid && E.canClash(S, uid, u.spdDice[i], x) && !takenClash(x.id, uid, i)); if (it) { sl.clash = it.id; sl.tgt = it.uid; } }
+  if (k === '공격' && !sl.tgt) sl.tgt = oppOf(uid).find(x => E.alive(S.units[x]));
+  setPick(uid, pk);
+}
+document.addEventListener('focusin', e => { const el = e.target; if (el.dataset && el.dataset.u && el.dataset.i !== undefined) lastSlot[el.dataset.u] = +el.dataset.i; });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-assign]'); if (!b || !S) return;
+  const uid = b.dataset.assign; if (!canEditUnit(uid)) return;
+  const u = S.units[uid], pk = getPick(uid);
+  let i = lastSlot[uid];
+  if (i === undefined || i >= u.spdDice.length) { i = u.spdDice.findIndex((_, k) => !(pk.slots[k] && pk.slots[k].sk)); if (i < 0) i = 0; }
+  applySk(uid, i, b.dataset.ref);
+  lastSlot[uid] = (i + 1) % u.spdDice.length;
+});
+
+
+/* ---------- GM 조정 ---------- */
+const ADJ_ST = [['bleed','출혈'],['burn','화상'],['rup','파열'],['trem','진동'],['smoke','연기'],['poise','호흡'],['charge','충전'],['frag','취약'],['weak','허약'],['bind','속박'],['para','마비'],['str','힘'],['end','인내'],['haste','신속'],['prot','보호'],['sprot','흐트 보호']];
+function gmTools(u) {
+  if (!role.gm || !S || S.result || (isPvp() && role.mode !== 'solo' && !referee())) return '';
+  return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
+    <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button>
+    <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
+    ${u.boss ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>`}
+  </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-adj]'); if (!b || !S || !role.gm) return;
+  const u = S.units[b.dataset.u], v = +b.dataset.v, k = b.dataset.adj;
+  if (k === 'hp') { u.hp = Math.min(u.mhp, u.hp + v); if (u.hp > 0 && u.down) u.down = false; }
+  if (k === 'st') u.st = Math.min(u.mst, u.st + v);
+  if (k === 'lt') u.lt = Math.max(0, Math.min(u.mlt, u.lt + v));
+  if (k === 'mem') u.mem = Math.max(0, (u.mem || 0) + v);
+  if (k === 'mys') u.mys = !u.mys;
+  if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
+  S.log.push({ r:S.round, k:'note', m:`GM 조정: ${u.name} (${b.textContent.trim()})` });
+  commit();
+});
+
+/* ---------- 선택 변경 ---------- */
+document.addEventListener('change', e => {
+  const el = e.target, uid = el.dataset.u; if (!uid || !S || !canEditUnit(uid)) return;
+  const pk = JSON.parse(JSON.stringify(getPick(uid))), r = R(uid);
+  if (el.dataset.f === 'react') { pk.react = el.value; setPick(uid, pk); return; }
+  const i = +el.dataset.i; pk.slots[i] = pk.slots[i] || {};
+  const sl = pk.slots[i];
+  if (el.dataset.f === 'sk') { applySk(uid, i, el.value); return; }
+  if (el.dataset.f === 'w') sl.w = +el.value;
+  if (el.dataset.f === 'tgt') sl.tgt = el.value;
+  if (el.dataset.f === 'clash') { sl.clash = el.value || null; if (sl.clash) { const it = S.intents.find(x => x.id === sl.clash); if (it) sl.tgt = it.uid; else sl.tgt = sl.clash.slice(0, sl.clash.lastIndexOf('-')); } }
+  setPick(uid, pk);
+});
+function takenClash(iid, uid, i) { for (const a of S.allies) { const p = getPick(a); for (let k = 0; k < p.slots.length; k++) if (p.slots[k] && p.slots[k].clash === iid && !(a === uid && k === i)) return true; } return false; }
+
+/* ---------- 합 진행 ---------- */
+$('goBtn').addEventListener('click', () => {
+  if (!S || !role.gm || S.phase !== 'plan' || S.result || anim) return;
+  if (role.mode === 'multi') { S.picks = {}; for (const a of S.allies) S.picks[a] = getPick(a); }
+  const before = S.log.length;
+  E.resolveRound(S);
+  lastEvId++;
+  S.lastEv = S.ev; S.evId = lastEvId;
+  saveLocal(); pushState();
+  play(S.lastEv);
+});
+let SPEED = 1;
+async function play(evs) {
+  anim = { skip:false }; $('skipBtn').hidden = false; render();
+  try { await ARENA.play(S, evs || [], { skip: () => anim && anim.skip, speed: SPEED }); } catch (e) { console.error(e); }
+  anim = null; $('skipBtn').hidden = true;
+  render();
+}
+$('spdBtn').addEventListener('click', () => { SPEED = SPEED === 1 ? 2 : SPEED === 2 ? 3 : 1; $('spdBtn').textContent = '연출 ×' + SPEED; });
+$('sfxBtn').addEventListener('click', () => { const on = ARENA.toggleSfx(); $('sfxBtn').textContent = on ? '효과음 켜짐' : '효과음 꺼짐'; });
+$('sfxBtn').textContent = ARENA.sfx() ? '효과음 켜짐' : '효과음 꺼짐';
+$('skipBtn').addEventListener('click', () => { if (anim) anim.skip = true; });
+
+/* ---------- 기록 ---------- */
+function renderLog() {
+  if (!S) { $('log').innerHTML = ''; return; }
+  const el = $('log'); const near = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+  el.innerHTML = S.log.slice(-260).map(l => `<p class="${esc(l.k)}">${esc(l.m)}</p>`).join('');
+  if (near || anim) el.scrollTop = el.scrollHeight;
+}
+$('copyBtn').addEventListener('click', () => { if (!S) return; navigator.clipboard.writeText(S.log.map(l => l.m).join('\n')).then(() => { $('copyBtn').textContent = '복사됨'; setTimeout(() => $('copyBtn').textContent = '기록 복사', 1500); }).catch(() => { $('copyBtn').textContent = '복사 안 됨'; }); });
+$('newBtn').addEventListener('click', () => {
+  if (!role.gm) return;
+  if (!newArm) { newArm = true; $('newBtn').textContent = '정말 새로? 한 번 더'; setTimeout(() => { newArm = false; $('newBtn').textContent = '새 전투'; }, 3000); return; }
+  newArm = false; $('newBtn').textContent = '새 전투'; S = null; saveLocal(); try { localStorage.removeItem(LS); } catch (e) {}
+  if (NET) NET.push({ json:'null', setup:setupCfg, at:Date.now(), evId:0 }).catch(() => {});
+  render();
+});
+
+/* ---------- 전체 그리기 ---------- */
+function render() {
+  renderTop();
+  if (window.LOBBY_OPEN) { $('setup').hidden = true; $('battle').hidden = true; return; }
+  $('setup').hidden = !!S; $('battle').hidden = !S;
+  if (!S) { renderSetup(); return; }
+  renderFoes(); renderMates(); renderLog();
+  if (!anim) ARENA.build(S, getPick, { see:canSee, who:id => { const c = claimOf(id); return c ? c.name : ''; } });
+  $('goBtn').disabled = !role.gm || S.phase !== 'plan' || !!S.result || !!anim;
+  $('gmBox').hidden = !role.gm;
+  if (!anim) $('stInfo').textContent = S.result ? (S.result === 'win' ? '승리! 수고하셨어요.' : '패배...') : role.gm ? `${S.round}턴: 행동을 고른 뒤 「합 진행」을 누르세요.` : `${S.round}턴: GM이 합을 진행할 때까지 행동을 골라 두세요.`;
+  if (!role.gm && !role.write) $('goBtn').hidden = true;
+}
+
+/* ---------- 실시간 공유 (연결 방식은 NET 어댑터가 맡음) ---------- */
+function onRemoteState(d) {
+  if (d && d.setup && !role.gm) setupCfg = d.setup;
+  let remote = null; try { remote = d && d.json ? JSON.parse(d.json) : null; } catch (e) { remote = null; }
+  if (role.gm) {
+    if (firstState) { firstState = false; if (d && d.setup) setupCfg = d.setup; if (remote) { S = remote; lastEvId = d.evId || 0; } else pushState(); render(); }
+    return;
+  }
+  const wasFirst = firstState; firstState = false;
+  const evId = d ? d.evId || 0 : 0;
+  S = remote;
+  if (!wasFirst && S && evId && evId !== lastEvId && S.lastEv && !anim) { lastEvId = evId; play(S.lastEv); return; }
+  lastEvId = evId; render();
+}
+function onRemotePick(id, v) {
+  if (!v) return; const mine = picksDocs[id];
+  if (!mine || (v.at || 0) >= (mine.at || 0)) picksDocs[id] = v;
+  if (S && !anim) { renderMates(); renderFoes(); renderTop(); ARENA.drawLines(getPick, canSee); }
+}
+window.BOARD = {
+  connect(net, r) { NET = net; Object.assign(role, r || {}); if (r && r.name) { myName = r.name; } role.mode = 'multi'; firstState = true; claims = {}; if (!role.gm) S = null; render(); },
+  onClaim(id, d) { if (d && d.pid) claims[id] = d; else delete claims[id]; if (!anim) { render(); } },
+  pid() { return myPid; },
+  onState: onRemoteState, onPick: onRemotePick,
+  note(t) { $('syncNote').textContent = t; const x = document.getElementById('netNote'); if (x) x.textContent = t; },
+  render() { render(); },
+  hasState() { return !!S; },
+  settle() { if (firstState) { firstState = false; if (role.gm) pushState(); render(); } },
+  dropLocal() { S = null; saveLocal(); render(); },
+  disconnect(keep) { NET = null; role = { gm:true, write:true, mode:'solo' }; picksDocs = {}; claims = {}; firstState = true; if (!keep) S = null; else S = loadLocal(); render(); }
+};
+
+window.addEventListener('resize', () => { if (S && !anim) render(); });
+
+/* ---------- 시작 ---------- */
+S = loadLocal();
+if (S && S.lastEv) lastEvId = S.evId || 0;
+render();
+}
+
+/* 로그인 없는 온라인 방: 공개 MQTT 중계 서버(WebSocket)로 상태를 주고받는다 */
+{
+const $ = id => document.getElementById(id);
+const SERVERS = [
+  { n:'HiveMQ (8884 포트)', url:'wss://broker.hivemq.com:8884/mqtt' },
+  { n:'EMQX (8084 포트)', url:'wss://broker.emqx.io:8084/mqtt' },
+  { n:'TBMQ (443 포트)', url:'wss://demo.tbmq.io:443/mqtt' },
+  { n:'Shiftr.io (443 포트)', url:'wss://public.cloud.shiftr.io:443', user:'public', pass:'public' },
+  { n:'Eclipse (443 포트)', url:'wss://mqtt.eclipseprojects.io:443/mqtt' },
+  { n:'Mosquitto (8081 포트)', url:'wss://test.mosquitto.org:8081' }
+];
+const RK = 'robtrpg_room_v1';
+let client = null, room = null, timers = [], cid = 'rob_' + Math.random().toString(36).slice(2, 10), seen = {};
+for (const id of ['lbSrvG', 'lbSrvP']) $(id).innerHTML = '<option value="0">자동 (되는 서버 찾기)</option>' + SERVERS.map((s, i) => `<option value="${i + 1}">${s.n}</option>`).join('');
+try { const nm = localStorage.getItem(RK + '_name'); if (nm) { $('lbNameG').value = nm; $('lbNameP').value = nm; } } catch (e) {}
+let saved = (() => { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } })();
+if (saved && saved.gm) { $('lbResume').hidden = false; $('lbResume').textContent = `이전 방 다시 열기 (${saved.code})`; }
+
+const showLobby = on => { window.LOBBY_OPEN = on; $('lobby').hidden = !on; BOARD.render(); };
+const msg = t => { $('lbMsg').textContent = t; };
+function newCode(srv) { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 5; i++) c += A[Math.floor(Math.random() * A.length)]; return srv ? c + '-' + srv : c; }
+function parseCode(t) { const m = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^([A-Z]{5})([1-6]?)$/); return m ? { key:m[1], srv:+(m[2] || 0) } : null; }
+
+function tryConnect(order) {
+  return new Promise((res, rej) => {
+    if (typeof mqtt === 'undefined') { rej(new Error('nolib')); return; }
+    let k = 0;
+    const next = () => {
+      if (k >= order.length) { rej(new Error('noserver')); return; }
+      const idx = order[k++], s = SERVERS[idx - 1];
+      msg(`${s.n}에 연결하는 중...`);
+      const c = mqtt.connect(s.url, { clientId: cid, clean: true, connectTimeout: 6000, reconnectPeriod: 0, username: s.user, password: s.pass, protocolVersion: 4 });
+      let done = false;
+      const fail = () => { if (done) return; done = true; try { c.end(true); } catch (e) {} next(); };
+      const t = setTimeout(fail, 7000);
+      c.on('connect', () => { if (done) return; done = true; clearTimeout(t); res({ c, idx }); });
+      c.on('error', () => { clearTimeout(t); fail(); });
+      c.on('close', () => { if (!done) { clearTimeout(t); fail(); } });
+    };
+    next();
+  });
+}
+async function openRoom(code, gm, name, srvPick) {
+  const p = parseCode(code); if (!p) { msg('방 코드가 이상해요. 예: ABCDE-1'); return; }
+  const first = srvPick || p.srv;
+  const order = first ? [first].concat([1, 2, 3, 4, 5, 6].filter(x => x !== first)) : [1, 2, 3, 4, 5, 6];
+  let r;
+  try { r = await tryConnect(order); }
+  catch (e) { msg(e.message === 'nolib' ? '연결 프로그램(MQTT.js)을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' : '연결되는 중계 서버를 찾지 못했어요. 잠시 뒤 다시 하거나 다른 서버를 골라 보세요.'); return; }
+  client = r.c;
+  const realCode = p.key + '-' + r.idx;
+  if (!gm && p.srv && r.idx !== p.srv) msg('방장과 다른 서버에 붙었어요. 방장 화면의 코드 끝 숫자와 같은 서버를 골라 주세요.');
+  room = { code: realCode, key: p.key, base: 'robtrpg/board/v1/' + p.key, gm, name };
+  try { localStorage.setItem(RK + '_name', name); if (gm) localStorage.setItem(RK, JSON.stringify({ code: realCode, gm: true })); } catch (e) {}
+  client.options.reconnectPeriod = 3000;
+  client.on('message', (topic, payload) => {
+    const sub = topic.slice(room.base.length + 1);
+    let d = null; try { d = payload.length ? JSON.parse(payload.toString()) : null; } catch (e) { return; }
+    if (sub === 'state') BOARD.onState(d);
+    else if (sub.startsWith('pick/')) BOARD.onPick(sub.slice(5), d);
+    else if (sub.startsWith('claim/')) BOARD.onClaim(sub.slice(6), d && d.pid ? d : null);
+    else if (sub === 'hello' && d) { seen[d.id] = { name: String(d.name || '?').slice(0, 16), me: d.me, gm: !!d.gm, t: Date.now() }; who(); }
+  });
+  client.on('reconnect', () => BOARD.note('다시 연결하는 중...'));
+  client.on('connect', () => { BOARD.note('연결됨'); hello(); });
+  client.on('offline', () => BOARD.note('연결이 끊겼어요. 다시 붙는 중...'));
+  client.subscribe([room.base + '/state', room.base + '/pick/+', room.base + '/claim/+', room.base + '/hello'], { qos: 1 });
+  const pub = (t, obj, retain) => new Promise((res, rej) => client.publish(room.base + '/' + t, JSON.stringify(obj), { qos: 1, retain: !!retain }, e => e ? rej(e) : res()));
+  const NET = { push: d => pub('state', d, true), pick: (uid, v) => pub('pick/' + uid, v, true), claim: (uid, v) => pub('claim/' + uid, v || {}, true) };
+  $('netBar').hidden = false; $('netCode').textContent = realCode;
+  BOARD.connect(NET, { gm, write: true, name });
+  showLobby(false);
+  if (!gm) BOARD.note('방장의 전투판을 기다리는 중...');
+  setTimeout(() => BOARD.settle(), 2500);
+  hello(); timers.push(setInterval(hello, 25000), setInterval(who, 10000));
+  $('lobbyBtn').hidden = false;
+}
+function hello() { if (client && room) client.publish(room.base + '/hello', JSON.stringify({ id: cid, name: room.name, gm: room.gm, me: '' }), { qos: 0 }); }
+function who() {
+  const now = Date.now(), list = Object.values(seen).filter(x => now - x.t < 70000);
+  $('netWho').textContent = list.length ? '접속: ' + list.map(x => x.name + (x.gm ? '(GM)' : '')).join(', ') : '';
+}
+$('lbCreate').addEventListener('click', () => { const srv = +$('lbSrvG').value; const nm = $('lbNameG').value.trim() || '방장'; BOARD.dropLocal(); openRoom(newCode(srv), true, nm, srv); });
+$('lbResume').addEventListener('click', () => { const nm = $('lbNameG').value.trim() || '방장'; openRoom(saved.code, true, nm, 0); });
+$('lbJoin').addEventListener('click', () => { const nm = $('lbNameP').value.trim() || '플레이어'; openRoom($('lbCode').value, false, nm, +$('lbSrvP').value); });
+$('lbSolo').addEventListener('click', () => { $('lobbyBtn').hidden = false; showLobby(false); BOARD.render(); });
+/* 방 열기·찾기 화면으로 돌아가기 */
+const lb = document.createElement('button'); lb.id = 'lobbyBtn'; lb.className = 'pill'; lb.textContent = '방 화면으로'; lb.hidden = true;
+lb.style.cssText = 'background:transparent;color:inherit;cursor:pointer;min-height:32px';
+document.querySelector('.top .sp').before(lb);
+let armed = false;
+lb.addEventListener('click', () => {
+  if (room && !armed) { armed = true; lb.textContent = '정말 나갈까요? 한 번 더'; setTimeout(() => { armed = false; lb.textContent = '방 화면으로'; }, 3000); return; }
+  armed = false; lb.textContent = '방 화면으로';
+  const wasGm = !room || room.gm;
+  if (client) { try { client.end(true); } catch (e) {} client = null; }
+  timers.forEach(clearInterval); timers = []; room = null; seen = {};
+  $('netBar').hidden = true; $('netWho').textContent = '';
+  BOARD.disconnect(wasGm);
+  const sv = (() => { try { return JSON.parse(localStorage.getItem(RK) || 'null'); } catch (e) { return null; } })();
+  if (sv && sv.gm) { $('lbResume').hidden = false; $('lbResume').textContent = `이전 방 다시 열기 (${sv.code})`; saved = sv; }
+  lb.hidden = true; msg('');
+  showLobby(true);
+});
+$('netCopy').addEventListener('click', () => { navigator.clipboard.writeText($('netCode').textContent).then(() => { $('netCopy').textContent = '복사됨'; setTimeout(() => $('netCopy').textContent = '코드 복사', 1500); }).catch(() => {}); });
+showLobby(true);
+}
+
+</script>
+</body></html>
