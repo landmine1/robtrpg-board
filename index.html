@@ -527,9 +527,9 @@ const ROSTER = [
   sk:[
    { n:'제압', t:'공격', l:1, f:'hit: t.disarm4', note:'회피율 감소 5는 무장해제 4로 처리', txt:'적중시 회피 위력 감소(무장해제 4로 처리)' },
    { n:'휘감기', t:'공격', l:1, f:'hit: t.disarm4', txt:'적중시 무장해제 4' },
-   { n:'사랑의 채찍', t:'행동', l:1, f:'healRoll:5', txt:'체력이 가장 낮은 아군에게 (위력+매력 5)만큼 회복, 체력 절반 이하였던 아군이면 상처 2 (턴 끝마다 1 감소)' },
+   { n:'사랑의 채찍', t:'행동', l:1, f:'healRoll:6', txt:'체력이 가장 낮은 아군에게 (위력+매력 6)만큼 회복, 체력 절반 이하였던 아군이면 상처 2' },
    { n:'듀얼 아리아', t:'공격', l:2, f:'p+2', note:'모카와 연계: GM이 수동 확인', txt:'모카와 연계 성공시 결속 주사위, 체력·흐트러짐 10 회복' },
-   { n:'아물지 않은 상처', t:'공격', l:0, mys:1, f:'scarP2', txt:'신비 기술. 아군이 가진 상처 하나당 위력 +2' },
+   { n:'아물지 않은 상처', t:'공격', l:0, mys:1, f:'scarP2', txt:'신비 기술. 아군이 가진 상처 하나당 위력 +2 · 상처: 2턴 지속, 턴 시작마다 (3+매력 6)=9 피해 후 1 감소, 사라지면 (5+매력×3)=23 회복, 쓰러질 피해를 받으면 대신 상처가 사라짐' },
    { n:'고통은 곧 행복!', t:'행동', l:0, mys:1, f:'', note:'전투 시작할 때 자동으로 걸려요', txt:'신비 기술. 전투 시작시 모든 아군에게 고통 전환 2: 출혈·화상 피해를 받으면 대신 그 절반만큼 회복' } ],
   sup:{ n:'라이프 베리어', tgt:'all', from:2, every:2, f:'prot3', note:'공유 보호막 18은 보호 3으로 단순화', txt:'2턴마다 모든 아군 보호 (공유 보호막 18 단순화)' } },
 
@@ -838,7 +838,7 @@ function applyEff(S, src, t, e, ctx) {
     case 'burst': if (st(t, 'trem') > 0) { dealRaw(S, t, 0, st(t, 'trem'), `진동 폭발 (${st(t, 'trem')})`); } return;
     case 'burnDmg': { const b = Math.min(30, st(t, 'burn')); if (b) dealRaw(S, t, b, 0, `화상만큼 피해 ${b}`); return; }
     case 'breakDie': if (ctx.breakNext) ctx.breakNext(); return;
-    case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; const low = t.hp <= t.mhp / 2; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); if (low && src.ref === 'lucy') { addSt(t, 'scar', 2, true); evt(S, { t:'st', u:t.id, k:'scar', v:2 }); logl(S, 'eff', `  ${t.name}에게 상처 2`); } return; }
+    case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; const low = t.hp <= t.mhp / 2; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); if (low && src.ref === 'lucy') { addSt(t, 'scar', 2, true); t.scarCh = v; evt(S, { t:'st', u:t.id, k:'scar', v:2 }); logl(S, 'eff', `  ${t.name}에게 상처 2 (2턴)`); } return; }
     case 'pwNext': addSt(t, 'pw', v, false); return;
   }
   if (['bleed','burn','smoke','rup','trem'].includes(k) && t !== src && v > 0) {
@@ -860,11 +860,15 @@ function dealRaw(S, u, hp, stg, why) {
   evt(S, { t:'dot', u:u.id, hp:Math.max(0, hp), sg:Math.max(0, stg), why:why || '', hpA:Math.max(0, u.hp), stA:Math.max(0, u.st) });
   afterDamage(S, u, null);
 }
+function scarEnd(S, u) { const h = 5 + 3 * (u.scarCh || 6); logl(S, 'eff', `상처가 아물어 ${u.name} 체력 ${h} 회복`); healU(S, u, h); }
 function afterDamage(S, u, by) {
   if (u.defib > 0) u.hp = Math.max(u.hp, Math.ceil(u.mhp / 2));
   if (u.boss && u.hp <= 1 && !u.out) {
     u.hp = Math.max(u.hp, 1); u.out = true; logl(S, 'big', `${u.name} 전투 제외!`); evt(S, { t:'down', u:u.id, out:1 });
     onEnemyOut(S, u, by); return;
+  }
+  if (!u.boss && u.hp <= 0 && !u.down && st(u, 'scar') > 0) {
+    u.hp = 1; u.s.scar = 0; logl(S, 'big', `${u.name}: 상처가 대신 사라지며 쓰러지지 않는다!`); evt(S, { t:'banner', u:u.id, n:'상처가 버텨 냈다!' }); scarEnd(S, u); return;
   }
   if (!u.boss && u.hp <= 0 && !u.down) {
     if (hasPas(u, 'defib') && !u.fl.defibUsed) { u.fl.defibUsed = 1; u.hp = Math.ceil(u.mhp / 2); u.defib = 3; addSt(u, 'pw', 3, true); logl(S, 'big', `${u.name}의 긴급 제세동기! 체력 50%로 복귀`); evt(S, { t:'banner', u:u.id, n:'긴급 제세동기!' }); return; }
@@ -1013,6 +1017,7 @@ function startRound(S) {
       for (const q of P.pas.filter(q => q.k === 'hpLoss')) { const steps = Math.min(q.max, Math.floor((u.mhp - u.hp) / u.mhp * 100 / q.pct)); if (steps > 0) addSt(u, q.to, steps, true); }
       const rp = parseFx(r.pas || ''); runEffs(S, u, u, rp.trig.round || [], {});
       if (hasPas(u, 'calmHeal') && !u.hit && S.round > 1) { healU(S, u, 1); u.st = Math.min(u.mst, u.st + 1); }
+      if (st(u, 'scar') > 0 && S.round > 1) { const ch = u.scarCh || 6; dealRaw(S, u, 3 + ch, 0, '상처'); if (alive(u) && st(u, 'scar') > 0) { u.s.scar--; if (!u.s.scar) scarEnd(S, u); } }
       if (S.opts.lightRegen && S.round > 1) u.lt = Math.min(u.mlt, u.lt + 1);
       if (r.mys && r.mys.cond === 'hp50' && u.hp <= u.mhp / 2) u.mys = true;
       if (u.defib > 0) u.defib--;
@@ -1384,7 +1389,6 @@ function endRound(S) {
     if (!alive(u)) continue;
     if (st(u, 'tremC') > 0) addSt(u, 'tremC', -1, true);
     if (st(u, 'smoke') > 0) u.s.smoke--;
-    if (st(u, 'scar') > 0) u.s.scar--;
     if (st(u, 'regen') > 0) { healU(S, u, st(u, 'regen')); u.st = Math.min(u.mst, u.st + (u.ref ? 0 : 0)); addSt(u, 'regenC', -1, true); }
   }
   // 보스 패시브
