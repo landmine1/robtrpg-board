@@ -1650,7 +1650,7 @@ const FIG = (() => {
   }
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
-  const SPRITES = { shoichi:'img/shoichi.png' };
+  const SPRITES = { shoichi:'img/shoichi.png', yoruka:'img/yoruka.png' };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     if (!u.boss && SPRITES[u.ref]) return `<span class="sprw" data-pose="${pose}"><img class="spr" src="${SPRITES[u.ref]}" alt="" draggable="false"></span>`;
@@ -1689,19 +1689,19 @@ const ARENA = (() => {
   /* ---------- 배치 ---------- */
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
-    const cols = n <= 3 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
+    const cols = n <= 1 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
     const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? 17 : 11;
     al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 35 : 34) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss)) {
-      const c2 = m <= 3 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
+      const c2 = m <= 1 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
       en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [(narrow ? 65 : 66) + c * cg + (r % 2) * (narrow ? 2 : 3), r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
   let OPT = {};
   /* 한 줄에 몇 명이 서는지에 따라 전투판 높이를 늘리고, 토큰이 판 밖으로 나가지 않게 맞춘다 */
-  function rowsOf(n) { const c = n <= 3 ? 1 : n <= 8 ? 2 : 3; return Math.ceil(n / c); }
+  function rowsOf(n) { const c = n <= 1 ? 1 : n <= 8 ? 2 : 3; return Math.ceil(n / c); }
   function sizeArena() {
     const rows = Math.max(rowsOf(S.allies.length), S.enemies.some(id => !S.units[id].boss) ? rowsOf(S.enemies.length) : 1);
     const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
@@ -1711,7 +1711,7 @@ const ARENA = (() => {
     const ar = $('arena'); if (!ar) return; const a = ar.getBoundingClientRect(), pad = 6;
     for (const el of document.querySelectorAll('#toks .tok')) {
       let top = Infinity, bot = -Infinity;
-      for (const c of [el, el.querySelector('.spdb'), el.querySelector('.np')]) { if (!c) continue; const r = c.getBoundingClientRect(); if (r.height) { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); } }
+      for (const c of [el, el.querySelector('.spdb'), el.querySelector('.np'), el.querySelector('.sprw .spr')]) { if (!c) continue; const r = c.getBoundingClientRect(); if (r.height) { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); } }
       if (!isFinite(top)) continue;
       let d = 0;
       if (bot > a.bottom - pad) d = (a.bottom - pad) - bot;
@@ -1808,6 +1808,7 @@ const ARENA = (() => {
     }).join('');
     fitTokens();
     requestAnimationFrame(() => { fitTokens(); drawLines(getPick, OPT.see); });
+    box.querySelectorAll('img.spr').forEach(im => { if (!im.complete) im.addEventListener('load', () => { fitTokens(); drawLines(getPick, OPT.see); }, { once:true }); });
   }
   function center(id) {
     const a = $('arena').getBoundingClientRect(), el = $('tk-' + id); if (!el) return [0, 0];
