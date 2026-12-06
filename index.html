@@ -1448,7 +1448,7 @@ const FIG = (() => {
     isao:    { b:'m', hs:'tied',  hc:'#1c1a1a', o:'coat',    c1:'#8a2a22', c2:'#2a1d1a', c3:'#d9a441', wp:'dao' },
     andrea:  { b:'f', hs:'long',  hc:'#a8835e', ec:'#a58be0', o:'coat',    c1:'#b59a77', c2:'#3c3530', c3:'#7fd2ff', wp:'sword' },
     isiyuma: { b:'f', hs:'pony',  hc:'#23263f', o:'robe',    c1:'#2e3346', c2:'#1a1c26', c3:'#9aa7c7', wp:'katana' },
-    blue:    { b:'m', hs:'short', hc:'#3a6ea5', o:'suit',    c1:'#2b3444', c2:'#1b212c', c3:'#6fb0ff', wp:'cane' },
+    blue:    { b:'f', hs:'long',  hc:'#d9dde3', ec:'#3a8fe0', o:'coat', c1:'#1f2742', c2:'#1a2036', c3:'#3d8fe8', wp:'cane' },
     miyaka:  { b:'f', hs:'long',  hc:'#1a1416', ec:'#8f2a33', o:'robe',    c1:'#9c2430', c2:'#2a1416', c3:'#e7c46a', wp:'katana' },
     flow:    { b:'f', hs:'mlong', hc:'#18181d', ec:'#7ec8ff', o:'coat', c1:'#2b2f3f', c2:'#1a1c24', c3:'#ff7ab8', wp:'sword' },
     dachia:  { b:'f', hs:'messy', hc:'#2f9c94', ec:'#e0b43c', o:'coat',    c1:'#3b2f2a', c2:'#1d1816', c3:'#c79a52', wp:'club' },
@@ -1651,7 +1651,7 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 머리 크기가 달라서 맞추는 배율 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 } };
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png' } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     const sp = !u.boss && SPRITES[u.ref];
