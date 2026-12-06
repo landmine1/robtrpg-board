@@ -1457,7 +1457,7 @@ const FIG = (() => {
     kokona:  { b:'f', hs:'pony',  hc:'#e48aa6', o:'suit',    c1:'#33405a', c2:'#222836', c3:'#ffd86b', wp:'pistol' },
     dunamis: { b:'f', hs:'hood',  hc:'#151214', ec:'#d1213e', o:'cloak',   c1:'#141015', c2:'#1f1418', c3:'#d1213e', wp:'rapier', bc:'#d1213e' },
     rei:     { b:'f', hs:'long',  hc:'#6a4532', o:'coat',    c1:'#a8875c', c2:'#3a2f28', c3:'#7a1f2b', wp:'pistol' },
-    aoi:     { b:'f', hs:'bob',   hc:'#7b5bb5', o:'hoodie',  c1:'#ecebf0', c2:'#3b3550', c3:'#9b7bff', wp:'gauntlet' },
+    aoi:     { b:'f', hs:'bob',   hc:'#8fc8ea', ec:'#9a5fd0', o:'hoodie',  c1:'#ecebf0', c2:'#3b3550', c3:'#9b7bff', wp:'gauntlet' },
     scarlet: { b:'f', hs:'long',  hc:'#22284a', ec:'#f0c419', ahoge:1, o:'dress',   c1:'#1a0c0f', c2:'#5a0d17', c3:'#e0203a', wp:'katana', bc:'#e0203a' },
     lucy:    { b:'f', hs:'pony',  hc:'#e3c37a', o:'suit',    c1:'#2c2a3c', c2:'#e9e4da', c3:'#c9a24a', wp:'whip' },
     moka:    { b:'f', hs:'short', hc:'#7a5236', o:'overall', c1:'#d07a2c', c2:'#4b4e55', c3:'#f2d14b', wp:'chainsaw' },
@@ -1651,7 +1651,7 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 비율이 달라서 맞추는 배율. 기준: 머리끝~발끝 키(헤일로·바보털 제외)를 다른 캐릭터와 비슷하게, 머리가 유난히 큰 그림은 머리 크기로 맞춤 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 } };
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 }, aoi:{ src:'img/aoi.png', s:.86 } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     const sp = !u.boss && SPRITES[u.ref];
@@ -1707,7 +1707,7 @@ const ARENA = (() => {
   function sizeArena() {
     const rows = Math.max(rowsOf(S.allies.length), S.enemies.some(id => !S.units[id].boss) ? rowsOf(S.enemies.length) : 1);
     const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
-    ar.style.height = rows <= 1 ? '' : `max(clamp(300px,40vw,440px), ${rows * (rows >= 3 ? 128 : 165) + 50}px)`;
+    ar.style.height = rows <= 1 ? '' : `max(clamp(300px,40vw,440px), ${rows * (rows >= 3 ? 158 : 165) + 50}px)`;
   }
   /* 이름표·체력 줄을 그림들 위 한 겹에 따로 그린다 (다른 캐릭터 그림에 가려지지 않게) */
   function placeNames() {
