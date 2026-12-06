@@ -1651,7 +1651,7 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 비율이 달라서 맞추는 배율. 기준: 머리끝~발끝 키(헤일로·바보털 제외)를 다른 캐릭터와 비슷하게, 머리가 유난히 큰 그림은 머리 크기로 맞춤 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 } };
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     const sp = !u.boss && SPRITES[u.ref];
