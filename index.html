@@ -1651,10 +1651,12 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 비율이 달라서 맞추는 배율. 기준: 머리끝~발끝 키(헤일로·바보털 제외)를 다른 캐릭터와 비슷하게, 머리가 유난히 큰 그림은 머리 크기로 맞춤 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 }, aoi:{ src:'img/aoi.png', s:.86 }, rei:{ src:'img/rei.png', s:.95 }, dunamis:{ src:'img/dunamis.png', s:.88 }, human:{ src:'img/human.png', s:.92 }, anna:{ src:'img/anna.png', s:.96 }, dachia:{ src:'img/dachia.png', s:.95 }, lucy:{ src:'img/lucy.png', s:.95 } };
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 }, aoi:{ src:'img/aoi.png', s:.86 }, rei:{ src:'img/rei.png', s:.95 }, dunamis:{ src:'img/dunamis.png', s:.88 }, human:{ src:'img/human.png', s:.92 }, anna:{ src:'img/anna.png', s:.96 }, dachia:{ src:'img/dachia.png', s:.95 }, lucy:{ src:'img/lucy.png', s:.95 },
+    /* 보스: 적 자리에서 좌우가 뒤집히므로 그림은 미리 오른쪽을 보게 저장. 보스 칸이 아군보다 두 배 커서 s를 낮게 */
+    hikari:{ src:'img/hikari.png', s:.7 }, tairitsu:{ src:'img/tairitsu.png', s:.8 } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
-    const sp = !u.boss && SPRITES[u.ref];
+    const sp = SPRITES[u.ref];
     if (sp) return `<span class="sprw" data-pose="${pose}" style="--s:${sp.s || 1}"><img class="spr" src="${sp.src}" alt="" draggable="false"></span>`;
     const inner = u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose, u.ref);
     return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
