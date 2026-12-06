@@ -1651,7 +1651,7 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 비율이 달라서 맞추는 배율. 기준: 머리끝~발끝 키(헤일로·바보털 제외)를 다른 캐릭터와 비슷하게, 머리가 유난히 큰 그림은 머리 크기로 맞춤 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 } };
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     const sp = !u.boss && SPRITES[u.ref];
@@ -1691,19 +1691,19 @@ const ARENA = (() => {
   /* ---------- 배치 ---------- */
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
-    const cols = n <= 1 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
-    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? 17 : 14;
+    const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
+    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? (cols >= 3 ? 12 : 17) : (cols >= 3 ? 12.5 : 14);
     al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 35 : 34) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss)) {
-      const c2 = m <= 1 ? 1 : m <= 8 ? 2 : 3, r2 = Math.ceil(m / c2);
+      const c2 = m <= 1 ? 1 : m <= 4 ? 2 : 3, r2 = Math.ceil(m / c2);
       en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [(narrow ? 65 : 66) + c * cg + (r % 2) * (narrow ? 2 : 3), r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
   let OPT = {};
   /* 한 줄에 몇 명이 서는지에 따라 전투판 높이를 늘리고, 토큰이 판 밖으로 나가지 않게 맞춘다 */
-  function rowsOf(n) { const c = n <= 1 ? 1 : n <= 8 ? 2 : 3; return Math.ceil(n / c); }
+  function rowsOf(n) { const c = n <= 1 ? 1 : n <= 4 ? 2 : 3; return Math.ceil(n / c); }
   function sizeArena() {
     const rows = Math.max(rowsOf(S.allies.length), S.enemies.some(id => !S.units[id].boss) ? rowsOf(S.enemies.length) : 1);
     const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
