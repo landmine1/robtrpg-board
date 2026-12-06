@@ -181,10 +181,10 @@ details.sk p{margin:4px 0}
 .arena .floor{position:absolute;left:-10%;right:-10%;bottom:0;height:42%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 70px),linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.4));transform:perspective(300px) rotateX(48deg);transform-origin:bottom}
 .arena .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ln{fill:none;stroke:#e0454f;stroke-width:2;stroke-dasharray:6 6;opacity:.55}.ln.mine{stroke:#4fb3ab;opacity:.7}
-.tok .np .pl{font-size:9px;color:#ffd86b;line-height:1}.ln.pair{stroke:#4fb3ab;stroke-dasharray:none;opacity:.85;stroke-width:3}
+.np .pl{font-size:9px;color:#ffd86b;line-height:1}.ln.pair{stroke:#4fb3ab;stroke-dasharray:none;opacity:.85;stroke-width:3}
 .tok{position:absolute;transform:translate(-50%,-50%);width:clamp(60px,7.6vw,88px);text-align:center;z-index:2;transition:opacity .4s}
 .tok.boss{width:clamp(84px,10.5vw,122px)}
-.cam{position:absolute;inset:0;transform-origin:0 0}.bg{position:absolute;inset:0;transition:filter .45s}.bg svg{display:block;width:100%;height:100%}
+.cam{position:absolute;inset:0;transform-origin:0 0}.npl{position:absolute;inset:0;pointer-events:none;z-index:3}.npl .npc{position:absolute;margin:0;text-align:center}.npl .npc.dead{opacity:.4}#toks .tok .np{visibility:hidden!important}.bg{position:absolute;inset:0;transition:filter .45s}.bg svg{display:block;width:100%;height:100%}
 .arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}
 .tok .fig .sprw{display:flex;align-items:flex-end;justify-content:center;position:relative;width:190%;margin-left:-45%;margin-top:-40%;aspect-ratio:1.9/2.3;transform-origin:50% 100%}.tok.e .fig .sprw{transform:scaleX(-1)}
 .tok .fig .sprw.ghost{position:absolute;left:0;top:0;pointer-events:none}
@@ -206,10 +206,10 @@ details.sk p{margin:4px 0}
 .tok.e .fig svg{transform:scaleX(-1)}
 .tok .pt{position:absolute;left:50%;top:0;width:46%;aspect-ratio:1;object-fit:cover;border-radius:50%;transform:translateX(-58%);border:2px solid #fff;z-index:1}
 .tok.e .pt{transform:translateX(-42%)}
-.tok .np{display:grid;gap:2px;margin-top:-2px}
-.tok .np b{font-size:11px;line-height:1.1;color:#f3ece2;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np{display:grid;gap:2px;margin-top:-2px}
+.np b{font-size:11px;line-height:1.1;color:#f3ece2;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.mb i{display:block;height:100%;transition:width .35s}
-.mb.hp i{background:#4fb3ab}.tok.e .mb.hp i{background:#e0454f}.mb.sg{height:3px}.mb.sg i{background:#b9b0a6}
+.mb.hp i{background:#4fb3ab}.tok.e .mb.hp i,.npc.e .mb.hp i{background:#e0454f}.mb.sg{height:3px}.mb.sg i{background:#b9b0a6}
 .mcs{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.mc{font-style:normal;font-size:9px;background:rgba(224,69,79,.75);color:#fff;border-radius:3px;padding:0 3px}.mc.g{background:rgba(79,179,171,.8)}
 .spdb{position:absolute;top:-6px;left:50%;transform:translateX(-50%);display:flex;gap:2px}.spdb em{font-style:normal;font-size:10px;font-weight:700;background:#f3ece2;color:#111;border-radius:4px;padding:0 4px}
 .tok.e .spdb em{background:#e0454f;color:#fff}
@@ -235,10 +235,10 @@ details.sk p{margin:4px 0}
 .ccnt.on{animation:cc .5s ease-out forwards}@keyframes cc{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}100%{opacity:.9;transform:translate(-50%,-50%) scale(1)}}
 .actl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 14px;font-size:13px}
 .actl .b{display:flex;gap:8px;flex-wrap:wrap}.actl .btn{min-height:40px;padding:8px 16px}.actl .btn.ghost{color:var(--bg);border-color:color-mix(in srgb,var(--bg) 35%,transparent)}
-@media(max-width:600px){.tok .np b{font-size:10px}.dice .dv{font-size:17px;min-width:30px}.cut b{font-size:18px}}
+@media(max-width:600px){.np b{font-size:10px}.dice .dv{font-size:17px;min-width:30px}.cut b{font-size:18px}}
 </style>
     <div class="arena-wrap">
-      <div class="arena" id="arena"><div class="cam" id="cam"><div class="bg" id="bg"></div><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
+      <div class="arena" id="arena"><div class="cam" id="cam"><div class="bg" id="bg"></div><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div><div class="npl" id="npl"></div></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
       <div class="actl"><span id="stInfo">행동을 고른 뒤 「합 진행」을 누르세요.</span>
         <span class="b"><button class="btn ghost" id="sfxBtn">효과음 켜짐</button><button class="btn ghost" id="spdBtn">연출 ×1</button><button class="btn ghost" id="skipBtn" hidden>건너뛰기</button><button class="btn red" id="goBtn">합 진행</button></span></div>
     </div>
@@ -1709,6 +1709,21 @@ const ARENA = (() => {
     const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
     ar.style.height = rows <= 1 ? '' : `max(clamp(300px,40vw,440px), ${rows * (rows >= 3 ? 128 : 165) + 50}px)`;
   }
+  /* 이름표·체력 줄을 그림들 위 한 겹에 따로 그린다 (다른 캐릭터 그림에 가려지지 않게) */
+  function placeNames() {
+    const L = $('npl'), c = $('cam'); if (!L || !c) return;
+    const cr = c.getBoundingClientRect(), sc = camScale || 1;
+    L.innerHTML = '';
+    for (const el of document.querySelectorAll('#toks .tok')) {
+      const np = el.querySelector('.np'); if (!np) continue;
+      const r = np.getBoundingClientRect(), d = np.cloneNode(true);
+      d.classList.add('npc'); d.dataset.of = el.id.slice(3);
+      d.style.left = (r.left - cr.left) / sc + 'px'; d.style.top = (r.top - cr.top) / sc + 'px'; d.style.width = r.width / sc + 'px';
+      d.classList.toggle('dead', el.classList.contains('dead')); d.classList.toggle('e', el.classList.contains('e'));
+      L.appendChild(d);
+    }
+  }
+  function syncName(id) { const t = $('tk-' + id), d = document.querySelector(`#npl .npc[data-of="${CSS.escape(id)}"]`); if (t && d) d.classList.toggle('dead', t.classList.contains('dead')); }
   function fitTokens() {
     const ar = $('arena'); if (!ar) return; const a = ar.getBoundingClientRect(), pad = 6;
     for (const el of document.querySelectorAll('#toks .tok')) {
@@ -1808,9 +1823,9 @@ const ARENA = (() => {
         <div class="spdb">${(ENGINE.canAct(u) ? u.spdDice : []).map((v, j) => `<em ${side === 'e' || (S.opts && S.opts.mode === 'pvp') ? `data-int="${esc(id)}-${j}" title="누르면 고른 칸이 이 주사위와 합해요"` : ''}>${v}</em>`).join('')}</div>
       </div>`;
     }).join('');
-    fitTokens();
-    requestAnimationFrame(() => { fitTokens(); drawLines(getPick, OPT.see); });
-    box.querySelectorAll('img.spr').forEach(im => { if (!im.complete) im.addEventListener('load', () => { fitTokens(); drawLines(getPick, OPT.see); }, { once:true }); });
+    fitTokens(); placeNames();
+    requestAnimationFrame(() => { fitTokens(); placeNames(); drawLines(getPick, OPT.see); });
+    box.querySelectorAll('img.spr').forEach(im => { if (!im.complete) im.addEventListener('load', () => { fitTokens(); placeNames(); drawLines(getPick, OPT.see); }, { once:true }); });
   }
   function center(id) {
     const a = $('arena').getBoundingClientRect(), el = $('tk-' + id); if (!el) return [0, 0];
@@ -1877,7 +1892,11 @@ const ARENA = (() => {
     await W(dual ? 1050 : sub ? 850 : 560);
   }
   function hitStop() { if (skipFn()) return; const c = $('cam'); if (!c) return; c.animate([{ filter:'none' }, { filter:'contrast(1.25) brightness(1.15)' }, { filter:'none' }], { duration:220 / speed }); }
-  function setBars(id, hp, st) { const u = S.units[id], t = $('tk-' + id); if (!t || !u) return; if (hp !== undefined) t.querySelector('.mb.hp i').style.width = Math.max(0, hp) / u.mhp * 100 + '%'; if (st !== undefined) t.querySelector('.mb.sg i').style.width = Math.max(0, st) / u.mst * 100 + '%'; }
+  function setBars(id, hp, st) {
+    const u = S.units[id], t = $('tk-' + id); if (!t || !u) return;
+    const boxes = [t, document.querySelector(`#npl .npc[data-of="${CSS.escape(id)}"]`)].filter(Boolean);
+    for (const b of boxes) { if (hp !== undefined) b.querySelector('.mb.hp i').style.width = Math.max(0, hp) / u.mhp * 100 + '%'; if (st !== undefined) b.querySelector('.mb.sg i').style.width = Math.max(0, st) / u.mst * 100 + '%'; }
+  }
   const info = t => { const el = $('stInfo'); if (el) el.textContent = t; };
   const nm = id => (S.units[id] || {}).name || '';
   const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
@@ -1889,7 +1908,7 @@ const ARENA = (() => {
     S = state; skipFn = opts.skip || (() => false); speed = opts.speed || 1;
     $('lines').innerHTML = ''; clearBadges(); for (const k of Object.keys(off)) delete off[k];
     const snap = evs.find(e => e.t === 'snap');
-    if (snap) for (const [id, v] of Object.entries(snap.units)) { setBars(id, v[0], v[1]); const t = $('tk-' + id); if (t) { t.classList.toggle('dead', !!v[3]); t.classList.toggle('stg', !!v[2]); } if (v[2]) stagSet.add(id); else stagSet.delete(id); }
+    if (snap) for (const [id, v] of Object.entries(snap.units)) { setBars(id, v[0], v[1]); const t = $('tk-' + id); if (t) { t.classList.toggle('dead', !!v[3]); t.classList.toggle('stg', !!v[2]); syncName(id); } if (v[2]) stagSet.add(id); else stagSet.delete(id); }
     idleAll();
     let cur = null, ccnt = $('ccnt'); const kindOf = {}; let hitN = 0;
     const wPose = (id, n) => { const k = kindOf[id]; return k === '방어' ? 'guard' : k === '회피' ? 'evade' : (n % 2 ? 'atk2' : 'atk'); };
@@ -1926,7 +1945,7 @@ const ARENA = (() => {
         case 'heal': setBars(e.u, e.hpA, e.stA); pop(e.u, e.hp ? `+${e.hp}` : `흐트 +${e.sg}`, 'heal'); await W(90); break;
         case 'st': pop(e.u, `${STN[e.k] || e.k} ${e.v}${e.nx ? ' (다음 턴)' : ''}`, 'stc', 30); await W(70); break;
         case 'stagger': { const t = $('tk-' + e.u); if (t) t.classList.add('stg'); stagSet.add(e.u); setPose(e.u, 'stag'); setBars(e.u, undefined, 0); pop(e.u, '흐트러짐!', 'stag', -30); shake(12); flash('rgba(184,31,43,.3)'); SFX.boom(); info(`${nm(e.u)} 흐트러짐!`); await W(600); break; }
-        case 'down': { const t = $('tk-' + e.u); if (t) t.classList.add('dead'); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
+        case 'down': { const t = $('tk-' + e.u); if (t) t.classList.add('dead'); syncName(e.u); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
         case 'banner': pop(e.u, e.n, 'win', -30); await W(400); break;
         case 'sup': pop(e.u, `지원 「${e.n}」`, 'win', -40); await W(260); break;
         case 'end': resetAll(); clearBadges(); camReset(380); idleAll(); await W(300); break;
