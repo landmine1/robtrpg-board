@@ -1260,7 +1260,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     { u:ub, A:B, dice:B.dice.slice(), unb:[], pen:0, guard:0, key:'b' }
   ];
   let cnt = 0, ties = 0, ewA = 0, ewB = 0;
-  while (sides[0].dice.length && sides[1].dice.length && alive(ua) && alive(ub) && cnt < 24) {
+  while (sides[0].dice.length && sides[1].dice.length && canAct(ua) && canAct(ub) && cnt < 24) {
     cnt++;
     const [X, Y] = sides, dX = X.dice[0], dY = Y.dice[0];
     const pX = powerOf(S, X.u, X.A, Y.u, Y.A, X.A.kind === '공격' || X.A.kind === '패링'), pY = powerOf(S, Y.u, Y.A, X.u, X.A, Y.A.kind === '공격' || Y.A.kind === '패링');
@@ -1286,6 +1286,8 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (W.A.trig.win && W.A.trig.win.some(e => e.key === 'breakDie') && L.dice.length) { L.dice.shift(); evt(S, { t:'break', u:L.u.id }); logl(S, 'eff', `  ${W.u.name}: 상대 주사위 하나 추가 파괴`); }
   }
   const [X, Y] = sides;
+  // 합 도중 흐트러지면 그 기술은 거기서 끝: 남은 주사위(파괴 불가 포함)는 버려지고, 상대가 남은 주사위로 이긴다
+  for (const Z of sides) if (alive(Z.u) && Z.u.stag && (Z.dice.length || Z.unb.length)) { Z.dice = []; Z.unb = []; logl(S, 'eff', `  ${Z.u.name} 흐트러짐: 남은 주사위를 쓰지 못한다`); }
   const win = X.dice.length && !Y.dice.length ? X : Y.dice.length && !X.dice.length ? Y : null;
   const lose = win ? (win === X ? Y : X) : null;
   evt(S, { t:'clashEnd', w:win ? win.u.id : null, n:cnt });
@@ -1294,13 +1296,13 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (win.u.boss) win.u.wins++;
     fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
     fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
-    if ((win.A.kind === '공격' || win.A.kind === '패링') && alive(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
+    if ((win.A.kind === '공격' || win.A.kind === '패링') && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
     // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격
     const extra = !isReaction && win.A.kind === '공격' ? Math.max(win.A.mods.area || 0, win.A.w || 0) - 1 : 0;
     if (extra > 0) {
       const others = teamOf(S, win.u.side === 'ally' ? 'enemy' : 'ally').map(i => S.units[i]).filter(f => alive(f) && f !== lose.u).slice(0, extra);
       for (const f of others) {
-        if (!alive(win.u) || !alive(f)) continue;
+        if (!canAct(win.u) || !alive(f)) continue;
         logl(S, 'eff', `  ${win.A.mods.area ? '광역' : '가중치 ' + win.A.w}: ${win.u.name} → ${f.name}도 공격`);
         const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)) });
         const R = win.A.mods.area ? pickReaction(S, f, win.u) : null;
@@ -1311,6 +1313,8 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
   }
   for (const Z of sides) if (Z !== win && Z.unb.length && alive(Z.u)) {
     const O = Z === X ? Y : X; if (!alive(O.u)) continue;
+    // 이긴 쪽의 공격을 맞고 흐트러졌으면 파괴 불가 주사위도 쓰지 못한다 (림버스와 같음)
+    if (Z.u.stag) { logl(S, 'eff', `  ${Z.u.name} 흐트러짐: 파괴 불가 주사위를 쓰지 못한다`); evt(S, { t:'unbx', u:Z.u.id }); continue; }
     logl(S, 'eff', `  ${Z.u.name}의 파괴 불가 주사위가 그대로 들어간다`);
     evt(S, { t:'unb', u:Z.u.id });
     hitSeq(S, Z.u, Object.assign({}, Z.A, { dice:Z.unb, noFx:Z.A.brokenNoFx ? 1 : 0 }), O.u, {});
@@ -1941,6 +1945,7 @@ const ARENA = (() => {
         case 'break': crackBadge(e.u); SFX.crack(); if (e.unb) pop(e.u, '파괴 불가', 'kind'); await W(140); break;
         case 'clashEnd': ccnt.classList.remove('on'); if (e.w) { pop(e.w, e.n > 1 ? `합 승리 ×${e.n}` : '합 승리', 'win'); SFX.win(); setPose(e.w, 'ready'); } await W(260); clearBadges(); break;
         case 'unb': pop(e.u, '파괴 불가 주사위!', 'kind'); await W(220); break;
+        case 'unbx': pop(e.u, '흐트러짐 — 파괴 불가 취소', 'kind'); await W(220); break;
         case 'hit': { cur = e.u; hitN++; const b = badge(e.u, (e.n || 1) - (e.i || 0)); if (b) { b.querySelector('.dv').textContent = e.v; b.classList.add('won'); } kindOf[e.u] = kindOf[e.u] === '방어' || kindOf[e.u] === '회피' ? '공격' : kindOf[e.u]; setPose(e.u, hitN % 2 ? 'atk' : 'atk2'); jab(e.u, e.tgt); if (e.re) pop(e.u, `재사용 ${e.re}`, 'kind'); await W(140); break; }
         case 'dmg': {
           const [x, y] = center(e.u); spark(x + (off[e.u] || [0])[0], y - 10, e.crit);
