@@ -186,9 +186,9 @@ details.sk p{margin:4px 0}
 .tok.boss{width:clamp(84px,10.5vw,122px)}
 .cam{position:absolute;inset:0;transform-origin:0 0}.bg{position:absolute;inset:0;transition:filter .45s}.bg svg{display:block;width:100%;height:100%}
 .arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}
-.tok .fig .sprw{display:block;position:relative;width:150%;margin-left:-25%;margin-top:-46%;transform-origin:50% 100%}.tok.e .fig .sprw{transform:scaleX(-1)}
+.tok .fig .sprw{display:flex;align-items:flex-end;justify-content:center;position:relative;width:190%;margin-left:-45%;margin-top:-40%;aspect-ratio:1.9/2.3;transform-origin:50% 100%}.tok.e .fig .sprw{transform:scaleX(-1)}
 .tok .fig .sprw.ghost{position:absolute;left:0;top:0;pointer-events:none}
-.tok .fig .spr{display:block;width:100%;height:auto;transform-origin:50% 92%;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));user-select:none}
+.tok .fig .spr{display:block;height:100%;width:auto;max-width:none;transform-origin:50% 92%;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));user-select:none}
 .sprw[data-pose=idle] .spr{animation:sprIdle 2.4s ease-in-out infinite}@keyframes sprIdle{50%{transform:translateY(-2px) scaleY(1.012)}}
 .sprw[data-pose=ready] .spr{transform:translateX(4%) rotate(5deg)}
 .sprw[data-pose=atk] .spr{transform:translateX(18%) rotate(11deg) scale(1.05)}
@@ -1650,7 +1650,7 @@ const FIG = (() => {
   }
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
-  const SPRITES = { shoichi:'img/shoichi.png', yoruka:'img/yoruka.png' };
+  const SPRITES = { shoichi:'img/shoichi.png', yoruka:'img/yoruka.png', moka:'img/moka.png' };
   function svg(u, side, pose) {
     pose = pose || 'idle';
     if (!u.boss && SPRITES[u.ref]) return `<span class="sprw" data-pose="${pose}"><img class="spr" src="${SPRITES[u.ref]}" alt="" draggable="false"></span>`;
@@ -1690,7 +1690,7 @@ const ARENA = (() => {
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
     const cols = n <= 1 ? 1 : n <= 8 ? 2 : 3, rows = Math.ceil(n / cols);
-    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? 17 : 11;
+    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? 17 : 14;
     al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 35 : 34) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss)) {
