@@ -188,7 +188,7 @@ details.sk p{margin:4px 0}
 .arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}
 .tok .fig .sprw{display:flex;align-items:flex-end;justify-content:center;position:relative;width:190%;margin-left:-45%;margin-top:-40%;aspect-ratio:1.9/2.3;transform-origin:50% 100%}.tok.e .fig .sprw{transform:scaleX(-1)}
 .tok .fig .sprw.ghost{position:absolute;left:0;top:0;pointer-events:none}
-.tok .fig .spr{display:block;height:100%;width:auto;max-width:none;transform-origin:50% 92%;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));user-select:none}
+.tok .fig .spr{display:block;height:calc(100% * var(--s, 1));width:auto;max-width:none;transform-origin:50% 92%;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));user-select:none}
 .sprw[data-pose=idle] .spr{animation:sprIdle 2.4s ease-in-out infinite}@keyframes sprIdle{50%{transform:translateY(-2px) scaleY(1.012)}}
 .sprw[data-pose=ready] .spr{transform:translateX(4%) rotate(5deg)}
 .sprw[data-pose=atk] .spr{transform:translateX(18%) rotate(11deg) scale(1.05)}
@@ -1650,10 +1650,12 @@ const FIG = (() => {
   }
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
-  const SPRITES = { shoichi:'img/shoichi.png', yoruka:'img/yoruka.png', moka:'img/moka.png' };
+  /* s: 그림마다 머리 크기가 달라서 맞추는 배율 */
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 } };
   function svg(u, side, pose) {
     pose = pose || 'idle';
-    if (!u.boss && SPRITES[u.ref]) return `<span class="sprw" data-pose="${pose}"><img class="spr" src="${SPRITES[u.ref]}" alt="" draggable="false"></span>`;
+    const sp = !u.boss && SPRITES[u.ref];
+    if (sp) return `<span class="sprw" data-pose="${pose}" style="--s:${sp.s || 1}"><img class="spr" src="${sp.src}" alt="" draggable="false"></span>`;
     const inner = u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose, u.ref);
     return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
   }
