@@ -645,6 +645,9 @@ const BOSSES = {
   pattern:{ base:['parasol','antag','antag','lost'], t4:['parasol','antag','lost','griev'], t5:['parasol','antag','griev','sheri'] },
   txt:['어두운 기억: 5로 시작, 매 턴 +1, 1당 피해량 +1','죽어야 하는 아이: 매 턴 체력 10 감소, 합을 한 번이라도 이기면 다음 턴 기억 +1, 체력 1이 되면 전투 제외','싸울 수밖에 없다면: 주는 피해 +10%, 받는 피해 +20%. 히카리가 쓰러지면 기억 없이 강화'] }
 };
+/* 시트 '본능' 값 (무기 위력 칸 식 = SUM(무기·신비 위력 증가) + 공격, 공격 = 본능). 반격은 무기 주사위에서 이 몫을 뺀다 */
+const INSTINCT = { adrian:4, isao:6, andrea:5, isiyuma:6, blue:6, miyaka:6, flow:5, dachia:5, anna:6, human:6, kokona:5, dunamis:11, rei:5, aoi:3, scarlet:6, lucy:5, moka:6, garcia:6, yoruka:7, shoichi:6 };
+ROSTER.forEach(r => { if (INSTINCT[r.id] !== undefined) r.ins = INSTINCT[r.id]; });
 const GRADE_AR = { 'Ⅲ':[2,2], 'Ⅳ':[2,3], 'Ⅴ':[3,3], 'EX':[3,3] };
 if (typeof module !== 'undefined') module.exports = { ROSTER, BOSSES, GROUPS, GRADE_AR };
 
@@ -1096,7 +1099,7 @@ function startRound(S) {
       if (S.opts.lightRegen && S.round > 1) u.lt = Math.min(u.mlt, u.lt + 1);
       if (r.mys && r.mys.cond === 'hp50' && u.hp <= u.mhp / 2) u.mys = true;
       if (u.defib > 0) u.defib--;
-      u.reaLeft = u.rea;
+      u.reaLeft = u.rea; u.goldN = 0;
     }
     u.hit = 0;
     // 속도
@@ -1311,7 +1314,7 @@ function counterHit(S, t, att) {
   // 리액션은 무기 효과를 받지 않는다: 첫 번째 무기의 주사위만 굴린다
   const w = rosterById(t.ref).w[0]; if (!w) return;
   const C = { uid:t.id, ref:'w0', name:'반격 · ' + w.n, kind:'공격', ty:w.ty || '참', light:0, mods:Object.assign({}, parseFx('').m), flags:{}, conds:[], trig:{}, amp:{}, spends:[],
-    dice:w.d.map((d, i) => ({ mn:d[0], mx:d[1], b:d[2], i })), counter:1, wi:0, wname:w.n };
+    dice:w.d.map((d, i) => ({ mn:d[0], mx:d[1], b:Math.max(0, d[2] - (rosterById(t.ref).ins || 0)), i })), counter:1, wi:0, wname:w.n };   // 본능 위력 제외
   logl(S, 'act', `${t.name} 반격! 「${C.wname || '기본 공격'}」 → ${att.name}`);
   evt(S, { t:'charge', u:t.id, tgt:att.id });
   hitSeq(S, t, C, att, {});
@@ -1424,7 +1427,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     hitSeq(S, Z.u, Object.assign({}, Z.A, { dice:Z.unb, noFx:Z.A.brokenNoFx ? 1 : 0 }), O.u, {});
   }
 }
-function goldDie(S, u, raw) { if (!u.boss && u.ref === 'anna' && (raw === 1 || raw === 2)) addSt(u, 'str', raw === 1 ? 2 : 1, false); }
+function goldDie(S, u, raw) { if (!u.boss && u.ref === 'anna' && (raw === 1 || raw === 2) && (u.goldN || 0) < 2) { u.goldN = (u.goldN || 0) + 1; addSt(u, 'str', raw === 1 ? 2 : 1, false); } }   // 한 턴에 최대 두 번
 function roseGift(S, u) { if (!u.boss && u.ref === 'dunamis') addSt(u, 'pw', 2, false); }
 
 /* 남은 주사위로 연속 공격 */
@@ -2648,7 +2651,7 @@ function renderTeam(ids, el) {
       ${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
       ${skillList(u, r, ed)}
       ${slots}
-      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['반격','반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(dstr).join(', ') : '')],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]])).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
+      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['반격','반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(d => dstr([d[0], d[1], Math.max(0, d[2] - (r.ins || 0))])).join(', ') : '')],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]])).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
       <details class="sk"><summary>패시브·신비</summary>${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
       ${gmTools(u)}</article>`;
   }).join('');
@@ -2659,7 +2662,7 @@ function incomingBox(u, r, pk, ed) {
   const clashed = new Set(); for (const a of S.allies) for (const sl of (getPick(a).slots || [])) if (sl && sl.clash) clashed.add(sl.clash);
   const its = S.intents.filter(x => x.tgt === u.id && !clashed.has(x.id) && S.units[x.uid] && E.alive(S.units[x.uid])).sort((a, b) => b.spd - a.spd);
   if (!its.length) return '';
-  const KO = [['', '위 설정대로'], ['회피', '회피 ' + dstr(r.c.ev)], ['방어', '방어 ' + dstr(r.c.gu)], ['패링', '패링 ' + dstr(r.c.pa)], ['반격', '반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(dstr).join(', ') : '')], ['none', '받지 않음']].filter(o => !o[0] || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]));
+  const KO = [['', '위 설정대로'], ['회피', '회피 ' + dstr(r.c.ev)], ['방어', '방어 ' + dstr(r.c.gu)], ['패링', '패링 ' + dstr(r.c.pa)], ['반격', '반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(d => dstr([d[0], d[1], Math.max(0, d[2] - (r.ins || 0))])).join(', ') : '')], ['none', '받지 않음']].filter(o => !o[0] || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]));
   const by = pk.reactBy || {}, spare = u.spdDice.filter((_, i) => !((pk.slots || [])[i] && pk.slots[i].sk)).length;
   return `<div class="rin"><div class="rinh">들어오는 공격 ${its.length}개 · 리액션 ${u.rea + spare}번까지 <span class="hint">(빠른 공격부터 차례로 써요)</span></div>${its.map(x => {
     const att = S.units[x.uid], nm = att.mob ? att.name : att.name.split(' ')[0];
@@ -2707,7 +2710,7 @@ function renderInc() {
       }
       const dv = st.t === 'd' ? st.v : '';
       const kinds = RKIND.filter(([, k]) => r.c && r.c[k]).map(([n, k]) => [n, n + ' ' + dstr(r.c[k])]);
-      if (r.w && r.w[0]) kinds.push(['반격', '반격 ' + (r.w[0].d || []).map(dstr).join(', ')]);
+      if (r.w && r.w[0]) kinds.push(['반격', '반격 ' + (r.w[0].d || []).map(d => dstr([d[0], d[1], Math.max(0, d[2] - (r.ins || 0))])).join(', ')]);
       body = `<div class="ch">
         <div class="cg"><span>합으로</span>${slotBtns}</div>${skBtns}
         <div class="cg"><span>수비로</span>${kinds.map(([v, t]) => `<button class="cb ${dv === v ? 'on' : ''}" data-inc="def" data-it="${it.id}" data-v="${v}">${esc(t)}</button>`).join('')}</div>
