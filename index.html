@@ -2232,11 +2232,11 @@ const MOB_PRESETS = {
     pas:[{ n:'떼거리', k:'lowP', v:1, txt:'궁지에 몰리면 독해진다. 체력 절반 이하일 때 위력 +1' }],
     react:{ t:'방어', dice:'1~5+5' } } } };
 
-/* 한 번에 넣는 일행: 원래 일수꾼과 로렌초만 가는 일에 솔다토 하나가 스스로 따라왔다.
-   함께 나올 때는 로렌초의 주사위를 3개로, 체력을 260으로 줄여 4명 기준 세기를 맞춘다 */
-MOB_PRESETS.hangjeon = { label:'★ 항전 한 번에 (일수꾼 2 · 솔다토 III)', kws:[KW_DEBT, KW_GANPA], group:[ Object.assign({}, MOB_PRESETS.debt.d, { count:2 }), MOB_PRESETS.s3.d ] };   // 체력이 덜 닳게 일수꾼 2명부터, 인원 따라 머릿수가 는다
-MOB_PRESETS.lorparty = { label:'★ 로렌초 일행 한 번에 (로렌초 · 일수꾼 · 따라온 솔다토 III)', kws:[KW_GANPA, KW_PUMWI, KW_DEBT],
-  group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:260, st:100 }), Object.assign({}, MOB_PRESETS.debt.d, { count:1, scale:'' }), MOB_PRESETS.s3.d ] };
+/* 5장 흐름: 다치아가 옛 일수꾼들을 기습(항전) → 그다음 로렌초가 따라온 솔다토들과 나타난다.
+   솔다토와 함께 나올 때는 로렌초 주사위 3개·체력 300, 인원이 늘면 솔다토가 는다 */
+MOB_PRESETS.hangjeon = { label:'★ 항전 · 다치아의 기습 (옛 일수꾼 3)', kws:[KW_DEBT], group:[ MOB_PRESETS.debt.d ] };   // 다치아의 기습: 일수꾼만, 인원 따라 머릿수가 는다
+MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔다토 III', kws:[KW_GANPA, KW_PUMWI],
+  group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:300, st:115, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
