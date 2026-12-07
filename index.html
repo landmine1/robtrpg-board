@@ -1297,11 +1297,20 @@ function doOneSided(S, a) {
     if (!alive(u) || !alive(t)) return;
     const R = k === 0 || A.mods.area ? pickReaction(S, t, u, k === 0 ? a.id : null) : null;
     const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
-    if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
+    if (R && R.counter) { evt(S, { t:'react', u:t.id, n:'반격', k:'반격', vs:u.id, na:AA.dice.length, nb:0 }); evt(S, { t:'charge', u:u.id, tgt:t.id }); logl(S, 'eff', `  ${t.name} 반격 태세: 받는 피해 20% 감소`); hitSeq(S, u, AA, t, { cut:0.2 }); counterHit(S, t, u); }
+    else if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
     else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
   });
   evt(S, { t:'end' });
   runAssists(S, u, A, main, a.spd);
+}
+/* 반격: 공격을 받은 다음, 첫 번째 무기의 기본 공격 주사위를 굴린다 (공격 위력 대신 수비 위력을 받는다) */
+function counterHit(S, t, att) {
+  if (!alive(t) || !canAct(t) || !alive(att)) { if (alive(t) && t.stag) logl(S, 'eff', `  ${t.name} 흐트러져서 반격하지 못한다`); return; }
+  const C = buildAction(S, t, 'w0'); C.counter = 1; C.name = '반격 · ' + (C.wname || C.name);
+  logl(S, 'act', `${t.name} 반격! 「${C.wname || '기본 공격'}」 → ${att.name}`);
+  evt(S, { t:'charge', u:t.id, tgt:att.id });
+  hitSeq(S, t, C, att, {});
 }
 function pickReaction(S, t, att, actId) {
   if (!canAct(t) || t.noReact) return null;
@@ -1312,6 +1321,7 @@ function pickReaction(S, t, att, actId) {
   }
   if (t.reaLeft <= 0) return null;
   const pref = (actId && t.reactBy && t.reactBy[actId]) || t.reactPref || 'auto'; if (pref === 'none') return null;
+  if (pref === '반격') { t.reaLeft--; t.usedReact = 1; bleedTick(S, t); return { kind:'반격', name:'반격', dice:[], counter:1 }; }
   const c = rosterById(t.ref).c; let k = { 방어:'gu', 회피:'ev', 패링:'pa' }[pref];
   if (!k || !c[k]) { const avg = d => d ? (d[0] + d[1]) / 2 + d[2] : -99; k = ['ev','gu','pa'].sort((x, y) => avg(c[y]) - avg(c[x]))[0]; }
   t.reaLeft--; t.usedReact = 1;
@@ -1342,7 +1352,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
   while (sides[0].dice.length && sides[1].dice.length && canAct(ua) && canAct(ub) && cnt < 24) {
     cnt++;
     const [X, Y] = sides, dX = X.dice[0], dY = Y.dice[0];
-    const pX = powerOf(S, X.u, X.A, Y.u, Y.A, X.A.kind === '공격' || X.A.kind === '패링'), pY = powerOf(S, Y.u, Y.A, X.u, X.A, Y.A.kind === '공격' || Y.A.kind === '패링');
+    const pX = powerOf(S, X.u, X.A, Y.u, Y.A, X.A.kind === '공격'), pY = powerOf(S, Y.u, Y.A, X.u, X.A, Y.A.kind === '공격');   // 패링·방어·회피는 수비 위력(인내)을 받는다
     const rX = rollDie(S, X.u, dX, X.A), rY = rollDie(S, Y.u, dY, Y.A);
     const vX = Math.max(0, rX.raw + dX.b + pX.p - X.pen), vY = Math.max(0, rY.raw + dY.b + pY.p - Y.pen);
     goldDie(S, X.u, rX.raw); goldDie(S, Y.u, rY.raw);
@@ -1353,8 +1363,8 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     ties = 0;
     const W = w === 'a' ? X : Y, L = w === 'a' ? Y : X, vW = w === 'a' ? vX : vY, vL = w === 'a' ? vY : vX;
     // 수비 주사위의 즉시 효과
-    if (W.A.kind === '방어' && L.A.kind !== '방어') { logl(S, 'eff', `  ${W.u.name} 방어 성공`); dealHit(S, W.u, L.u, 0, vW - vL, '방어 성공', W.A); }
-    if (W.A.kind === '회피') { W.u.st = Math.min(W.u.mst, W.u.st + vW); W.pen++; evt(S, { t:'heal', u:W.u.id, sg:vW, hp:0, hpA:W.u.hp, stA:W.u.st }); logl(S, 'eff', `  ${W.u.name} 회피 성공, 흐트러짐 ${vW} 회복`); }
+    if (W.A.kind === '방어' && L.A.kind !== '방어') logl(S, 'eff', `  ${W.u.name} 방어 성공: 피해와 디버프를 받지 않는다`);
+    if (W.A.kind === '회피') { const hv = Math.floor(vW / 2); W.u.st = Math.min(W.u.mst, W.u.st + hv); W.pen++; evt(S, { t:'heal', u:W.u.id, sg:hv, hp:0, hpA:W.u.hp, stA:W.u.st }); logl(S, 'eff', `  ${W.u.name} 회피 성공, 흐트러짐 ${hv} 회복 (나온 값 ${vW}의 절반)`); }
     if (['방어','회피','패링'].includes(W.A.kind) && !(W === sides[0] ? ewA++ : ewB++)) { fireTrig(S, W.u, W.A, L.u, 'ewin', {}); roseGift(S, W.u); }
     if (L.A.kind === '방어' && W.A.kind !== '방어') W.guard += vL;
     // 진 쪽 주사위 파괴
@@ -1368,7 +1378,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (W.A.kind === '방어' || W.A.kind === '패링') {
       const used = W.dice.shift(); W.endWin = !W.dice.length;
       evt(S, { t:'break', u:W.u.id, used:1 });
-      if (W.A.kind === '패링' && canAct(W.u) && alive(L.u)) { logl(S, 'eff', `  ${W.u.name} 패링 성공: 그대로 받아친다`); hitSeq(S, W.u, Object.assign({}, W.A, { dice:[used] }), L.u, {}); }
+      if (W.A.kind === '패링' && alive(L.u)) { const hv = Math.floor(vW / 2); logl(S, 'eff', `  ${W.u.name} 패링 성공: 피해와 디버프를 받지 않고 상대 흐트러짐 ${hv} (나온 값 ${vW}의 절반)`); if (hv) dealRaw(S, L.u, 0, hv, '패링'); }
       logl(S, 'eff', `  ${W.u.name}의 ${W.A.kind} 주사위는 한 번 쓰고 끝`);
     }
   }
@@ -1386,7 +1396,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (win.u.boss) win.u.wins++;
     fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
     fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
-    if ((win.A.kind === '공격' || win.A.kind === '패링') && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
+    if (win.A.kind === '공격' && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
     // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격
     const extra = !isReaction && win.A.kind === '공격' ? Math.max(win.A.mods.area || 0, win.A.w || 0) - 1 : 0;
     if (extra > 0) {
@@ -1418,13 +1428,13 @@ function hitSeq(S, u, A, t, o) {
   let guard = (o && o.guard) || 0;
   A.dice.forEach((d, k) => {
     if (!alive(u) || !alive(t)) return;
-    const p = powerOf(S, u, A, t, null, true);
+    const p = powerOf(S, u, A, t, null, !A.counter);
     const r = rollDie(S, u, d, A);
     let v = Math.max(0, r.raw + d.b + p.p);
     goldDie(S, u, r.raw);
     logl(S, 'roll', `  ${u.name} ${d.mn}~${r.mx}+${d.b}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
     evt(S, { t:'hit', u:u.id, tgt:t.id, v, d:`${d.mn}~${r.mx}+${d.b}`, p:p.parts, i:k, n:A.dice.length });
-    hitOne(S, u, A, d, v, t, { raw:r.raw, guard });
+    hitOne(S, u, A, d, v, t, { raw:r.raw, guard, cut:(o && o.cut) || 0 });
     guard = 0;
   });
 }
@@ -1436,6 +1446,7 @@ function hitOne(S, u, A, d, v, t, o) {
   if (st(u, 'poise') > 0 && RNG() < Math.min(1, st(u, 'poise') * 0.05)) { crit = true; addSt(u, 'poiseC', -1, true); }
   const raw = o.raw;
   let hp = Math.max(0, v - (o.guard || 0)), sg = Math.max(0, v);
+  if (o.cut) hp = Math.max(0, Math.round(hp * (1 - o.cut)));   // 반격 태세: 받는 피해 감소
   if (A.flags.soulless && raw) hp = Math.floor(t.mhp * raw * 2 / 100);
   dealHit(S, u, t, hp, sg, crit ? '크리티컬!' : '', A, crit, !!A.flags.soulless);
   if (A.noFx) return;
@@ -2009,7 +2020,7 @@ const ARENA = (() => {
   const info = t => { const el = $('stInfo'); if (el) el.textContent = t; };
   const nm = id => (S.units[id] || {}).name || '';
   const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
-  const KIND = { 방어:'방어!', 회피:'회피!', 패링:'반격!' };
+  const KIND = { 방어:'방어!', 회피:'회피!', 패링:'패링!', 반격:'반격!' };
   const STN = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
 
   /* ---------- 타임라인 재생 ---------- */
@@ -2633,7 +2644,7 @@ function renderTeam(ids, el) {
       ${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
       ${skillList(u, r, ed)}
       ${slots}
-      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
+      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['반격','반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(dstr).join(', ') : '')],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]])).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
       <details class="sk"><summary>패시브·신비</summary>${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
       ${gmTools(u)}</article>`;
   }).join('');
@@ -2644,7 +2655,7 @@ function incomingBox(u, r, pk, ed) {
   const clashed = new Set(); for (const a of S.allies) for (const sl of (getPick(a).slots || [])) if (sl && sl.clash) clashed.add(sl.clash);
   const its = S.intents.filter(x => x.tgt === u.id && !clashed.has(x.id) && S.units[x.uid] && E.alive(S.units[x.uid])).sort((a, b) => b.spd - a.spd);
   if (!its.length) return '';
-  const KO = [['', '위 설정대로'], ['회피', '회피 ' + dstr(r.c.ev)], ['방어', '방어 ' + dstr(r.c.gu)], ['패링', '패링 ' + dstr(r.c.pa)], ['none', '받지 않음']].filter(o => !o[0] || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]);
+  const KO = [['', '위 설정대로'], ['회피', '회피 ' + dstr(r.c.ev)], ['방어', '방어 ' + dstr(r.c.gu)], ['패링', '패링 ' + dstr(r.c.pa)], ['반격', '반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(dstr).join(', ') : '')], ['none', '받지 않음']].filter(o => !o[0] || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]));
   const by = pk.reactBy || {}, spare = u.spdDice.filter((_, i) => !((pk.slots || [])[i] && pk.slots[i].sk)).length;
   return `<div class="rin"><div class="rinh">들어오는 공격 ${its.length}개 · 리액션 ${u.rea + spare}번까지 <span class="hint">(빠른 공격부터 차례로 써요)</span></div>${its.map(x => {
     const att = S.units[x.uid], nm = att.mob ? att.name : att.name.split(' ')[0];
