@@ -132,6 +132,7 @@ button{cursor:pointer}
 .mob .ck{display:flex;gap:6px;align-items:center;font-size:13px;min-height:38px}.mob .ck input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
 .msk{display:grid;gap:8px}.skr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px}
 .pb.x{min-width:38px;padding:4px}.mend{display:flex;gap:8px;justify-content:flex-end}
+.mysbox{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:10px 0;padding:10px 14px;border:1px dashed var(--tl);border-radius:12px}.mysbox .pb{margin-left:auto}
 .mpick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:color-mix(in srgb,var(--tl) 14%,transparent);border:2px solid var(--tl);border-radius:12px;padding:12px 14px;margin-bottom:12px}.mpick b{color:var(--ink)}.mpick select{min-width:min(100%,360px);font-weight:700}.mpick .hint{flex-basis:100%;margin:0}
 .merr{font-size:13px;color:var(--red);display:grid;gap:2px}.merr:empty{display:none}
 </style>
@@ -152,6 +153,7 @@ button{cursor:pointer}
     <label><input type="checkbox" id="optLight" checked> 매 턴 빛 +1 (하우스 룰)</label>
     <span class="hint" id="hpPreview"></span>
   </div>
+  <div class="mysbox" id="mysBox"></div>
   <button class="btn red" id="startBtn">전투 시작</button>
   <p class="hint" id="setupNote"></p>
 </section>
@@ -770,6 +772,7 @@ function newBattle(allyIds, opts) {
   const S = { v:1, round:0, phase:'plan', opts:Object.assign({ lightRegen:true, n }, opts || {}), units:{}, allies:[], enemies:[],
     intents:[], picks:{}, log:[], ev:[], obj:{ deadline:null, deadlineFor:null, failed:[], done:[] }, result:null };
   for (const id of allyIds) { const r = rosterById(id); if (!r) continue; S.units[id] = makeAlly(r); S.allies.push(id); }
+  if (S.opts.mode !== 'pvp') for (const id of (S.opts.mysUsed || [])) if (S.units[id]) S.units[id].mysSpent = 1;   // 신비 기술은 한 장에 한 번
   if (S.opts.mode === 'pvp') {
     for (const rid of (S.opts.teamB || [])) { const r = rosterById(rid); if (!r) continue; const u = makeAlly(r); u.id = 'b-' + r.id; u.side = 'enemy'; S.units[u.id] = u; S.enemies.push(u.id); }
   } else if (S.opts.mode === 'mob') {
@@ -997,7 +1000,7 @@ function weaponFor(u, sk, wi) {
 function buildAction(S, u, ref, wi) {
   const sk = skillOf(u, ref);
   const A = { uid:u.id, ref, name:sk.n, kind:sk.t, ty:sk.ty || '참', light:sk.l || 0, mods:Object.assign({}, sk.P.m), flags:Object.assign({}, sk.P.flags),
-    conds:sk.P.conds.slice(), trig:{}, amp:Object.assign({}, sk.P.amp), dice:[], clashP:sk.clashP || 0, unb:sk.unb || sk.P.flags.unb, brokenNoFx:sk.brokenNoFx, w:sk.w || sk.P.m.w, skTxt:sk.txt, spends:sk.P.spends.slice() };
+    conds:sk.P.conds.slice(), trig:{}, amp:Object.assign({}, sk.P.amp), dice:[], mysSk:!!sk.mys, clashP:sk.clashP || 0, unb:sk.unb || sk.P.flags.unb, brokenNoFx:sk.brokenNoFx, w:sk.w || sk.P.m.w, skTxt:sk.txt, spends:sk.P.spends.slice() };
   const addTrig = P => { for (const k of Object.keys(P.trig)) A.trig[k] = (A.trig[k] || []).concat(P.trig[k]); for (const k of Object.keys(P.amp)) A.amp[k] = (A.amp[k] || 0) + P.amp[k]; };
   addTrig(sk.P);
   let base = sk.d;
@@ -1207,6 +1210,11 @@ function prepAction(S, act) {
   if (!u.boss && A.light) {
     if (u.lt < A.light) { logl(S, 'note', `${u.name}: 빛 부족으로 기본 공격으로 대체`); return prepAction(S, Object.assign({}, act, { ref:'w' + (A.wi || 0) })); }
     u.lt -= A.light;
+  }
+  // 신비 기술: 한 장에 한 번 (대련은 제외)
+  if (!u.boss && A.mysSk && S.opts.mode !== 'pvp') {
+    if (u.mysSpent) { logl(S, 'note', `${u.name}: 신비 기술은 이번 장에 이미 써서 기본 공격으로 대체`); if (A.light) u.lt += A.light; return prepAction(S, Object.assign({}, act, { ref:'w' + (A.wi || 0) })); }
+    u.mysSpent = 1; logl(S, 'eff', `  ${u.name}: 신비 기술 「${A.name}」 사용 — 이번 장에는 다시 쓸 수 없다`);
   }
   // 탄환
   if (A.ammo && !u.boss) { const wi = A.wi; if (u.ammo[wi] !== undefined) { if (u.ammo[wi] <= 0) { u.ammo[wi] = rosterById(u.ref).w[wi].ammo; logl(S, 'note', `${u.name} 재장전`); return null; } u.ammo[wi]--; } }
@@ -2107,6 +2115,7 @@ function renderSetup() {
   const md = setupMode(), pv = md === 'pvp';
   document.querySelectorAll('input[name=mode]').forEach(x => { x.checked = x.value === md; x.disabled = multi && !gmc; });
   $('optLight').checked = setupCfg.light !== false; $('optLight').disabled = multi && !gmc;
+  renderMysBox(pv, gmc);
   const keep = {}; document.querySelectorAll('input[name=pk]').forEach(x => { keep[x.value] = x.checked ? 'a' : ''; });
   document.querySelectorAll('select[name=pk]').forEach(x => { keep[x.dataset.id] = x.value; });
   const card = r => {
@@ -2178,10 +2187,10 @@ $('startBtn').addEventListener('click', () => {
     if (!made.length) { $('setupNote').textContent = '상대할 적을 한 명 이상 만들어 주세요.'; return; }
     if (errs.length) { $('setupNote').textContent = '적 만들기에서 고칠 곳이 있어요: ' + errs.slice(0, 3).join(' / '); return; }
     if (made.reduce((a, m) => a + m.def.count, 0) > 12) { $('setupNote').textContent = '적은 모두 합쳐 12명까지 낼 수 있어요.'; return; }
-    S = E.newBattle(P.A, { mode:'mob', mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120) })), lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'mob', mysUsed:mysUsedList(), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120) })), lightRegen: $('optLight').checked });
   } else {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
-    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList() });
   }
   S.bid = Math.random().toString(36).slice(2, 9); lastEvId = 0; picksDocs = {};
   if (NET) for (const r of ROSTER) { const c = preClaim(r.id); if (!c) continue; const uid = S.opts.mode === 'pvp' && c.team === 'b' ? 'b-' + r.id : r.id; if (!S.units[uid]) continue; const d = { pid:c.pid, name:c.name, bid:S.bid, at:Date.now() }; claims[uid] = d; NET.claim(uid, d).catch(() => {}); }
@@ -2264,6 +2273,31 @@ function mobDrafts() {
   if (!Array.isArray(setupCfg.mobs)) { let m = null; try { m = JSON.parse(localStorage.getItem(LS + '_mobs') || 'null'); } catch (e) {} setupCfg.mobs = Array.isArray(m) && m.length ? m : [newMobDraft()]; }
   return setupCfg.mobs;
 }
+/* 신비 기술은 한 장(챕터)에 한 번: 쓴 사람을 장이 끝날 때까지 기억한다 (GM이 '새 장 시작'으로 비움) */
+function mysUsedList() {
+  if (!Array.isArray(setupCfg.mysUsed)) { let m = null; if (role.gm) { try { m = JSON.parse(localStorage.getItem(LS + '_mys')); } catch (e) {} } setupCfg.mysUsed = Array.isArray(m) ? m : []; }
+  return Array.isArray(setupCfg.mysUsed) ? setupCfg.mysUsed : [];
+}
+const mysSpentOf = u => !!(u && (u.mysSpent || (S && S.opts && S.opts.mode !== 'pvp' && mysUsedList().includes(u.ref))));
+function saveMys() { try { localStorage.setItem(LS + '_mys', JSON.stringify(mysUsedList())); } catch (e) {} if (role.gm) pushState(); }
+function syncMys() {
+  if (!S || (S.opts && S.opts.mode === 'pvp')) return;
+  const L = mysUsedList(); let ch = false;
+  for (const id of S.allies) { const u = S.units[id]; if (u && u.mysSpent && !L.includes(u.ref)) { L.push(u.ref); ch = true; } }
+  if (ch) saveMys();
+}
+function renderMysBox(pv, gmc) {
+  const el = $('mysBox'); if (!el) return;
+  const L = mysUsedList(); el.hidden = pv;
+  const names = L.map(id => { const r = rosterById(id); return r ? r.n : id; });
+  el.innerHTML = `<b>신비 기술 · 한 장에 한 번</b> <span>${names.length ? '이번 장에 이미 쓴 사람: ' + esc(names.join(', ')) : '이번 장에는 아직 아무도 안 썼어요'}</span>`
+    + (gmc && names.length ? ` <button class="pb" id="mysReset">새 장 시작 (다시 쓸 수 있게)</button>` : '');
+}
+document.addEventListener('click', e => {
+  if (e.target.id !== 'mysReset' || !role.gm) return;
+  setupCfg.mysUsed = []; saveMys(); renderSetup();
+});
+
 function saveMobs(push) { try { localStorage.setItem(LS + '_mobs', JSON.stringify(setupCfg.mobs)); localStorage.setItem(LS + '_kws', JSON.stringify(setupCfg.kws || [])); } catch (e) {} if (push && role.gm) pushState(); }
 function parseDice(t) {
   const out = [];
@@ -2538,7 +2572,7 @@ function renderFoes() {
 function optList(u, r) {
   const o = [['', '— 비워 두기 (리액션 +1)']];
   r.w.forEach((w, i) => o.push(['w' + i, `기본 공격 · ${w.n} (${w.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(', ')})`]));
-  r.sk.forEach((s, i) => { const lock = (s.mys && !u.mys); o.push(['s' + i, `${s.mys ? '★' : ''}${s.n} · ${s.t}${s.l ? ' · 빛 ' + s.l : ''}${lock ? ' (신비 미발현)' : ''}`, lock]); });
+  r.sk.forEach((s, i) => { const spent = s.mys && mysSpentOf(u), lock = (s.mys && (!u.mys || spent)); o.push(['s' + i, `${s.mys ? '★' : ''}${s.n} · ${s.t}${s.l ? ' · 빛 ' + s.l : ''}${spent ? ' (이번 장에 이미 씀)' : lock ? ' (신비 미발현)' : ''}`, lock]); });
   return o;
 }
 function lightSpent(uid, upto) { const r = R(uid), pk = getPick(uid); let t = 0; pk.slots.forEach((sl, i) => { if (i !== upto && sl && sl.sk && sl.sk[0] === 's') t += r.sk[+sl.sk.slice(1)].l || 0; }); return t; }
@@ -2630,8 +2664,8 @@ function skillList(u, r, ed) {
   const btn = (ref, name, meta, txt, lock, cls) => `<button class="skb ${cls || ''}" data-assign="${u.id}" data-ref="${ref}" ${!can || lock ? 'disabled' : ''} title="${esc(txt)}"><b>${esc(name)}</b><small>${esc(meta)}</small><span>${esc(txt)}</span></button>`;
   const ws = r.w.map((w, i) => btn('w' + i, w.n, `기본 공격 · ${w.ty} · ${w.d.map(d => `${d[0]}~${d[1]}+${d[2]}`).join(', ')}${w.ammo ? ' · 탄 ' + w.ammo : ''}`, w.txt || '', false, 'w'));
   const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => !s.mys).map(([s, i]) => btn('s' + i, s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ' · 빛 0'}${s.wOnly !== undefined ? ' · ' + r.w[s.wOnly].n + ' 전용' : ''}${s.made ? ' · 새로 만든 기술' : ''}`, s.txt + (s.note ? ' (' + s.note + ')' : ''), (s.l || 0) > u.lt));
-  const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${u.mys ? '' : ' · 잠김'}${s.made ? ' · 새로 만든 기술' : ''}`, s.txt, !u.mys, 'm'));
-  const lockTxt = r.mys ? `신비 「${r.mys.n}」: ${u.mys ? '발현 중' : (MYS_COND[r.mys.cond] || '조건 충족 시 발현')}` : '';
+  const mys = r.sk.map((s, i) => [s, i]).filter(([s]) => s.mys).map(([s, i]) => btn('s' + i, '★ ' + s.n, `${s.t} · 신비 기술${mysSpentOf(u) ? ' · 이번 장에 이미 씀' : u.mys ? '' : ' · 잠김'}${s.made ? ' · 새로 만든 기술' : ''}`, s.txt, !u.mys || mysSpentOf(u), 'm'));
+  const lockTxt = r.mys ? `신비 「${r.mys.n}」: ${mysSpentOf(u) ? '신비 기술은 이번 장에 이미 썼어요 (한 장에 한 번)' : u.mys ? '발현 중 · 신비 기술은 한 장에 한 번' : (MYS_COND[r.mys.cond] || '조건 충족 시 발현')}` : '';
   return `<details class="skl" ${ed ? 'open' : ''}><summary>무기·기술 ${r.w.length + r.sk.length}개 <span class="hint">${can ? '누르면 노란 테두리 칸에 들어가요 · 적 주사위를 누르면 합' : ''}</span></summary>
     <div class="skg">${ws.join('')}${sks.join('')}</div>
     ${mys.length || lockTxt ? `<div class="hint" style="margin-top:6px">${esc(lockTxt)}</div><div class="skg">${mys.join('')}</div>` : ''}
@@ -2699,7 +2733,7 @@ function gmTools(u) {
   return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
     <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button>
     <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
-    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>`}
+    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}
   </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
 }
 document.addEventListener('click', e => {
@@ -2710,6 +2744,7 @@ document.addEventListener('click', e => {
   if (k === 'lt') u.lt = Math.max(0, Math.min(u.mlt, u.lt + v));
   if (k === 'mem') u.mem = Math.max(0, (u.mem || 0) + v);
   if (k === 'mys') u.mys = !u.mys;
+  if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
   if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
   S.log.push({ r:S.round, k:'note', m:`GM 조정: ${u.name} (${b.textContent.trim()})` });
   commit();
@@ -2736,6 +2771,7 @@ $('goBtn').addEventListener('click', () => {
   if (role.mode === 'multi') { S.picks = {}; for (const a of E.controllable(S)) S.picks[a] = getPick(a); }
   const before = S.log.length;
   E.resolveRound(S);
+  syncMys();
   lastEvId++;
   S.lastEv = S.ev; S.evId = lastEvId;
   saveLocal(); pushState();
