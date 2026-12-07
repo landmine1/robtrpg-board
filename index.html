@@ -2233,6 +2233,7 @@ const MOB_PRESETS = {
 
 /* 한 번에 넣는 일행: 원래 일수꾼과 로렌초만 가는 일에 솔다토 하나가 스스로 따라왔다.
    함께 나올 때는 로렌초의 주사위를 3개로, 체력을 260으로 줄여 4명 기준 세기를 맞춘다 */
+MOB_PRESETS.hangjeon = { label:'★ 항전 한 번에 (일수꾼 3 · 솔다토 III)', kws:[KW_DEBT, KW_GANPA], group:[ MOB_PRESETS.debt.d, MOB_PRESETS.s3.d ] };   // 일수꾼은 인원 따라 머릿수가 는다
 MOB_PRESETS.lorparty = { label:'★ 로렌초 일행 한 번에 (로렌초 · 일수꾼 · 따라온 솔다토 III)', kws:[KW_GANPA, KW_PUMWI, KW_DEBT],
   group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:260, st:100 }), Object.assign({}, MOB_PRESETS.debt.d, { count:1, scale:'' }), MOB_PRESETS.s3.d ] };
 
