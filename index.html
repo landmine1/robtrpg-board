@@ -1039,7 +1039,7 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   if (A.mods.scarP) { const n = teamOf(S, u.side).map(i => S.units[i]).filter(alive).reduce((a, x) => a + st(x, 'scar'), 0); add(n * A.mods.scarP, `상처 ${n}개`); }
   if (A.clashP && oppA) add(A.clashP, '합 시작');
   if (!A.flags.ign && !(oppA && oppA.flags.ign)) {
-    if (isAtk) { add(st(u, 'str'), '힘'); add(convStr(u), '힘(전환)'); add(-st(u, 'weak'), '허약'); }
+    if (isAtk) { add(st(u, 'str'), '힘'); add(convStr(u), '힘(전환)'); add(-st(u, 'weak'), '허약'); if (A.counter) add(st(u, 'end'), '인내(반격)'); }   // 반격: 공격 위력에 수비 위력도 더한다 (본능 위력만 빠짐)
     else { add(st(u, 'end'), '인내'); add(-st(u, 'disarm'), '무장해제'); }
     if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) : 0)), '상대 위력 감소');
     if (opp) add(-st(opp, 'oppPw'), '상대 지원');
@@ -1305,7 +1305,7 @@ function doOneSided(S, a) {
   evt(S, { t:'end' });
   runAssists(S, u, A, main, a.spd);
 }
-/* 반격: 공격을 받은 다음, 첫 번째 무기의 주사위를 굴린다 (무기 효과 없음, 공격 위력 대신 수비 위력을 받는다) */
+/* 반격: 공격을 받은 다음, 첫 번째 무기의 주사위를 굴린다 (무기 효과 없음, 본능 위력 제외, 수비 위력 증가를 받는다) */
 function counterHit(S, t, att) {
   if (!alive(t) || !canAct(t) || !alive(att)) { if (alive(t) && t.stag) logl(S, 'eff', `  ${t.name} 흐트러져서 반격하지 못한다`); return; }
   // 리액션은 무기 효과를 받지 않는다: 첫 번째 무기의 주사위만 굴린다
@@ -1432,7 +1432,7 @@ function hitSeq(S, u, A, t, o) {
   let guard = (o && o.guard) || 0;
   A.dice.forEach((d, k) => {
     if (!alive(u) || !alive(t)) return;
-    const p = powerOf(S, u, A, t, null, !A.counter);
+    const p = powerOf(S, u, A, t, null, true);
     const r = rollDie(S, u, d, A);
     let v = Math.max(0, r.raw + d.b + p.p);
     // 금으로 각인된 주사위는 '합 주사위'에만 걸린다 (적중 굴림은 제외)
