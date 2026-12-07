@@ -2117,7 +2117,7 @@ function renderSetup() {
   box.querySelectorAll('input[name=pk]').forEach(x => { x.checked = keep[x.value] === 'a'; });
   box.querySelectorAll('select[name=pk]').forEach(x => { x.value = keep[x.dataset.id] || ''; x.closest('.rc').classList.toggle('blue', x.value === 'a'); x.closest('.rc').classList.toggle('red', x.value === 'b'); });
   $('bossOnly').hidden = md !== 'boss'; $('mobOnly').hidden = md !== 'mob'; $('optNWrap').hidden = md !== 'boss' || (multi && !gmc); $('hpPreview').hidden = md !== 'boss';
-  if (md === 'mob') renderMobBox();
+  if (md === 'mob') { try { renderMobBox(); } catch (e) { $('mobBox').innerHTML = `<p class="merr">적 만들기 칸을 그리지 못했어요 (${esc(e.message)}). 새로고침해 주세요.</p>`; } }
   $('setupLead').textContent = md === 'mob' ? (gmc ? '전투에 나갈 인물을 고르고, 아래에서 상대할 적을 직접 만들어요. 같은 적을 여러 명 내보낼 수 있고, 만든 적은 이 기기에 저장돼요.' : 'GM이 직접 만든 적과 싸워요. 하고 싶은 캐릭터를 맡아 두세요.') : pv ? '대련은 청팀과 홍팀으로 나눠 싸워요. 방에 들어온 사람은 각자 캐릭터와 팀을 직접 맡고, 방장은 「전투 시작」만 누르면 돼요. 상대 팀이 뭘 골랐는지는 합이 시작될 때까지 보이지 않아요.'
     : multi ? '방에 들어온 사람은 각자 하고 싶은 캐릭터를 직접 맡아요. 방장은 사람이 없는 캐릭터만 대신 넣고 「전투 시작」을 누르면 돼요. 보스 체력은 참가 인원수에 맞춰 정해져요.'
     : '전투에 나갈 인물을 고르면 보스 체력이 인원수에 맞춰 정해져요. 계산은 전부 전투판이 하고, GM은 「합 진행」만 누르면 돼요.';
@@ -2243,7 +2243,7 @@ const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
 function mobKws() {
   if (!role.gm) return Array.isArray(setupCfg.kws) ? setupCfg.kws : [];
   if (!Array.isArray(setupCfg.kws)) { let m = null; try { m = JSON.parse(localStorage.getItem(LS + '_kws') || 'null'); } catch (e) {} setupCfg.kws = Array.isArray(m) ? m : []; }
-  return setupCfg.kws;
+  return Array.isArray(setupCfg.kws) ? setupCfg.kws : [];
 }
 const kwList = () => mobKws().map((w, i) => ({ key:KW_KEYS[i], n:String(w.n || '').trim(), w })).filter(x => x.n && x.key);
 const kwKey = name => { const c = String(name || '').replace(/\s/g, ''); const f = kwList().find(x => x.n.replace(/\s/g, '') === c); return f ? f.key : null; };
@@ -2375,7 +2375,7 @@ function renderMobBox() {
     <p class="hint">적중 효과에 이렇게 적어요: <b>간파 1</b>(대상에게) · <b>자신 품위 1</b>(자신에게) · <b>간파 결산 4</b>(대상의 간파를 모두 지우고 1개당 피해 4) · <b>대상 간파만큼 위력 최대 3</b> · <b>자신 품위만큼 위력 최대 3</b>. 최대 0은 제한 없음이에요.</p></div>`;
   const pick = `<div class="mpick"><b>준비된 적 불러오기</b><select class="pb" id="mobPreset" aria-label="준비된 적 불러오기"><option value="">고르세요…</option>${Object.entries(MOB_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}</select>
     <span class="hint">로렌초·솔다토·일수꾼은 여기서 골라요. 고르면 아래에 적 카드가 생기고, 손대지 않은 기본 깡패 카드는 자동으로 빠져요.</span></div>`;
-  box.innerHTML = pick + kwHtml + L.map(mobCard).join('') + `<div class="mend"><button class="pb a" data-mobadd>＋ 빈 적 추가</button></div>
+  box.innerHTML = pick + kwHtml + L.map((d, i) => { try { return mobCard(d, i); } catch (e) { return `<div class="mob" data-i="${i}"><p class="merr">${esc(d && d.n || '적')} 카드를 읽지 못했어요. 예전 판에서 만든 카드일 수 있어요.</p><div class="mend"><button class="pb" data-mobdel="${i}">이 적 빼기</button></div></div>`; } }).join('') + `<div class="mend"><button class="pb a" data-mobadd>＋ 빈 적 추가</button></div>
     <p class="hint">적중 효과에 쓸 수 있는 말: ${MOB_FX.map(x => x[0]).join(', ')}, ${MOB_FX_BURST}(숫자 없이). 숫자와 함께 쉼표로 나눠 적어요. 필살기는 정한 턴부터 정한 간격마다 가장 빠른 주사위로 한 번 써요. 추진탄 소모를 정하면 탄이 남아 있을 때 그만큼 써서 위력이 발마다 +2 올라요. 만든 적은 이 기기에 저장돼서 다음에도 남아 있어요.</p>`;
 }
 function setMobField(d, path, v) {
@@ -2773,11 +2773,12 @@ function render() {
 }
 
 /* ---------- 실시간 공유 (연결 방식은 NET 어댑터가 맡음) ---------- */
+const copySetup = v => { try { const c = JSON.parse(JSON.stringify(v)); return c && typeof c === 'object' ? c : { mode:'boss', light:true }; } catch (e) { return { mode:'boss', light:true }; } };   // 받은 자료는 잠겨 있을 수 있어 사본으로 쓴다
 function onRemoteState(d) {
-  if (d && d.setup && !role.gm) setupCfg = d.setup;
+  if (d && d.setup && !role.gm) setupCfg = copySetup(d.setup);
   let remote = null; try { remote = d && d.json ? JSON.parse(d.json) : null; } catch (e) { remote = null; }
   if (role.gm) {
-    if (firstState) { firstState = false; if (d && d.setup) setupCfg = d.setup; if (remote) { S = remote; lastEvId = d.evId || 0; } else pushState(); render(); }
+    if (firstState) { firstState = false; if (d && d.setup) setupCfg = copySetup(d.setup); if (remote) { S = remote; lastEvId = d.evId || 0; } else pushState(); render(); }
     return;
   }
   const wasFirst = firstState; firstState = false;
