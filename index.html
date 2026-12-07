@@ -810,7 +810,9 @@ function pasOf(u) {
 }
 const hasPas = (u, k) => pasOf(u).pas.some(p => p.k === k);
 const pasVal = (u, k) => pasOf(u).pas.filter(p => p.k === k).reduce((a, p) => a + (p.amt || 0), 0);
-function leaderOf(S, u) { const ids = u.side === 'ally' ? S.allies : S.enemies; return ids.map(i => S.units[i]).filter(m => m !== u && alive(m) && m.mhp > u.mhp).sort((a, b) => b.mhp - a.mhp)[0] || null; }
+// 탄을 바칠 윗사람: 나보다 최대 체력이 높고, 추진탄을 쓰는 기술이 있는 아군 (총알을 안 쓰는 사람에겐 바치지 않음)
+const usesShell = m => !!(m.mob && m.def && Object.values(m.def.sk || {}).some(s => /spend:shell/.test(s.f || '')));
+function leaderOf(S, u) { const ids = u.side === 'ally' ? S.allies : S.enemies; return ids.map(i => S.units[i]).filter(m => m !== u && alive(m) && m.mhp > u.mhp && usesShell(m)).sort((a, b) => b.mhp - a.mhp)[0] || null; }
 function partnerOf(S, u) { if (!u || !u.boss || u.mob || (u.id !== 'hikari' && u.id !== 'tairitsu')) return null; return S.units[u.id === 'hikari' ? 'tairitsu' : 'hikari']; }
 function partnerOutFree(S, u) { const p = partnerOf(S, u); return p && !alive(p); }
 
@@ -2152,9 +2154,9 @@ const RES_OPT = [['N','보통'],['W','약점'],['F','취약'],['E','견딤'],['R
 const newMobDraft = () => ({ n:'깡패', count:2, hp:40, st:20, act:2, smin:2, smax:6, res:['N','N','N'], b:'m', hc:'#2b2622', c1:'#4a3b30', wp:'club',
   sk:[{ n:'쇠파이프', ty:'타', dice:'2~6+1', w:1, unb:false, fx:'진동 2' }, { n:'칼침', ty:'관', dice:'1~5, 1~5', w:1, unb:false, fx:'출혈 2' }], react:{ t:'방어', dice:'2~5' } });
 const MOB_PRESETS = {
-  capo:{ label:'동부 엄지 카포 I', d:{ n:'카포 I 로렌초', count:1, hp:320, st:130, act:4, smin:4, smax:8, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:6,
-    sk:[{ n:'추진 베기', kind:'공격', ty:'참', dice:'3~9+4', sh:1, w:1, unb:false, fx:'화상 2' }, { n:'연속 기폭', kind:'공격', ty:'참', dice:'2~7+4, 2~7+4', sh:2, w:1, unb:false, fx:'화상 1, 진동 2' },
-      { n:'처분', kind:'공격', ty:'관', dice:'3~8+5, 4~9+6', sh:2, w:1, unb:true, fx:'화상 2, 진동 2, 진동 횟수 1' }], react:{ t:'방어', dice:'3~8+3' } } },
+  capo:{ label:'동부 엄지 카포 I 로렌초 (총알 안 씀)', d:{ n:'카포 I 로렌초', count:1, hp:340, st:140, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
+    sk:[{ n:'팔레르모 · 찌르기', kind:'공격', ty:'관', dice:'1~9+3', sh:0, w:1, unb:false, fx:'진동 1' }, { n:'팔레르모 · 연격', kind:'공격', ty:'참', dice:'1~8+3, 1~8+3', sh:0, w:1, unb:false, fx:'진동 1' },
+      { n:'한 줄 긋기', kind:'공격', ty:'참', dice:'5~10+9', sh:0, w:1, unb:false, fx:'진동 2, 진동 횟수 1, 취약 1' }, { n:'취소선', kind:'공격', ty:'참', dice:'4~9+8, 5~10+8', sh:0, w:2, unb:true, fx:'진동 2, 진동 횟수 1' }], react:{ t:'패링', dice:'3~8+3' } } },
   sold:{ label:'동부 엄지 솔다토', d:{ n:'엄지 솔다토', count:5, hp:65, st:35, act:2, smin:2, smax:7, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2f2a27', wp:'sword', shell:2,
     sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'2~7+3', sh:1, w:1, unb:false, fx:'화상 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'2~6+3, 2~6+3', sh:0, w:1, unb:false, fx:'진동 1' },
       { n:'탄 상납', kind:'탄', ty:'타', dice:'', sh:2, w:1, unb:false, fx:'' }], react:{ t:'방어', dice:'2~6+1' } } } };
@@ -2205,7 +2207,7 @@ function mobDef(d, i) {
   const wp = MOB_WP.some(w => w[0] === d.wp) ? d.wp : 'club', col = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : null;
   return { errs, def:{ n:nm, sub:'직접 만든 적', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
     act:Math.max(1, Math.min(4, Math.round(+d.act) || 1)), spd:[smin, smax], res:res + '/' + res, sk, txt:[],
-    react:rd ? { n:{ 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:'타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
+    react:rd ? { n:{ 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:rt === '패링' ? '참' : '타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
     look:{ b:d.b === 'f' ? 'f' : 'm', hs:d.b === 'f' ? 'long' : 'short', hc:col(d.hc) || '#2b2622', c1:col(d.c1) || '#4a3b30', c2:'#1d1a18', c3:'#b08a4a', o:'coat', wp } } };
 }
 const mobPrev = def => FIG.svg({ id:'prev', ref:'mob', mob:1, boss:1, def }, 'e', 'idle');
