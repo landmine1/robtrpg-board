@@ -2243,43 +2243,43 @@ const KW_GANPA = { n:'간파', max:5, decay:'one', stagLose:false, txt:'흐름�
 const KW_PUMWI = { n:'품위', max:3, decay:'', stagLose:true, txt:'작은 것 하나도 흐트러뜨리지 않는다. 합에서 이기면 1 쌓이고, 흐트러지면 모두 무너진다.' };
 const KW_DEBT = { n:'채무', max:5, decay:'', stagLose:false, txt:'일수꾼들의 독촉. 쌓여 있다가 갈취에 걸리면 한꺼번에 뜯긴다.' };
 const MOB_PRESETS = {
-  capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:450, st:170, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
-    sk:[{ n:'팔레르모 · 찌르기', kind:'공격', ty:'관', dice:'1~8+4', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
-      { n:'팔레르모 · 연격', kind:'공격', ty:'참', dice:'1~7+4, 1~7+4', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
-      { n:'팔레르모 · 베어 올리기', kind:'공격', ty:'참', dice:'1~8+4', fx:'진동 1, 마비 1, 대상 간파만큼 위력 최대 3' },
-      { n:'흐름 읽기', kind:'공격', ty:'참', dice:'3~7+5', fx:'진동 1, 간파 2, 자신 품위만큼 위력 최대 3' },
-      { n:'여백 베기', kind:'공격', ty:'참', dice:'2~6+5, 2~6+5', fx:'진동 1, 간파 1, 자신 품위만큼 위력 최대 3' },
-      { n:'품위 있는 일격', kind:'공격', ty:'타', dice:'3~7+5', fx:'진동 2, 마비 1, 자신 품위만큼 위력 최대 3, 대상 간파만큼 위력 최대 3' },
-      { n:'흐름 끊기', kind:'공격', ty:'참', dice:'3~7+6, 3~8+6', w:2, unb:true, fx:'진동 2, 자신 품위만큼 위력 최대 3, 대상 간파만큼 위력 최대 3' },
-      { n:'일섬', kind:'공격', ty:'참', dice:'3~8+7, 3~8+7, 4~9+7', w:3, unb:true, ult:true, uf:3, ue:3, fx:'자신 품위만큼 위력 최대 3, 간파 결산 6, 작열 폭발' }],
+  capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:540, st:200, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
+    sk:[{ n:'팔레르모 · 찌르기', kind:'공격', ty:'관', dice:'1~8+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
+      { n:'팔레르모 · 연격', kind:'공격', ty:'참', dice:'1~7+3, 1~7+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
+      { n:'팔레르모 · 베어 올리기', kind:'공격', ty:'참', dice:'1~8+3', fx:'진동 1, 마비 1, 대상 간파만큼 위력 최대 3' },
+      { n:'흐름 읽기', kind:'공격', ty:'참', dice:'2~7+4', fx:'진동 1, 간파 2, 자신 품위만큼 위력 최대 3' },
+      { n:'여백 베기', kind:'공격', ty:'참', dice:'1~6+4, 1~6+4', fx:'진동 1, 간파 1, 자신 품위만큼 위력 최대 3' },
+      { n:'품위 있는 일격', kind:'공격', ty:'타', dice:'2~7+4', fx:'진동 2, 마비 1, 자신 품위만큼 위력 최대 3, 대상 간파만큼 위력 최대 3' },
+      { n:'흐름 끊기', kind:'공격', ty:'참', dice:'2~7+5, 2~8+5', w:2, unb:true, fx:'진동 2, 자신 품위만큼 위력 최대 3, 대상 간파만큼 위력 최대 3' },
+      { n:'일섬', kind:'공격', ty:'참', dice:'2~8+6, 2~8+6, 3~9+6', w:3, unb:true, ult:true, uf:3, ue:3, fx:'자신 품위만큼 위력 최대 3, 간파 결산 6, 작열 폭발' }],
     pas:[{ n:'달군 칼날', k:'hitBurn', v:1, txt:'총알 없이도 칼날 자체가 뜨겁다. 적중할 때마다 화상 1' },
       { n:'총알은 받지 않는다', k:'none', v:1, txt:'추진탄을 쓰지 않는다. 솔다토가 바치는 탄도 받지 않는다.' },
       { n:'품위', k:'rKw:품위', v:1, txt:'작은 것 하나도 신경 쓴다. 턴 시작마다 품위 1' },
       { n:'일은 일이다', k:'winKw:품위', v:1, txt:'합에서 이기면 품위 1 (흐트러지면 모두 무너진다)' }],
-    react:{ t:'패링', dice:'3~8+4' } } },
+    react:{ t:'패링', dice:'2~7+3' } } },
   s3:{ label:'동부 엄지 솔다토 III (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 III', count:1, scale:'', hp:155, st:60, act:2, smin:2, smax:7, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2f2a27', wp:'sword', shell:3,
-    sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'1~6+6', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'1~5+6, 1~5+6', fx:'진동 1' },
-      { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'2~6+6', fx:'진동 1, 대상 간파만큼 위력 최대 2' },
-      { n:'전탄 기폭', kind:'공격', ty:'참', dice:'2~7+7', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
+    sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'1~6+5', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'1~5+5, 1~5+5', fx:'진동 1' },
+      { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'1~6+5', fx:'진동 1, 대상 간파만큼 위력 최대 2' },
+      { n:'전탄 기폭', kind:'공격', ty:'참', dice:'1~7+6', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
     pas:[{ n:'로렌초를 따르는 자', k:'leadP', v:1, txt:'따르는 카포가 살아 있으면 위력 +1. 오지 않아도 되는 일에 스스로 따라왔다.' }, { n:'가르침', k:'none', v:1, txt:'로렌초에게 상대의 흐름을 읽는 법을 배웠다. 공격으로 간파를 건다.' }],
-    react:{ t:'방어', dice:'1~5+5' } } },
+    react:{ t:'방어', dice:'1~5+4' } } },
   s4:{ label:'동부 엄지 솔다토 IIII (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 IIII', count:1, scale:'', hp:180, st:70, act:2, smin:3, smax:7, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:4,
-    sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'2~6+6', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'2~5+6, 2~5+6', fx:'진동 1, 간파 1' },
-      { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'2~7+6', fx:'진동 2, 대상 간파만큼 위력 최대 3' },
-      { n:'전탄 기폭', kind:'공격', ty:'참', dice:'3~7+7', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
+    sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'1~6+5', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'1~5+5, 1~5+5', fx:'진동 1, 간파 1' },
+      { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'1~7+5', fx:'진동 2, 대상 간파만큼 위력 최대 3' },
+      { n:'전탄 기폭', kind:'공격', ty:'참', dice:'2~7+6', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
     pas:[{ n:'로렌초를 따르는 자', k:'leadP', v:1, txt:'따르는 카포가 살아 있으면 위력 +1.' }, { n:'품위를 배운 자', k:'winSheal', v:4, txt:'합에서 이기면 흐트러짐 4 회복' }],
-    react:{ t:'방어', dice:'2~6+5' } } },
+    react:{ t:'방어', dice:'1~6+4' } } },
   debt:{ label:'일수꾼 (다치아의 옛 조직)', kws:[KW_DEBT], d:{ n:'일수꾼', count:3, scale:'count', hp:105, st:45, act:2, smin:2, smax:6, res:['N','N','W'], b:'m', hc:'#3a2e22', c1:'#3b3f4a', wp:'club', shell:0,
-    sk:[{ n:'추심', kind:'공격', ty:'타', dice:'1~6+6', fx:'채무 1' }, { n:'독촉', kind:'공격', ty:'타', dice:'1~5+6, 1~5+6', fx:'채무 1' },
-      { n:'갈취', kind:'공격', ty:'참', dice:'2~6+6', fx:'대상 채무만큼 위력 최대 3, 채무 결산 3' }],
+    sk:[{ n:'추심', kind:'공격', ty:'타', dice:'1~6+4', fx:'채무 1' }, { n:'독촉', kind:'공격', ty:'타', dice:'1~5+4, 1~5+4', fx:'채무 1' },
+      { n:'갈취', kind:'공격', ty:'참', dice:'1~6+4', fx:'대상 채무만큼 위력 최대 3, 채무 결산 3' }],
     pas:[{ n:'떼거리', k:'lowP', v:1, txt:'궁지에 몰리면 독해진다. 체력 절반 이하일 때 위력 +1' }],
-    react:{ t:'방어', dice:'1~5+5' } } } };
+    react:{ t:'방어', dice:'1~5+3' } } } };
 
 /* 5장 흐름: 다치아가 옛 일수꾼들을 기습(항전) → 그다음 로렌초가 따라온 솔다토들과 나타난다.
-   솔다토와 함께 나올 때는 로렌초 주사위 3개·체력 300, 인원이 늘면 솔다토가 는다 */
+   솔다토와 함께 나올 때는 로렌초 주사위 3개·체력 380, 인원이 늘면 솔다토가 는다 (주사위는 히카리·타이리츠보다 약하게) */
 MOB_PRESETS.hangjeon = { label:'★ 항전 · 다치아의 기습 (옛 일수꾼 3)', kws:[KW_DEBT], group:[ MOB_PRESETS.debt.d ] };   // 다치아의 기습: 일수꾼만, 인원 따라 머릿수가 는다
 MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔다토 III', kws:[KW_GANPA, KW_PUMWI],
-  group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:300, st:115, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
+  group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:380, st:145, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
