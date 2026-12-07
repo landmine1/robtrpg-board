@@ -1435,7 +1435,7 @@ function hitSeq(S, u, A, t, o) {
     const p = powerOf(S, u, A, t, null, !A.counter);
     const r = rollDie(S, u, d, A);
     let v = Math.max(0, r.raw + d.b + p.p);
-    goldDie(S, u, r.raw);
+    // 금으로 각인된 주사위는 '합 주사위'에만 걸린다 (적중 굴림은 제외)
     logl(S, 'roll', `  ${u.name} ${d.mn}~${r.mx}+${d.b}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
     evt(S, { t:'hit', u:u.id, tgt:t.id, v, d:`${d.mn}~${r.mx}+${d.b}`, p:p.parts, i:k, n:A.dice.length });
     hitOne(S, u, A, d, v, t, { raw:r.raw, guard, cut:(o && o.cut) || 0 });
