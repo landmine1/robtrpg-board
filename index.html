@@ -1353,6 +1353,14 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     evt(S, { t:'break', u:L.u.id, unb:!!(L.A.unb && L.A.kind === '공격') });
     fireTrig(S, L.u, L.A, W.u, 'lose' + (lost.i + 1), {});
     if (W.A.trig.win && W.A.trig.win.some(e => e.key === 'breakDie') && L.dice.length) { L.dice.shift(); evt(S, { t:'break', u:L.u.id }); logl(S, 'eff', `  ${W.u.name}: 상대 주사위 하나 추가 파괴`); }
+    L.endWin = false;
+    // 회피가 아닌 수비 주사위(방어·패링)는 이겨도 다시 쓰지 않는다 (림버스의 방어·반격처럼)
+    if (W.A.kind === '방어' || W.A.kind === '패링') {
+      const used = W.dice.shift(); W.endWin = !W.dice.length;
+      evt(S, { t:'break', u:W.u.id, used:1 });
+      if (W.A.kind === '패링' && canAct(W.u) && alive(L.u)) { logl(S, 'eff', `  ${W.u.name} 패링 성공: 그대로 받아친다`); hitSeq(S, W.u, Object.assign({}, W.A, { dice:[used] }), L.u, {}); }
+      logl(S, 'eff', `  ${W.u.name}의 ${W.A.kind} 주사위는 한 번 쓰고 끝`);
+    }
   }
   const [X, Y] = sides;
   // 합 도중 흐트러지면 그 기술은 거기서 끝: 남은 주사위(파괴 불가 포함)는 버려지고, 상대가 남은 주사위로 이긴다
@@ -1360,7 +1368,10 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
   const win = X.dice.length && !Y.dice.length ? X : Y.dice.length && !X.dice.length ? Y : null;
   const lose = win ? (win === X ? Y : X) : null;
   evt(S, { t:'clashEnd', w:win ? win.u.id : null, n:cnt });
-  if (win) {
+  if (win && lose.endWin) {
+    logl(S, 'eff', `  ${lose.u.name}의 수비가 끝나 ${win.u.name}의 남은 주사위가 그대로 들어간다`);
+    if (win.A.kind === '공격' && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
+  } else if (win) {
     logl(S, 'eff', `  ${win.u.name} 합 승리 (${cnt}회)`);
     if (win.u.boss) win.u.wins++;
     fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
