@@ -132,6 +132,7 @@ button{cursor:pointer}
 .mob .ck{display:flex;gap:6px;align-items:center;font-size:13px;min-height:38px}.mob .ck input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
 .msk{display:grid;gap:8px}.skr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px}
 .pb.x{min-width:38px;padding:4px}.mend{display:flex;gap:8px;justify-content:flex-end}
+.mpick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:color-mix(in srgb,var(--tl) 14%,transparent);border:2px solid var(--tl);border-radius:12px;padding:12px 14px;margin-bottom:12px}.mpick b{color:var(--ink)}.mpick select{min-width:min(100%,360px);font-weight:700}.mpick .hint{flex-basis:100%;margin:0}
 .merr{font-size:13px;color:var(--red);display:grid;gap:2px}.merr:empty{display:none}
 </style>
 <section class="setup" id="setup" hidden>
@@ -2372,7 +2373,9 @@ function renderMobBox() {
       <button class="pb x" data-kwdel="${j}" aria-label="키워드 지우기">✕</button></div>`).join('')}
     ${K.length < 6 ? '<button class="pb" data-kwadd>＋ 키워드 추가</button>' : ''}
     <p class="hint">적중 효과에 이렇게 적어요: <b>간파 1</b>(대상에게) · <b>자신 품위 1</b>(자신에게) · <b>간파 결산 4</b>(대상의 간파를 모두 지우고 1개당 피해 4) · <b>대상 간파만큼 위력 최대 3</b> · <b>자신 품위만큼 위력 최대 3</b>. 최대 0은 제한 없음이에요.</p></div>`;
-  box.innerHTML = kwHtml + L.map(mobCard).join('') + `<div class="mend"><select class="pb" id="mobPreset" aria-label="준비된 적 넣기"><option value="">준비된 적 넣기…</option>${Object.entries(MOB_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}</select><button class="pb a" data-mobadd>＋ 적 추가</button></div>
+  const pick = `<div class="mpick"><b>준비된 적 불러오기</b><select class="pb" id="mobPreset" aria-label="준비된 적 불러오기"><option value="">고르세요…</option>${Object.entries(MOB_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}</select>
+    <span class="hint">로렌초·솔다토·일수꾼은 여기서 골라요. 고르면 아래에 적 카드가 생기고, 손대지 않은 기본 깡패 카드는 자동으로 빠져요.</span></div>`;
+  box.innerHTML = pick + kwHtml + L.map(mobCard).join('') + `<div class="mend"><button class="pb a" data-mobadd>＋ 빈 적 추가</button></div>
     <p class="hint">적중 효과에 쓸 수 있는 말: ${MOB_FX.map(x => x[0]).join(', ')}, ${MOB_FX_BURST}(숫자 없이). 숫자와 함께 쉼표로 나눠 적어요. 필살기는 정한 턴부터 정한 간격마다 가장 빠른 주사위로 한 번 써요. 추진탄 소모를 정하면 탄이 남아 있을 때 그만큼 써서 위력이 발마다 +2 올라요. 만든 적은 이 기기에 저장돼서 다음에도 남아 있어요.</p>`;
 }
 function setMobField(d, path, v) {
