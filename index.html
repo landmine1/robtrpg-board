@@ -2197,7 +2197,7 @@ const newMobDraft = () => ({ n:'깡패', count:2, hp:40, st:20, act:2, smin:2, s
   sk:[{ n:'쇠파이프', ty:'타', dice:'2~6+1', w:1, unb:false, fx:'진동 2' }, { n:'칼침', ty:'관', dice:'1~5, 1~5', w:1, unb:false, fx:'출혈 2' }], react:{ t:'방어', dice:'2~5' } });
 const KW_GANPA = { n:'간파', max:5, decay:'one', stagLose:false, txt:'흐름을 읽혔다. 로렌초와 그를 따르는 솔다토가 쌓는다. 턴이 끝나면 1 줄어든다.' };
 const KW_PUMWI = { n:'품위', max:3, decay:'', stagLose:true, txt:'작은 것 하나도 흐트러뜨리지 않는다. 합에서 이기면 1 쌓이고, 흐트러지면 모두 무너진다.' };
-const KW_DEBT = { n:'채무', max:5, decay:'', stagLose:false, txt:'옛 일수꾼들의 독촉. 쌓여 있다가 갈취에 걸리면 한꺼번에 뜯긴다.' };
+const KW_DEBT = { n:'채무', max:5, decay:'', stagLose:false, txt:'일수꾼들의 독촉. 쌓여 있다가 갈취에 걸리면 한꺼번에 뜯긴다.' };
 const MOB_PRESETS = {
   capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:450, st:170, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
     sk:[{ n:'팔레르모 · 찌르기', kind:'공격', ty:'관', dice:'1~8+4', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
@@ -2225,11 +2225,16 @@ const MOB_PRESETS = {
       { n:'전탄 기폭', kind:'공격', ty:'참', dice:'3~7+7', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
     pas:[{ n:'로렌초를 따르는 자', k:'leadP', v:1, txt:'따르는 카포가 살아 있으면 위력 +1.' }, { n:'품위를 배운 자', k:'winSheal', v:4, txt:'합에서 이기면 흐트러짐 4 회복' }],
     react:{ t:'방어', dice:'2~6+5' } } },
-  debt:{ label:'다치아의 옛 일수꾼 (다른 조직)', kws:[KW_DEBT], d:{ n:'옛 일수꾼', count:3, scale:'count', hp:105, st:45, act:2, smin:2, smax:6, res:['N','N','W'], b:'m', hc:'#3a2e22', c1:'#3b3f4a', wp:'club', shell:0,
+  debt:{ label:'일수꾼 (다치아의 옛 조직)', kws:[KW_DEBT], d:{ n:'일수꾼', count:3, scale:'count', hp:105, st:45, act:2, smin:2, smax:6, res:['N','N','W'], b:'m', hc:'#3a2e22', c1:'#3b3f4a', wp:'club', shell:0,
     sk:[{ n:'추심', kind:'공격', ty:'타', dice:'1~6+6', fx:'채무 1' }, { n:'독촉', kind:'공격', ty:'타', dice:'1~5+6, 1~5+6', fx:'채무 1' },
       { n:'갈취', kind:'공격', ty:'참', dice:'2~6+6', fx:'대상 채무만큼 위력 최대 3, 채무 결산 3' }],
     pas:[{ n:'떼거리', k:'lowP', v:1, txt:'궁지에 몰리면 독해진다. 체력 절반 이하일 때 위력 +1' }],
     react:{ t:'방어', dice:'1~5+5' } } } };
+
+/* 한 번에 넣는 일행: 원래 일수꾼과 로렌초만 가는 일에 솔다토 하나가 스스로 따라왔다.
+   함께 나올 때는 로렌초의 주사위를 3개로, 체력을 260으로 줄여 4명 기준 세기를 맞춘다 */
+MOB_PRESETS.lorparty = { label:'★ 로렌초 일행 한 번에 (로렌초 · 일수꾼 · 따라온 솔다토 III)', kws:[KW_GANPA, KW_PUMWI, KW_DEBT],
+  group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:260, st:100 }), Object.assign({}, MOB_PRESETS.debt.d, { count:1, scale:'' }), MOB_PRESETS.s3.d ] };
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
@@ -2387,7 +2392,9 @@ function onMobField(e, push) {
 document.addEventListener('change', e => {
   if (e.target.id !== 'mobPreset' || !role.gm) return;
   const p = MOB_PRESETS[e.target.value]; if (!p) return;
-  const L = mobDrafts(); if (L.length < 6) L.push(JSON.parse(JSON.stringify(p.d)));
+  const L = mobDrafts();
+  if (L.length === 1 && JSON.stringify(L[0]) === JSON.stringify(newMobDraft())) L.length = 0;   // 손대지 않은 기본 깡패는 치운다
+  for (const d of p.group || [p.d]) if (L.length < 6) L.push(JSON.parse(JSON.stringify(d)));
   const K = mobKws(); for (const w of p.kws || []) if (!K.some(x => String(x.n || '').trim() === w.n) && K.length < 6) K.push(Object.assign({}, w));
   e.target.blur(); saveMobs(true); renderMobBox();
 });
