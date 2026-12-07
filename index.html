@@ -132,6 +132,7 @@ button{cursor:pointer}
 .mob .ck{display:flex;gap:6px;align-items:center;font-size:13px;min-height:38px}.mob .ck input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
 .msk{display:grid;gap:8px}.skr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px}
 .pb.x{min-width:38px;padding:4px}.mend{display:flex;gap:8px;justify-content:flex-end}
+.rin{margin-top:6px;display:grid;gap:4px;font-size:13px}.rinh{font-weight:700}.rinr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rinr .sp{min-width:24px;text-align:center;border-radius:6px;background:#e0454f;color:#fff;font-weight:800}.rinr .who{flex:1;min-width:120px}.rinr select{max-width:180px}
 .mysbox{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:10px 0;padding:10px 14px;border:1px dashed var(--tl);border-radius:12px}.mysbox .pb{margin-left:auto}
 .mpick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:color-mix(in srgb,var(--tl) 14%,transparent);border:2px solid var(--tl);border-radius:12px;padding:12px 14px;margin-bottom:12px}.mpick b{color:var(--ink)}.mpick select{min-width:min(100%,360px);font-weight:700}.mpick .hint{flex-basis:100%;margin:0}
 .merr{font-size:13px;color:var(--red);display:grid;gap:2px}.merr:empty{display:none}
@@ -1174,6 +1175,7 @@ function resolveRound(S) {
       acts.push({ id:`${id}-${i}`, uid:id, spd, ref:sl.sk, wi:sl.w, tgt:sl.tgt, clash:sl.clash || null, side:u.side });
     });
     u.reactPref = pk.react || 'auto';
+    u.reactBy = (pk.reactBy && typeof pk.reactBy === 'object') ? pk.reactBy : {};   // 공격마다 고른 수비
   }
   for (const it of S.intents) acts.push({ id:it.id, uid:it.uid, spd:it.spd, ref:it.ref, tgt:it.tgt, side:'enemy', intent:1 });
   // 합 짝짓기
@@ -1293,7 +1295,7 @@ function doOneSided(S, a) {
   fireTrig(S, u, A, main, 'use', {});
   tgts.forEach((t, k) => {
     if (!alive(u) || !alive(t)) return;
-    const R = k === 0 || A.mods.area ? pickReaction(S, t, u) : null;
+    const R = k === 0 || A.mods.area ? pickReaction(S, t, u, k === 0 ? a.id : null) : null;
     const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
     if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
     else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
@@ -1301,7 +1303,7 @@ function doOneSided(S, a) {
   evt(S, { t:'end' });
   runAssists(S, u, A, main, a.spd);
 }
-function pickReaction(S, t, att) {
+function pickReaction(S, t, att, actId) {
   if (!canAct(t) || t.noReact) return null;
   if (t.boss) {
     const b = bossDef(t); if (t.usedReact || !b.react) return null;
@@ -1309,7 +1311,7 @@ function pickReaction(S, t, att) {
     return null;
   }
   if (t.reaLeft <= 0) return null;
-  const pref = t.reactPref || 'auto'; if (pref === 'none') return null;
+  const pref = (actId && t.reactBy && t.reactBy[actId]) || t.reactPref || 'auto'; if (pref === 'none') return null;
   const c = rosterById(t.ref).c; let k = { 방어:'gu', 회피:'ev', 패링:'pa' }[pref];
   if (!k || !c[k]) { const avg = d => d ? (d[0] + d[1]) / 2 + d[2] : -99; k = ['ev','gu','pa'].sort((x, y) => avg(c[y]) - avg(c[x]))[0]; }
   t.reaLeft--; t.usedReact = 1;
@@ -2091,13 +2093,13 @@ function commit() { saveLocal(); pushState(); render(); }
 
 /* ---------- 선택(픽) ---------- */
 function getPick(uid) {
-  if (!S) return { slots:[], react:'auto' };
-  if (role.mode === 'multi') { const d = picksDocs[uid]; if (d && d.bid === S.bid && d.round === S.round) return { slots:d.slots || [], react:d.react || 'auto' }; return { slots:[], react:'auto' }; }
-  return S.picks[uid] || { slots:[], react:'auto' };
+  if (!S) return { slots:[], react:'auto', reactBy:{} };
+  if (role.mode === 'multi') { const d = picksDocs[uid]; if (d && d.bid === S.bid && d.round === S.round) return { slots:d.slots || [], react:d.react || 'auto', reactBy:d.reactBy || {} }; return { slots:[], react:'auto', reactBy:{} }; }
+  return S.picks[uid] || { slots:[], react:'auto', reactBy:{} };
 }
 function setPick(uid, pk) {
   if (role.mode === 'multi') {
-    picksDocs[uid] = { bid:S.bid, round:S.round, slots:pk.slots, react:pk.react, at:Date.now() };
+    picksDocs[uid] = { bid:S.bid, round:S.round, slots:pk.slots, react:pk.react, reactBy:pk.reactBy || {}, at:Date.now() };
     clearTimeout(pickTimers[uid]);
     pickTimers[uid] = setTimeout(() => { NET.pick(uid, picksDocs[uid]).catch(e => { $('syncNote').textContent = '선택을 보내지 못했어요. GM에게 말로 알려 주세요.'; role.write = false; render(); }); }, 350);
   } else { S.picks[uid] = pk; saveLocal(); }
@@ -2631,10 +2633,23 @@ function renderTeam(ids, el) {
       ${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
       ${skillList(u, r, ed)}
       ${slots}
-      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>` : ''}
+      ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
       <details class="sk"><summary>패시브·신비</summary>${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
       ${gmTools(u)}</article>`;
   }).join('');
+}
+/* 나를 노리는 공격(합으로 막지 않은 것)마다 어떤 수비로 받을지 고른다 */
+function incomingBox(u, r, pk, ed) {
+  if (!S || S.result || isPvp()) return '';
+  const clashed = new Set(); for (const a of S.allies) for (const sl of (getPick(a).slots || [])) if (sl && sl.clash) clashed.add(sl.clash);
+  const its = S.intents.filter(x => x.tgt === u.id && !clashed.has(x.id) && S.units[x.uid] && E.alive(S.units[x.uid])).sort((a, b) => b.spd - a.spd);
+  if (!its.length) return '';
+  const KO = [['', '위 설정대로'], ['회피', '회피 ' + dstr(r.c.ev)], ['방어', '방어 ' + dstr(r.c.gu)], ['패링', '패링 ' + dstr(r.c.pa)], ['none', '받지 않음']].filter(o => !o[0] || o[0] === 'none' || r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]]);
+  const by = pk.reactBy || {}, spare = u.spdDice.filter((_, i) => !((pk.slots || [])[i] && pk.slots[i].sk)).length;
+  return `<div class="rin"><div class="rinh">들어오는 공격 ${its.length}개 · 리액션 ${u.rea + spare}번까지 <span class="hint">(빠른 공격부터 차례로 써요)</span></div>${its.map(x => {
+    const att = S.units[x.uid], nm = att.mob ? att.name : att.name.split(' ')[0];
+    return `<label class="rinr"><span class="sp">${x.spd}</span><span class="who">${esc(nm)} 「${esc(skKnown(x.uid, x.ref) ? x.name : '알 수 없는 기술')}」</span><select data-u="${u.id}" data-f="reactBy" data-it="${x.id}" ${ed ? '' : 'disabled'} aria-label="이 공격을 받을 수비">${KO.map(([v, t]) => `<option value="${v}" ${(by[x.id] || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  }).join('')}</div>`;
 }
 /* ---------- 캐릭터 맡기 ---------- */
 function claimOf(id) { const c = claims[id]; return c && c.pid && (!c.bid || !S || c.bid === S.bid) ? c : null; }
@@ -2758,6 +2773,7 @@ document.addEventListener('change', e => {
   const el = e.target, uid = el.dataset.u; if (!uid || !S || !canEditUnit(uid)) return;
   const pk = JSON.parse(JSON.stringify(getPick(uid))), r = R(uid);
   if (el.dataset.f === 'react') { pk.react = el.value; setPick(uid, pk); return; }
+  if (el.dataset.f === 'reactBy') { pk.reactBy = Object.assign({}, pk.reactBy); if (el.value) pk.reactBy[el.dataset.it] = el.value; else delete pk.reactBy[el.dataset.it]; setPick(uid, pk); return; }
   const i = +el.dataset.i; pk.slots[i] = pk.slots[i] || {};
   const sl = pk.slots[i];
   if (el.dataset.f === 'sk') { applySk(uid, i, el.value); return; }
