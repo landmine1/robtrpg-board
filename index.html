@@ -133,6 +133,7 @@ button{cursor:pointer}
 .msk{display:grid;gap:8px}.skr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:flex-end;padding:8px 10px;background:var(--pn);border:1px solid var(--ln);border-radius:10px}
 .pb.x{min-width:38px;padding:4px}.mend{display:flex;gap:8px;justify-content:flex-end}
 .rin{margin-top:6px;display:grid;gap:4px;font-size:13px}.rinh{font-weight:700}.rinr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rinr .sp{min-width:24px;text-align:center;border-radius:6px;background:#e0454f;color:#fff;font-weight:800}.rinr .who{flex:1;min-width:120px}.rinr select{max-width:180px}
+.incp{position:absolute;left:8px;right:8px;bottom:8px;max-height:58%;overflow:auto;z-index:8;background:rgba(10,8,9,.74);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);color:#f3ece2;border:1px solid rgba(243,236,226,.18);border-radius:14px;padding:10px 12px;font-size:13px;display:grid;gap:6px}.incp .ih{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.incp .ih b{font-size:15px}.incp .ih .x{margin-left:auto;background:none;border:1px solid rgba(243,236,226,.35);color:#f3ece2;border-radius:8px;padding:2px 10px;cursor:pointer}.incp .hint{color:#cfc4b6;opacity:.85}.incp .row{border:1px solid rgba(243,236,226,.14);border-radius:10px;padding:6px 8px;display:grid;gap:6px;cursor:pointer;background:rgba(255,255,255,.03)}.incp .row.on{border-color:#ffd86b;background:rgba(255,216,107,.08)}.incp .rt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.incp .sp{min-width:24px;text-align:center;border-radius:6px;background:#e0454f;color:#fff;font-weight:800}.incp .sp.m{background:#4fb3ab}.incp .who{flex:1;min-width:140px}.incp .st{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(243,236,226,.12)}.incp .st.c{background:#4fb3ab;color:#0d0b0c}.incp .st.d{background:#7a6cff;color:#fff}.incp .st.n{background:#5a5052}.incp .ch{display:grid;gap:6px;cursor:default}.incp .cg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.incp .cg>span{min-width:62px;font-weight:700}.incp .cb{border:1px solid rgba(243,236,226,.3);background:rgba(255,255,255,.06);color:#f3ece2;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}.incp .cb.on{background:#ffd86b;color:#111;border-color:#ffd86b}.incp .cb:disabled{opacity:.4;cursor:not-allowed}.incp .mine{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px dashed rgba(243,236,226,.2);padding-top:6px}#toks .tok.a.pickme .fig{cursor:pointer}#toks .tok.a.sel .fig{filter:drop-shadow(0 0 6px #ffd86b) drop-shadow(0 0 2px #ffd86b)}
 .mysbox{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:10px 0;padding:10px 14px;border:1px dashed var(--tl);border-radius:12px}.mysbox .pb{margin-left:auto}
 .mpick{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:color-mix(in srgb,var(--tl) 14%,transparent);border:2px solid var(--tl);border-radius:12px;padding:12px 14px;margin-bottom:12px}.mpick b{color:var(--ink)}.mpick select{min-width:min(100%,360px);font-weight:700}.mpick .hint{flex-basis:100%;margin:0}
 .merr{font-size:13px;color:var(--red);display:grid;gap:2px}.merr:empty{display:none}
@@ -255,7 +256,7 @@ details.sk p{margin:4px 0}
 @media(max-width:600px){.np b{font-size:10px}.dice .dv{font-size:17px;min-width:30px}.cut b{font-size:18px}}
 </style>
     <div class="arena-wrap">
-      <div class="arena" id="arena"><div class="cam" id="cam"><div class="bg" id="bg"></div><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div><div class="npl" id="npl"></div></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div></div>
+      <div class="arena" id="arena"><div class="cam" id="cam"><div class="bg" id="bg"></div><div class="floor"></div><svg class="lines" id="lines"></svg><div id="toks"></div><div class="npl" id="npl"></div></div><div class="fxl" id="fxl"></div><div class="cut" id="cut"></div><div class="ccnt" id="ccnt"></div><div class="incp" id="incp" hidden></div></div>
       <div class="actl"><span id="stInfo">행동을 고른 뒤 「합 진행」을 누르세요.</span>
         <span class="b"><button class="btn ghost" id="sfxBtn">효과음 켜짐</button><button class="btn ghost" id="spdBtn">연출 ×1</button><button class="btn ghost" id="skipBtn" hidden>건너뛰기</button><button class="btn red" id="goBtn">합 진행</button></span></div>
     </div>
@@ -1304,10 +1305,13 @@ function doOneSided(S, a) {
   evt(S, { t:'end' });
   runAssists(S, u, A, main, a.spd);
 }
-/* 반격: 공격을 받은 다음, 첫 번째 무기의 기본 공격 주사위를 굴린다 (공격 위력 대신 수비 위력을 받는다) */
+/* 반격: 공격을 받은 다음, 첫 번째 무기의 주사위를 굴린다 (무기 효과 없음, 공격 위력 대신 수비 위력을 받는다) */
 function counterHit(S, t, att) {
   if (!alive(t) || !canAct(t) || !alive(att)) { if (alive(t) && t.stag) logl(S, 'eff', `  ${t.name} 흐트러져서 반격하지 못한다`); return; }
-  const C = buildAction(S, t, 'w0'); C.counter = 1; C.name = '반격 · ' + (C.wname || C.name);
+  // 리액션은 무기 효과를 받지 않는다: 첫 번째 무기의 주사위만 굴린다
+  const w = rosterById(t.ref).w[0]; if (!w) return;
+  const C = { uid:t.id, ref:'w0', name:'반격 · ' + w.n, kind:'공격', ty:w.ty || '참', light:0, mods:Object.assign({}, parseFx('').m), flags:{}, conds:[], trig:{}, amp:{}, spends:[],
+    dice:w.d.map((d, i) => ({ mn:d[0], mx:d[1], b:d[2], i })), counter:1, wi:0, wname:w.n };
   logl(S, 'act', `${t.name} 반격! 「${C.wname || '기본 공격'}」 → ${att.name}`);
   evt(S, { t:'charge', u:t.id, tgt:att.id });
   hitSeq(S, t, C, att, {});
@@ -2114,7 +2118,7 @@ function setPick(uid, pk) {
     clearTimeout(pickTimers[uid]);
     pickTimers[uid] = setTimeout(() => { NET.pick(uid, picksDocs[uid]).catch(e => { $('syncNote').textContent = '선택을 보내지 못했어요. GM에게 말로 알려 주세요.'; role.write = false; render(); }); }, 350);
   } else { S.picks[uid] = pk; saveLocal(); }
-  renderMates(); renderFoes(); renderTop(); ARENA.drawLines(getPick, canSee);
+  renderMates(); renderFoes(); renderTop(); ARENA.drawLines(getPick, canSee); renderInc();
 }
 const isPvp = () => !!(S && S.opts && S.opts.mode === 'pvp');
 const R = id => E.rosterById(S && S.units[id] ? S.units[id].ref : id);
@@ -2662,6 +2666,89 @@ function incomingBox(u, r, pk, ed) {
     return `<label class="rinr"><span class="sp">${x.spd}</span><span class="who">${esc(nm)} 「${esc(skKnown(x.uid, x.ref) ? x.name : '알 수 없는 기술')}」</span><select data-u="${u.id}" data-f="reactBy" data-it="${x.id}" ${ed ? '' : 'disabled'} aria-label="이 공격을 받을 수비">${KO.map(([v, t]) => `<option value="${v}" ${(by[x.id] || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   }).join('')}</div>`;
 }
+/* ---------- 무대 위 작전 패널: 내 캐릭터를 누르면 나를 노리는 공격이 반투명하게 뜨고, 공격마다 합·수비·받지 않음을 고른다 ---------- */
+var incSel = null, incOpen = null, incSlot = null;
+const RKIND = [['회피', 'ev'], ['방어', 'gu'], ['패링', 'pa']];
+function incState(uid, it) {
+  const mine = getPick(uid).slots.map((sl, i) => [sl, i]).find(([sl]) => sl && sl.clash === it.id);
+  if (mine) return { t:'c', i:mine[1], sl:mine[0] };
+  for (const a of S.allies) if (a !== uid) { const p = getPick(a); if ((p.slots || []).some(sl => sl && sl.clash === it.id)) return { t:'o', by:a }; }
+  const v = (getPick(uid).reactBy || {})[it.id];
+  return v ? { t:v === 'none' ? 'n' : 'd', v } : { t:'a' };
+}
+function skName(r, ref) { if (!ref) return ''; return ref[0] === 'w' ? r.w[+ref.slice(1)].n : r.sk[+ref.slice(1)].n; }
+function renderInc() {
+  const el = $('incp'); if (!el) return;
+  const ok = S && !S.result && S.phase === 'plan' && !anim && incSel && S.units[incSel] && canEditUnit(incSel) && E.canAct(S.units[incSel]) && !isPvp();
+  document.querySelectorAll('#toks .tok.sel').forEach(t => t.classList.remove('sel'));
+  if (S && !anim) for (const a of S.allies) { const t = $('tk-' + a); if (t) t.classList.toggle('pickme', canEditUnit(a) && E.canAct(S.units[a])); }
+  if (!ok) { el.hidden = true; return; }
+  const uid = incSel, u = S.units[uid], r = R(uid), pk = getPick(uid);
+  { const t = $('tk-' + uid); if (t) t.classList.add('sel'); }
+  const its = S.intents.filter(x => x.tgt === uid && S.units[x.uid] && E.alive(S.units[x.uid])).sort((a, b) => b.spd - a.spd);
+  const spare = u.spdDice.filter((_, i) => !((pk.slots || [])[i] && pk.slots[i].sk)).length;
+  const head = `<div class="ih"><b>${esc(u.name)}</b><span class="hint">나를 노리는 공격 ${its.length}개 · 리액션 ${u.rea + spare}번까지 · 공격을 눌러 어떻게 받을지 골라요</span><button class="x" data-inc="close">닫기</button></div>`;
+  const rows = its.map(it => {
+    const att = S.units[it.uid], st = incState(uid, it), nm = att.mob ? att.name : att.name.split(' ')[0];
+    const lab = st.t === 'c' ? `<span class="st c">합: 내 [${u.spdDice[st.i]}] 「${esc(skName(r, st.sl.sk) || '기본 공격')}」</span>`
+      : st.t === 'o' ? `<span class="st c">${esc(S.units[st.by].name.split(' ')[0])}가 합으로 막음</span>`
+      : st.t === 'n' ? `<span class="st n">받지 않음</span>` : st.t === 'd' ? `<span class="st d">${esc(st.v)}</span>` : `<span class="st">수비: ${esc(({ auto:'자동', none:'안 함' })[pk.react || 'auto'] || pk.react)}</span>`;
+    let body = '';
+    if (incOpen === it.id) {
+      const elig = u.spdDice.map((spd, i) => [spd, i]).filter(([spd]) => E.canClash(S, uid, spd, it));
+      const cur = st.t === 'c' ? st.i : (incSlot !== null && elig.some(([, i]) => i === incSlot) ? incSlot : null);
+      const slotBtns = elig.length ? elig.map(([spd, i]) => `<button class="cb ${cur === i ? 'on' : ''}" data-inc="slot" data-it="${it.id}" data-i="${i}">내 주사위 [${spd}]${pk.slots[i] && pk.slots[i].sk && !(pk.slots[i].clash === it.id) ? ' · 다른 데 씀' : ''}</button>`).join('') : '<span class="hint">이 공격보다 빠르거나 같은 내 주사위가 없어 합할 수 없어요</span>';
+      let skBtns = '';
+      if (cur !== null) {
+        const sel = (pk.slots[cur] || {}).sk;
+        const ws = r.w.map((w, i) => [`w${i}`, w.n, '기본 공격', false]);
+        const sks = r.sk.map((s, i) => [s, i]).filter(([s]) => s.t !== '행동').map(([s, i]) => [`s${i}`, (s.mys ? '★ ' : '') + s.n, `${s.t}${s.l ? ' · 빛 ' + s.l : ''}`, (s.l || 0) > u.lt || (s.mys && (!u.mys || mysSpentOf(u)))]);
+        skBtns = `<div class="cg"><span>무엇으로</span>${[...ws, ...sks].map(([ref, n, meta, lock]) => `<button class="cb ${sel === ref ? 'on' : ''}" data-inc="sk" data-it="${it.id}" data-i="${cur}" data-ref="${ref}" ${lock ? 'disabled' : ''} title="${esc(meta)}">${esc(n)} <small>${esc(meta)}</small></button>`).join('')}</div>`;
+      }
+      const dv = st.t === 'd' ? st.v : '';
+      const kinds = RKIND.filter(([, k]) => r.c && r.c[k]).map(([n, k]) => [n, n + ' ' + dstr(r.c[k])]);
+      if (r.w && r.w[0]) kinds.push(['반격', '반격 ' + (r.w[0].d || []).map(dstr).join(', ')]);
+      body = `<div class="ch">
+        <div class="cg"><span>합으로</span>${slotBtns}</div>${skBtns}
+        <div class="cg"><span>수비로</span>${kinds.map(([v, t]) => `<button class="cb ${dv === v ? 'on' : ''}" data-inc="def" data-it="${it.id}" data-v="${v}">${esc(t)}</button>`).join('')}</div>
+        <div class="cg"><span>그 밖</span><button class="cb ${st.t === 'n' ? 'on' : ''}" data-inc="def" data-it="${it.id}" data-v="none">받지 않음</button><button class="cb ${st.t === 'a' ? 'on' : ''}" data-inc="def" data-it="${it.id}" data-v="">기본 설정대로</button></div></div>`;
+    }
+    return `<div class="row ${incOpen === it.id ? 'on' : ''}" data-inc="row" data-it="${it.id}"><div class="rt"><span class="sp">${it.spd}</span><span class="who">${esc(nm)} 「${esc(skKnown(it.uid, it.ref) ? it.name : '알 수 없는 기술')}」</span>${lab}</div>${body}</div>`;
+  }).join('');
+  const mineRow = `<div class="mine"><span class="hint">내 주사위</span>${u.spdDice.map((spd, i) => { const sl = pk.slots[i] || {}; const tgt = sl.clash ? '합 ↔ ' + (S.units[(S.intents.find(x => x.id === sl.clash) || {}).uid] || {}).name : sl.tgt && S.units[sl.tgt] ? '→ ' + S.units[sl.tgt].name : ''; return `<span class="st ${sl.sk ? 'c' : ''}"><b class="sp m">${spd}</b> ${sl.sk ? esc(skName(r, sl.sk)) + ' ' + esc(tgt || '') : '비어 있음 (리액션 +1)'}</span>`; }).join('')}</div>`;
+  el.innerHTML = head + (its.length ? rows : '<p class="hint">이번 턴에 나를 노리는 공격이 없어요.</p>') + mineRow;
+  el.hidden = false;
+}
+function incClearClash(pk, itId) { for (const sl of pk.slots) if (sl && sl.clash === itId) sl.clash = null; }
+document.addEventListener('click', e => {
+  if (!S || anim) return;
+  // 무대의 내 캐릭터를 누르면 패널 열기
+  const tk = e.target.closest('#toks .tok.a, #npl .npc[data-of]');
+  if (tk && !e.target.closest('[data-int]')) {
+    const id = tk.id ? tk.id.slice(3) : tk.dataset.of;
+    if (S.units[id] && S.units[id].side === 'ally' && canEditUnit(id) && E.canAct(S.units[id]) && !isPvp()) { incSel = incSel === id ? null : id; incOpen = null; incSlot = null; renderInc(); return; }
+  }
+  const b = e.target.closest('#incp [data-inc]'); if (!b || !incSel) return;
+  const uid = incSel, act = b.dataset.inc, itId = b.dataset.it;
+  if (act === 'close') { incSel = null; renderInc(); return; }
+  if (act === 'row') { if (e.target.closest('.ch')) return; incOpen = incOpen === itId ? null : itId; incSlot = null; renderInc(); return; }
+  const it = S.intents.find(x => x.id === itId); if (!it || !canEditUnit(uid)) return;
+  const pk = JSON.parse(JSON.stringify(getPick(uid))); pk.reactBy = Object.assign({}, pk.reactBy);
+  if (act === 'def') {
+    incClearClash(pk, itId);
+    if (b.dataset.v) pk.reactBy[itId] = b.dataset.v; else delete pk.reactBy[itId];
+    setPick(uid, pk); renderInc(); return;
+  }
+  if (act === 'slot' || act === 'sk') {
+    const i = +b.dataset.i; incSlot = i;
+    for (const [k, sl] of pk.slots.entries()) if (k !== i && sl && sl.clash === itId) sl.clash = null;
+    pk.slots[i] = pk.slots[i] || {}; const sl = pk.slots[i];
+    if (act === 'sk') { sl.sk = b.dataset.ref; if (sl.sk[0] === 'w') sl.w = +sl.sk.slice(1); }
+    else if (!sl.sk || kindOf(R(uid), sl.sk) === '행동') { sl.sk = 'w0'; sl.w = 0; }
+    sl.clash = itId; sl.tgt = it.uid; delete pk.reactBy[itId];
+    setPick(uid, pk); renderInc(); return;
+  }
+});
 /* ---------- 캐릭터 맡기 ---------- */
 function claimOf(id) { const c = claims[id]; return c && c.pid && (!c.bid || !S || c.bid === S.bid) ? c : null; }
 const mine = id => { const c = claimOf(id); return !!(c && c.pid === myPid); };
@@ -2843,6 +2930,7 @@ function render() {
   if (!S) { renderSetup(); return; }
   renderFoes(); renderMates(); renderLog();
   if (!anim) ARENA.build(S, getPick, { see:canSee, who:id => { const c = claimOf(id); return c ? c.name : ''; } });
+  renderInc();
   $('goBtn').disabled = !role.gm || S.phase !== 'plan' || !!S.result || !!anim;
   $('gmBox').hidden = !role.gm;
   if (!anim) $('stInfo').textContent = S.result ? (S.result === 'win' ? '승리! 수고하셨어요.' : '패배...') : role.gm ? `${S.round}턴: 행동을 고른 뒤 「합 진행」을 누르세요.` : `${S.round}턴: GM이 합을 진행할 때까지 행동을 골라 두세요.`;
