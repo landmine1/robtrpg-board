@@ -2244,9 +2244,9 @@ const KW_PUMWI = { n:'품위', max:3, decay:'', stagLose:true, txt:'작은 것 �
 const KW_DEBT = { n:'채무', max:5, decay:'', stagLose:false, txt:'일수꾼들의 독촉. 쌓여 있다가 갈취에 걸리면 한꺼번에 뜯긴다.' };
 const MOB_PRESETS = {
   capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:540, st:200, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
-    sk:[{ n:'팔레르모 · 찌르기', kind:'공격', ty:'관', dice:'1~8+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
-      { n:'팔레르모 · 연격', kind:'공격', ty:'참', dice:'1~7+3, 1~7+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
-      { n:'팔레르모 · 베어 올리기', kind:'공격', ty:'참', dice:'1~8+3', fx:'진동 1, 마비 1, 대상 간파만큼 위력 최대 3' },
+    sk:[{ n:'서툰 찌르기', kind:'공격', ty:'관', dice:'1~8+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
+      { n:'서툰 연격', kind:'공격', ty:'참', dice:'1~7+3, 1~7+3', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
+      { n:'서툰 올려 베기', kind:'공격', ty:'참', dice:'1~8+3', fx:'진동 1, 마비 1, 대상 간파만큼 위력 최대 3' },
       { n:'흐름 읽기', kind:'공격', ty:'참', dice:'2~7+4', fx:'진동 1, 간파 2, 자신 품위만큼 위력 최대 3' },
       { n:'여백 베기', kind:'공격', ty:'참', dice:'1~6+4, 1~6+4', fx:'진동 1, 간파 1, 자신 품위만큼 위력 최대 3' },
       { n:'품위 있는 일격', kind:'공격', ty:'타', dice:'2~7+4', fx:'진동 2, 마비 1, 자신 품위만큼 위력 최대 3, 대상 간파만큼 위력 최대 3' },
@@ -2280,6 +2280,14 @@ const MOB_PRESETS = {
 MOB_PRESETS.hangjeon = { label:'★ 항전 · 다치아의 기습 (옛 일수꾼 3)', kws:[KW_DEBT], group:[ MOB_PRESETS.debt.d ] };   // 다치아의 기습: 일수꾼만, 인원 따라 머릿수가 는다
 MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔다토 III', kws:[KW_GANPA, KW_PUMWI],
   group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:380, st:145, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
+
+/* 4.5-2장: 넝마주이를 붙잡은 폐허의 쥐들. 플레이어가 전투판을 익히는 몸풀기 싸움 (4명 기준 3턴 안팎, 체력 3~5% 소모) */
+MOB_PRESETS.rats = { label:'★ 4.5-2장 · 폐허의 쥐들 (몸풀기)', kws:[], d:{ n:'쥐', count:4, scale:'count', hp:80, st:32, act:1, smin:1, smax:5, res:['N','N','N'], b:'m', hc:'#3a2e22', c1:'#4a4038', wp:'club', shell:0,
+  sk:[{ n:'각목 휘두르기', kind:'공격', ty:'타', dice:'1~5+2', fx:'' },
+    { n:'녹슨 칼 찌르기', kind:'공격', ty:'관', dice:'1~4+2', fx:'출혈 1' },
+    { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~4+1, 1~4+1', fx:'' }],
+  pas:[{ n:'겁이 많다', k:'none', v:1, txt:'혼자서는 덤비지 못한다. 떼로 몰려다니며 자기보다 약한 사람만 노린다.' }],
+  react:{ t:'회피', dice:'1~4+2' } } };
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
@@ -2442,7 +2450,7 @@ function renderMobBox() {
     ${K.length < 6 ? '<button class="pb" data-kwadd>＋ 키워드 추가</button>' : ''}
     <p class="hint">적중 효과에 이렇게 적어요: <b>간파 1</b>(대상에게) · <b>자신 품위 1</b>(자신에게) · <b>간파 결산 4</b>(대상의 간파를 모두 지우고 1개당 피해 4) · <b>대상 간파만큼 위력 최대 3</b> · <b>자신 품위만큼 위력 최대 3</b>. 최대 0은 제한 없음이에요.</p></div>`;
   const pick = `<div class="mpick"><b>준비된 적 불러오기</b><select class="pb" id="mobPreset" aria-label="준비된 적 불러오기"><option value="">고르세요…</option>${Object.entries(MOB_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}</select>
-    <span class="hint">로렌초·솔다토·일수꾼은 여기서 골라요. 고르면 아래에 적 카드가 생기고, 손대지 않은 기본 깡패 카드는 자동으로 빠져요.</span></div>`;
+    <span class="hint">로렌초·솔다토·일수꾼·쥐는 여기서 골라요. 고르면 아래에 적 카드가 생기고, 손대지 않은 기본 깡패 카드는 자동으로 빠져요.</span></div>`;
   box.innerHTML = pick + kwHtml + L.map((d, i) => { try { return mobCard(d, i); } catch (e) { return `<div class="mob" data-i="${i}"><p class="merr">${esc(d && d.n || '적')} 카드를 읽지 못했어요. 예전 판에서 만든 카드일 수 있어요.</p><div class="mend"><button class="pb" data-mobdel="${i}">이 적 빼기</button></div></div>`; } }).join('') + `<div class="mend"><button class="pb a" data-mobadd>＋ 빈 적 추가</button></div>
     <p class="hint">적중 효과에 쓸 수 있는 말: ${MOB_FX.map(x => x[0]).join(', ')}, ${MOB_FX_BURST}(숫자 없이). 숫자와 함께 쉼표로 나눠 적어요. 필살기는 정한 턴부터 정한 간격마다 가장 빠른 주사위로 한 번 써요. 추진탄 소모를 정하면 탄이 남아 있을 때 그만큼 써서 위력이 발마다 +2 올라요. 만든 적은 이 기기에 저장돼서 다음에도 남아 있어요.</p>`;
 }
