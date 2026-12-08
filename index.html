@@ -2281,13 +2281,13 @@ MOB_PRESETS.hangjeon = { label:'★ 항전 · 다치아의 기습 (옛 일수꾼
 MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔다토 III', kws:[KW_GANPA, KW_PUMWI],
   group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:380, st:145, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
 
-/* 4.5-2장: 넝마주이를 붙잡은 폐허의 쥐들. 플레이어가 전투판을 익히는 몸풀기 싸움 (4명 기준 3턴 안팎, 체력 3~5% 소모) */
-MOB_PRESETS.rats = { label:'★ 4.5-2장 · 폐허의 쥐들 (몸풀기)', kws:[], d:{ n:'쥐', count:4, scale:'count', hp:80, st:32, act:1, smin:1, smax:5, res:['N','N','N'], b:'m', hc:'#3a2e22', c1:'#4a4038', wp:'club', shell:0,
-  sk:[{ n:'각목 휘두르기', kind:'공격', ty:'타', dice:'1~5+2', fx:'' },
-    { n:'녹슨 칼 찌르기', kind:'공격', ty:'관', dice:'1~4+2', fx:'출혈 1' },
-    { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~4+1, 1~4+1', fx:'' }],
+/* 4.5-2장: 넝마주이를 붙잡은 폐허의 쥐들. 플레이어가 전투판을 익히는 몸풀기 싸움 (쥐는 엄청 약하다: 체력은 낮게, 주사위는 일수꾼보다 한 단계 아래. 4명 기준 2턴 안팎, 체력 4~6% 소모) */
+MOB_PRESETS.rats = { label:'★ 4.5-2장 · 폐허의 쥐들 (몸풀기)', kws:[], d:{ n:'쥐', count:5, scale:'count', hp:40, st:18, act:1, smin:1, smax:5, res:['N','N','N'], b:'m', hc:'#3a2e22', c1:'#4a4038', wp:'club', shell:0,
+  sk:[{ n:'각목 휘두르기', kind:'공격', ty:'타', dice:'1~7+3', fx:'' },
+    { n:'녹슨 칼 찌르기', kind:'공격', ty:'관', dice:'1~6+3', fx:'출혈 1' },
+    { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~6+2, 1~6+2', fx:'' }],
   pas:[{ n:'겁이 많다', k:'none', v:1, txt:'혼자서는 덤비지 못한다. 떼로 몰려다니며 자기보다 약한 사람만 노린다.' }],
-  react:{ t:'회피', dice:'1~4+2' } } };
+  react:{ t:'회피', dice:'1~5+3' } } };
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
