@@ -2283,9 +2283,9 @@ MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔�
 
 /* 4.5-2장: 넝마주이를 붙잡은 폐허의 쥐들. 플레이어가 전투판을 익히는 몸풀기 싸움 (쥐는 엄청 약하다: 체력은 낮게, 주사위는 일수꾼보다 한 단계 아래. 4명 기준 2턴 안팎, 체력 4~6% 소모) */
 MOB_PRESETS.rats = { label:'★ 4.5-2장 · 폐허의 쥐들 (몸풀기)', kws:[], d:{ n:'쥐', count:5, scale:'count', hp:40, st:18, act:1, smin:1, smax:5, res:['N','N','N'], b:'m', hc:'#3a2e22', c1:'#4a4038', wp:'club', shell:0,
-  sk:[{ n:'각목 휘두르기', kind:'공격', ty:'타', dice:'1~7+3', fx:'' },
-    { n:'녹슨 칼 찌르기', kind:'공격', ty:'관', dice:'1~6+3', fx:'출혈 1' },
-    { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~6+2, 1~6+2', fx:'' }],
+  sk:[{ n:'각목 휘두르기', kind:'공격', ty:'타', dice:'1~7+3', fx:'취약 1' },
+    { n:'녹슨 칼 찌르기', kind:'공격', ty:'관', dice:'1~6+3', fx:'출혈 2' },
+    { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~6+2, 1~6+2', fx:'출혈 1' }],
   pas:[{ n:'겁이 많다', k:'none', v:1, txt:'혼자서는 덤비지 못한다. 떼로 몰려다니며 자기보다 약한 사람만 노린다.' }],
   react:{ t:'회피', dice:'1~5+3' } } };
 
@@ -2415,7 +2415,7 @@ function mobCard(d, i) {
         <label class="ck"><input type="checkbox" data-mf="sk.${j}.ult" ${s.ult ? 'checked' : ''}> 필살기</label>
         ${s.ult ? `${num(`sk.${j}.uf`, s.uf || 3, 1, 20, '몇 턴부터', 'n')}${num(`sk.${j}.ue`, s.ue || 3, 1, 10, '몇 턴마다', 'n')}` : ''}
         ${num(`sk.${j}.sh`, s.sh || 0, 0, 5, '탄 소모', 'n')}
-        <label class="f w3">적중 효과<input data-mf="sk.${j}.fx" value="${esc(s.fx)}" placeholder="출혈 2, 화상 1"></label>`}
+        <label class="f w3">적중 효과<input data-mf="sk.${j}.fx" value="${esc(s.fx)}" placeholder="비우면 효과 없음 (예: 출혈 2)"></label>`}
         <button class="pb x" data-skdel="${i}-${j}" aria-label="기술 지우기">✕</button></div>`).join('')}
       ${(d.sk || []).length < 8 ? `<button class="pb" data-skadd="${i}">＋ 기술 추가</button>` : ''}
     </div>
