@@ -706,6 +706,9 @@ function parseFx(str) {
     if ((m = tok.match(/^spend:([a-z]+)(\d+):(.+)$/))) { P.spends.push({ res:m[1], amt:+m[2], mod:parseFx(m[3].replace(/&/g, ' ')).m }); continue; }
     if ((m = tok.match(/^per([TS]):([a-zA-Z]+):(\d+)$/))) { (P.m.per = P.m.per || []).push({ who:m[1] === 'T' ? 't' : 's', st:m[2], max:+m[3] }); continue; }   // 키워드만큼 위력 (최대)
     if ((m = tok.match(/^eat:([a-zA-Z]+):(\d+)$/))) { push({ who:'t', key:'eat', st:m[1], val:+m[2] }); continue; }   // 키워드 결산
+    if ((m = tok.match(/^ifSum:(\w+)\+(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:'sum', stat:m[1], stat2:m[2], op:m[3], val:+m[4], mod:m[5], amt:+m[6] }); continue; }   // 자신 X + 대상 Y
+    if ((m = tok.match(/^fastP\+?(\d+)$/))) { P.m.fastP = (P.m.fastP || 0) + (+m[1]); continue; }   // 대상보다 빠르면 위력
+    if ((m = tok.match(/^pref:(\w+)$/))) { P.flags.pref = m[1]; continue; }   // 이 상태가 있는 대상을 먼저 노림
     if ((m = tok.match(/^assist:(\w+)$/))) { (P.flags.assist = P.flags.assist || []).push(m[1]); continue; }
     if ((m = tok.match(/^scarP(\d+)$/))) { P.m.scarP = +m[1]; continue; }
     if ((m = tok.match(/^\?([a-z]+)(\d+)$/))) { push({ gate:m[1], amt:+m[2] }); continue; }
@@ -726,7 +729,7 @@ function parseFx(str) {
     if ((m = tok.match(/^conv:(\w+)\/(\d+)>(\w+):(\d+)$/))) { P.pas.push({ k:'conv', from:m[1], per:+m[2], to:m[3], max:+m[4] }); continue; }
     if ((m = tok.match(/^hpLoss(\d+):(\w+):(\d+)$/))) { P.pas.push({ k:'hpLoss', pct:+m[1], to:m[2], max:+m[3] }); continue; }
     if ((m = tok.match(/^first:p\+(\d+)$/))) { P.pas.push({ k:'first', amt:+m[1] }); continue; }
-    if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
+    if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
     if ((m = tok.match(/^res:(\w+?)(\d+)$/))) { P.pas.push({ k:'res', st:m[1], amt:+m[2] }); continue; }
     if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst'].includes(tok)) {
@@ -781,7 +784,7 @@ function newBattle(allyIds, opts) {
   if (S.opts.mode === 'pvp') {
     for (const rid of (S.opts.teamB || [])) { const r = rosterById(rid); if (!r) continue; const u = makeAlly(r); u.id = 'b-' + r.id; u.side = 'enemy'; S.units[u.id] = u; S.enemies.push(u.id); }
   } else if (S.opts.mode === 'mob') {
-    S.kw = {}; (S.opts.kws || []).forEach((w, i) => { S.kw['kw' + 'ABCDEF'[i]] = { n:w.n, max:w.max || 0, decay:w.decay || '', stagLose:!!w.stagLose, txt:w.txt || '' }; }); syncKw(S);
+    S.kw = {}; (S.opts.kws || []).forEach((w, i) => { S.kw['kw' + 'ABCDEF'[i]] = { n:w.n, max:w.max || 0, decay:w.decay || '', stagLose:!!w.stagLose, txt:w.txt || '', tick:['bleed','burn','trem','rup'].includes(w.tick) ? w.tick : '', spd1:!!w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+w.atkDn) || 0)), srcLose:!!w.srcLose }; }); syncKw(S);
     // 인원 맞춤 (4명 기준): 체력형은 체력·흐트러짐을 늘리고 6명부터 속도 주사위 +1, 머릿수형은 한 명당 한 명씩 늘리거나 줄인다
     const np = S.allies.length;
     (S.opts.mobs || []).forEach((d0, i) => {
@@ -914,6 +917,7 @@ function applyEff(S, src, t, e, ctx) {
   }
   addSt(t, k, v, e.now);
   if (S.kw && S.kw[k] && S.kw[k].max) t.s[k] = Math.min(S.kw[k].max, t.s[k] || 0);   // 고유 키워드 최대치
+  if (S.kw && S.kw[k] && S.kw[k].srcLose && v > 0 && t !== src) (t.kwSrc = t.kwSrc || {})[k] = src.id;   // 건 사람이 흐트러지거나 쓰러지면 풀리는 키워드
   if (v > 0 && ST_NAME[k]) evt(S, { t:'st', u:t.id, k, v, nx:TEMP.includes(k) && !e.now });
 }
 function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp = Math.min(u.mhp, u.hp + v); if (u.hp > b) evt(S, { t:'heal', u:u.id, hp:u.hp - b, sg:0, hpA:u.hp, stA:u.st }); }
@@ -933,7 +937,7 @@ function afterDamage(S, u, by) {
   if (u.defib > 0) u.hp = Math.max(u.hp, Math.ceil(u.mhp / 2));
   if (u.mob && u.hp <= 0 && !u.down) {
     u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 쓰러짐`); evt(S, { t:'down', u:u.id });
-    onEnemyOut(S, u, by); return;
+    kwRelease(S, u); onEnemyOut(S, u, by); return;
   }
   if (u.boss && !u.mob && u.hp <= 1 && !u.out) {
     u.hp = Math.max(u.hp, 1); u.out = true; logl(S, 'big', `${u.name} 전투 제외!`); evt(S, { t:'down', u:u.id, out:1 });
@@ -944,7 +948,7 @@ function afterDamage(S, u, by) {
   }
   if (!u.boss && u.hp <= 0 && !u.down) {
     if (hasPas(u, 'defib') && !u.fl.defibUsed) { u.fl.defibUsed = 1; u.hp = Math.ceil(u.mhp / 2); u.defib = 3; addSt(u, 'pw', 3, true); logl(S, 'big', `${u.name}의 긴급 제세동기! 체력 50%로 복귀`); evt(S, { t:'banner', u:u.id, n:'긴급 제세동기!' }); return; }
-    u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 전투 불능`); evt(S, { t:'down', u:u.id });
+    u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 전투 불능`); evt(S, { t:'down', u:u.id }); kwRelease(S, u);
     S.obj.failed.includes('allAlive') || S.obj.failed.push('allAlive');
     return;
   }
@@ -957,6 +961,8 @@ function afterDamage(S, u, by) {
     logl(S, 'big', `${u.name} 흐트러짐!`);
     evt(S, { t:'stagger', u:u.id, stA:0 });
     for (const k of Object.keys(S.kw || {})) if (S.kw[k].stagLose && st(u, k)) { logl(S, 'eff', `  ${u.name}의 ${S.kw[k].n} ${st(u, k)} 무너짐`); u.s[k] = 0; }
+    kwRelease(S, u);
+    if (by && by !== u && (by.mob || !by.boss)) { const sb = pasVal(by, 'stagBind'); if (sb && alive(u)) { addSt(u, 'bind', sb); logl(S, 'eff', `  ${by.name}의 오랏줄: ${u.name} 다음 턴 속박 ${sb}`); } }
     if (!u.boss && u.ref === 'yoruka') u.mys = true;
   }
 }
@@ -1030,8 +1036,9 @@ function buildAction(S, u, ref, wi) {
   return A;
 }
 function condOk(S, u, tgt, c) {
+  if (c.who === 'sum') { if (!tgt) return false; const v = st(u, c.stat) + st(tgt, c.stat2); return c.op === '>=' ? v >= c.val : c.op === '<=' ? v <= c.val : c.op === '>' ? v > c.val : v < c.val; }
   const who = c.who === 's' ? u : tgt; if (!who) return false;
-  let v = c.stat === 'mem' ? (who.mem || 0) : c.stat === 'hp' ? who.hp / who.mhp * 100 : st(who, c.stat);
+  let v = c.stat === 'mem' ? (who.mem || 0) : c.stat === 'hp' ? who.hp / who.mhp * 100 : c.stat === 'stag' ? (who.stag > 0 ? 1 : 0) : st(who, c.stat);
   return c.op === '>=' ? v >= c.val : c.op === '<=' ? v <= c.val : c.op === '>' ? v > c.val : v < c.val;
 }
 /* 위력 보정 계산: 설명 줄을 같이 만든다 */
@@ -1046,7 +1053,7 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
     else { add(st(u, 'end'), '인내'); add(-st(u, 'disarm'), '무장해제'); }
     if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) : 0)), '상대 위력 감소');
     if (opp) add(-st(opp, 'oppPw'), '상대 지원');
-    const cn = c => (c.who === 't' ? '상대 ' : '') + (c.stat === 'hp' ? '체력' : ST_NAME[c.stat] || c.stat);
+    const cn = c => c.who === 'sum' ? `${ST_NAME[c.stat] || c.stat}+상대 ${ST_NAME[c.stat2] || c.stat2}` : (c.who === 't' ? '상대 ' : '') + (c.stat === 'hp' ? '체력' : c.stat === 'stag' ? '흐트러짐' : ST_NAME[c.stat] || c.stat);
     for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, cn(c) + ' 조건');
     if (!u.boss || u.mob) for (const c of pasOf(u).conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '패시브(' + cn(c) + ')');
   }
@@ -1058,6 +1065,8 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
     const ld = pasVal(u, 'leadP'); if (ld && teamOf(S, u.side).some(i => S.units[i] !== u && alive(S.units[i]) && S.units[i].mhp > u.mhp)) add(ld, '위계');
     const f = pasOf(u).pas.find(q => q.k === 'first'); if (f && S.round === 1 && isAtk) add(f.amt, '첫 턴');
   }
+  if (isAtk) for (const [k, w] of Object.entries(S.kw || {})) if (w.atkDn && st(u, k) > 0) add(-w.atkDn, w.n);
+  if (A.mods.fastP && opp) { const os = oppA && oppA.spd != null ? oppA.spd : Math.max(0, ...(opp.spdDice || [])); if ((A.spd || 0) > os) add(A.mods.fastP, '대상보다 빠름'); }
   for (const q of A.mods.per || []) { const w = q.who === 't' ? opp : u; if (w) add(Math.min(q.max, st(w, q.st)), (q.who === 't' ? '대상 ' : '') + (ST_NAME[q.st] || q.st)); }
   if (A.ilgOn) add(A.mods.ilg, '일격');
   if (A.spendP) add(A.spendP, '소모');
@@ -1086,6 +1095,11 @@ function startRound(S) {
     for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
     u.paraUsed = 0; u.usedReact = 0; u.noReact = 0; u.wins = 0;
     if (!alive(u)) continue;
+    u.kwHeld = {};
+    for (const [k, w] of Object.entries(S.kw || {})) if (st(u, k) > 0) {
+      u.kwHeld[k] = 1;
+      if (w.tick && S.round > 1) { addSt(u, w.tick, st(u, k), true); logl(S, 'eff', `${u.name}의 ${w.n} ${st(u, k)}: ${ST_NAME[w.tick]} ${st(u, k)} 얻음`); evt(S, { t:'st', u:u.id, k:w.tick, v:st(u, k) }); }
+    }
     if (u.boss) {
       if (S.round > 1 && !u.mob) u.mem = (u.mem || 0) + 1 + (u.memNext || 0);
       u.memNext = 0;
@@ -1107,7 +1121,7 @@ function startRound(S) {
     u.spdDice = [];
     if (canAct(u)) for (let i = 0; i < n; i++) {
       let v = u.boss ? ri(bossDef(u).spd[0], bossDef(u).spd[1]) : ri(1, 6) + (rosterById(u.ref).spd || 0);
-      v += st(u, 'haste') - st(u, 'bind'); u.spdDice.push(Math.max(1, v));
+      v += st(u, 'haste') - st(u, 'bind'); if (kwPinned(S, u)) v = 1; u.spdDice.push(Math.max(1, v));
     }
     u.spdDice.sort((a, b) => b - a);
   }
@@ -1155,7 +1169,9 @@ function makeIntents(S) {
     const targets = S.allies.map(i => S.units[i]).filter(alive);
     pat.forEach((key, i) => {
       if (!targets.length) return;
-      const tgt = pick(targets);
+      const pf = u.mob && b.sk[key] ? parseFx(b.sk[key].f || '').flags.pref : null;
+      const pool = pf ? targets.filter(t => (pf === 'stag' ? t.stag > 0 : st(t, pf) > 0)) : [];
+      const tgt = pick(pool.length ? pool : targets);
       S.intents.push({ id:`${bid}-${i}`, uid:bid, ref:key, spd:u.spdDice[i], tgt:tgt.id, name:b.sk[key].n });
     });
   }
@@ -1164,6 +1180,10 @@ function makeIntents(S) {
 function canClash(S, uid, spd, intent) { return intent && (intent.tgt === uid || spd >= intent.spd); }
 
 /* ---------- 해결 ---------- */
+function kwPinned(S, u) { return Object.entries(S.kw || {}).some(([k, w]) => w.spd1 && st(u, k) > 0); }
+function kwRelease(S, by) {   // by가 건 키워드(건 사람이 흐트러지거나 쓰러지면 풀림)를 모두 푼다
+  for (const [k, w] of Object.entries(S.kw || {})) if (w.srcLose) for (const x of Object.values(S.units)) if (x.kwSrc && x.kwSrc[k] === by.id && st(x, k) > 0) { x.s[k] = 0; delete x.kwSrc[k]; logl(S, 'eff', `  ${by.name}이(가) 무너져 ${x.name}의 ${w.n}이(가) 풀렸다`); }
+}
 function syncKw(S) { for (const [k, w] of Object.entries(S.kw || {})) ST_NAME[k] = w.n; }
 function resolveRound(S) {
   syncKw(S);
@@ -1491,6 +1511,7 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   if (sg > 0) sg = Math.max(0, sg - st(t, 'sprot') - dr);
   let pct = 100 + st(u, 'dmgPct') + (A.mods.dmgPct || 0);
   if (crit) pct += 20 + (A.mods.crit || 0);
+  if (u.mob || !u.boss) { const bd = pasVal(u, 'bindDmg'); if (bd) pct += Math.min(3, st(t, 'bind')) * bd; }
   if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu') pct += 10;
   if (t.ref === 'hikari') pct -= 10; if (t.ref === 'tairitsu') pct += 20;
   if (!u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
@@ -1513,7 +1534,7 @@ function endRound(S) {
     if (!alive(u)) continue;
     if (st(u, 'tremC') > 0) addSt(u, 'tremC', -1, true);
     if (st(u, 'smoke') > 0) u.s.smoke--;
-    for (const [k, w] of Object.entries(S.kw || {})) if (st(u, k) > 0 && w.decay) u.s[k] = w.decay === 'all' ? 0 : u.s[k] - 1;   // 고유 키워드: 턴 끝 감소
+    for (const [k, w] of Object.entries(S.kw || {})) if (st(u, k) > 0 && w.decay && (!(w.tick || w.spd1) || (u.kwHeld || {})[k])) u.s[k] = w.decay === 'all' ? 0 : u.s[k] - 1;   // 고유 키워드: 턴 끝 감소 (턴 시작형·속도 고정형은 한 턴 묵은 것만)
     if (st(u, 'regen') > 0) { healU(S, u, st(u, 'regen')); u.st = Math.min(u.mst, u.st + (u.ref ? 0 : 0)); addSt(u, 'regenC', -1, true); }
   }
   // 보스 패시브
@@ -2210,7 +2231,7 @@ $('startBtn').addEventListener('click', () => {
     if (!made.length) { $('setupNote').textContent = '상대할 적을 한 명 이상 만들어 주세요.'; return; }
     if (errs.length) { $('setupNote').textContent = '적 만들기에서 고칠 곳이 있어요: ' + errs.slice(0, 3).join(' / '); return; }
     if (made.reduce((a, m) => a + m.def.count, 0) > 12) { $('setupNote').textContent = '적은 모두 합쳐 12명까지 낼 수 있어요.'; return; }
-    S = E.newBattle(P.A, { mode:'mob', mysUsed:mysUsedList(), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120) })), lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'mob', mysUsed:mysUsedList(), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
   } else {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
     S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList() });
@@ -2222,13 +2243,13 @@ $('startBtn').addEventListener('click', () => {
 
 
 /* ---------- 직접 만든 적 (GM 적 만들기) ---------- */
-const MOB_FX = [['출혈 횟수','bleedC'],['화상 횟수','burnC'],['파열 횟수','rupC'],['진동 횟수','tremC'],['출혈','bleed'],['화상','burn'],['파열','rup'],['진동','trem'],['연기','smoke'],['마비','para'],['취약','frag'],['허약','weak'],['속박','bind'],['무장해제','disarm']];
+const MOB_FX = [['호흡 횟수','poiseC'],['호흡','poise'],['출혈 횟수','bleedC'],['화상 횟수','burnC'],['파열 횟수','rupC'],['진동 횟수','tremC'],['출혈','bleed'],['화상','burn'],['파열','rup'],['진동','trem'],['연기','smoke'],['마비','para'],['취약','frag'],['허약','weak'],['속박','bind'],['무장해제','disarm']];
 const MOB_FX_BURST = '진동 폭발';
 const PAS_T = [['none','설명만 (효과 없음)'],['hitBurn','적중할 때마다 대상에게 화상 N'],['hitTrem','적중할 때마다 대상에게 진동 N'],['hitBleed','적중할 때마다 대상에게 출혈 N'],['atkP','모든 공격 위력 +N'],['lowP','체력 절반 이하일 때 위력 +N'],['rampP','턴이 지날 때마다 위력 +1 (최대 N)'],['leadP','윗사람이 살아 있으면 위력 +N'],
-  ['dr','받는 피해 -N'],['hitHeal','적중할 때마다 체력 N 회복'],['winSheal','합에서 이기면 흐트러짐 N 회복'],['rHeal','턴 시작: 체력 N 회복'],['rStr','턴 시작: 힘 N'],['rEnd','턴 시작: 인내 N'],['rHaste','턴 시작: 신속 N']];
+  ['dr','받는 피해 -N'],['hitHeal','적중할 때마다 체력 N 회복'],['winSheal','합에서 이기면 흐트러짐 N 회복'],['rHeal','턴 시작: 체력 N 회복'],['rStr','턴 시작: 힘 N'],['rEnd','턴 시작: 인내 N'],['rHaste','턴 시작: 신속 N'],['bindDmg','대상의 속박 1개당 주는 피해 +N% (속박 3개까지)'],['stagBind','공격으로 대상을 흐트러뜨리면 다음 턴 속박 N']];
 const PAS_F = { atkP:v => `atkP${v}`, lowP:v => `lowP${v}`, rampP:v => `rampP${v}`, leadP:v => `leadP${v}`, dr:v => `dr${v}`, hitHeal:v => `hitHeal${v}`, winSheal:v => `winSheal${v}`,
   hitBurn:v => `H:t.burn${v}`, hitTrem:v => `H:t.trem${v}`, hitBleed:v => `H:t.bleed${v}`,
-  rHeal:v => `R:s.heal${v}`, rStr:v => `R:s.str${v}!`, rEnd:v => `R:s.end${v}!`, rHaste:v => `R:s.haste${v}!` };
+  rHeal:v => `R:s.heal${v}`, rStr:v => `R:s.str${v}!`, rEnd:v => `R:s.end${v}!`, rHaste:v => `R:s.haste${v}!`, bindDmg:v => `bindDmg${v}`, stagBind:v => `stagBind${v}` };
 const pasOpts = () => [...PAS_T, ...kwList().flatMap(k => [[`hitKw:${k.n}`, `적중할 때마다 대상에게 ${k.n} N`], [`winKw:${k.n}`, `합에서 이기면 자신에게 ${k.n} N`], [`rKw:${k.n}`, `턴 시작: 자신에게 ${k.n} N`]])];
 function pasTok(k, v) {
   if (PAS_F[k]) return PAS_F[k](v);
@@ -2288,6 +2309,26 @@ MOB_PRESETS.rats = { label:'★ 4.5-2장 · 폐허의 쥐들 (몸풀기)', kws:[
     { n:'떼로 덤비기', kind:'공격', ty:'참', dice:'1~6+2, 1~6+2', fx:'출혈 1' }],
   pas:[{ n:'겁이 많다', k:'none', v:1, txt:'혼자서는 덤비지 못한다. 떼로 몰려다니며 자기보다 약한 사람만 노린다.' }],
   react:{ t:'회피', dice:'1~5+3' } } };
+// 4.5-2장 추노꾼: 림버스 9.5장 '추노꾼 - 제압'·'추노꾼 - 포박'을 롭티알에 맞게 바꿈 (파괴 불가 → 대상보다 빠르면 위력 +1, 압송 명령·지끈거리는 기억은 뺌)
+const KW_TEAR = { n:'찢긴 상처', max:3, decay:'one', stagLose:false, tick:'bleed', spd1:false, atkDn:0, srcLose:false, txt:'톱니 박도가 찢어 놓은 상처. 턴이 시작되면 그 수만큼 출혈을 얻고, 턴이 끝나면 1 줄어든다. (최대 3)' };
+const KW_POBAK = { n:'포박', max:1, decay:'one', stagLose:false, tick:'', spd1:true, atkDn:2, srcLose:true, txt:'오랏줄에 묶였다. 다음 턴 동안 속도가 1로 고정되고 공격 위력 −2. 묶은 추노꾼이 흐트러지거나 쓰러지면 풀린다.' };
+const CHUNO_PAS = [{ n:'추쇄건', k:'bindDmg', v:5, txt:'Q사 천으로 만든 안대·이마띠. 대상의 속박 1개당 주는 피해 +5% (최대 15%)' },
+  { n:'오랏줄 걸기', k:'stagBind', v:2, txt:'공격으로 대상을 흐트러뜨리면 다음 턴 속박 2' }];
+const CHUNO_BRAND = { n:'낙인찍기', kind:'공격', ty:'관', dice:'1~6+5, 1~6+5', fx:'출혈 2, 포박 대상 우선, 대상 포박 1 이상이면 위력 +1' };
+MOB_PRESETS.chunoA = { label:'4.5-2장 · 추노꾼(제압)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(제압)', count:1, scale:'', hp:160, st:60, act:2, smin:2, smax:6, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#5a4a36', wp:'dao', shell:0,
+  sk:[{ n:'오랏줄 죄기', kind:'공격', ty:'참', dice:'1~6+5, 1~6+5', fx:'출혈 2, 찢긴 상처 1, 자신 호흡 1, 호흡+대상 출혈 6 이상이면 위력 +1' },
+    { n:'힘줄 베기', kind:'공격', ty:'참', dice:'1~6+6, 1~6+6', fx:'출혈 1, 출혈 횟수 2, 찢긴 상처 1, 자신 호흡 2, 대상보다 빠르면 위력 +1' },
+    { n:'찢어베기', kind:'공격', ty:'참', dice:'2~7+6', fx:'출혈 2, 찢긴 상처 1, 대상보다 빠르면 위력 +1' },
+    CHUNO_BRAND],
+  pas:CHUNO_PAS, react:{ t:'패링', n:'도주 차단', dice:'2~6+3' } } };
+MOB_PRESETS.chunoB = { label:'4.5-2장 · 추노꾼(포박)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(포박)', count:1, scale:'', hp:170, st:65, act:2, smin:2, smax:5, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#4a4236', wp:'whip', shell:0,
+  sk:[{ n:'제압', kind:'공격', ty:'타', dice:'1~6+5, 1~6+5', fx:'출혈 1, 속박 1' },
+    { n:'숨통옥죄기', kind:'공격', ty:'타', dice:'1~6+5, 1~6+5', fx:'출혈 2, 속박 2' },
+    { n:'추쇄집행', kind:'공격', ty:'관', dice:'2~7+6', fx:'출혈 2, 속박 1, 속박 많은 대상 우선, 대상 속박 3 이상이면 포박 1, 대상이 흐트러졌으면 포박 1' },
+    CHUNO_BRAND],
+  pas:CHUNO_PAS, react:{ t:'패링', n:'퇴로 차단', dice:'2~6+3' } } };
+MOB_PRESETS.chuno = { label:'★ 4.5-2장 · 추노꾼 패거리 (결전)', kws:[KW_TEAR, KW_POBAK],
+  group:[ Object.assign({}, MOB_PRESETS.chunoA.d, { count:2, scale:'count' }), Object.assign({}, MOB_PRESETS.chunoB.d, { count:2, scale:'' }) ] };   // 4명 기준 제압 2·포박 2, 인원이 늘거나 줄면 제압 쪽이 한 명씩
 
 /* 고유 키워드: 전투 하나에 6개까지, 적 기술·패시브가 이름으로 불러 쓴다 (엔진에서는 kwA~kwF) */
 const KW_KEYS = ['kwA','kwB','kwC','kwD','kwE','kwF'];
@@ -2341,9 +2382,21 @@ function parseDice(t) {
   return out.length && out.length <= 6 ? out : null;
 }
 function parseMobFx(t) {
-  const hit = [], pre = [], lab = [], bad = [];
+  const hit = [], pre = [], lab = [], bad = [], hc = [];
   for (const raw of String(t || '').split(/[,，]/)) {
     const part = raw.trim(), c = part.replace(/\s/g, ''); if (!part) continue;
+    let q = c.match(/^대상보다빠르면위력\+?(\d+)$/);
+    if (q) { pre.push(`fastP${Math.min(5, +q[1])}`); lab.push(`대상보다 빠르면 위력 +${q[1]}`); continue; }
+    q = c.match(/^(?:자신)?(.+?)\+대상(.+?)(\d+)이상이면위력\+?(\d+)$/);
+    if (q && stKey(q[1]) && stKey(q[2])) { pre.push(`ifSum:${stKey(q[1])}+${stKey(q[2])}>=${q[3]}:p+${Math.min(5, +q[4])}`); lab.push(`자신 ${q[1]}와 대상 ${q[2]}의 합이 ${q[3]} 이상이면 위력 +${q[4]}`); continue; }
+    q = c.match(/^대상(.+?)(\d+)이상이면위력\+?(\d+)$/);
+    if (q && stKey(q[1])) { pre.push(`ifT:${stKey(q[1])}>=${q[2]}:p+${Math.min(5, +q[3])}`); lab.push(`대상 ${q[1]} ${q[2]} 이상이면 위력 +${q[3]}`); continue; }
+    q = c.match(/^대상(.+?)(\d+)이상이면(자신)?(.+?)(\d+)$/);
+    if (q && stKey(q[1]) && stKey(q[4])) { hc.push(`if:t.${stKey(q[1])}>=${q[2]}:hit: ${q[3] ? 's' : 't'}.${stKey(q[4])}${Math.min(30, +q[5])}`); lab.push(`대상 ${q[1]} ${q[2]} 이상이면 ${q[3] ? '자신 ' : ''}${q[4]} ${q[5]}`); continue; }
+    q = c.match(/^대상이흐트러졌으면(자신)?(.+?)(\d+)$/);
+    if (q && stKey(q[2])) { hc.push(`if:t.stag>=1:hit: ${q[1] ? 's' : 't'}.${stKey(q[2])}${Math.min(30, +q[3])}`); lab.push(`대상이 흐트러졌으면 ${q[1] ? '자신 ' : ''}${q[2]} ${q[3]}`); continue; }
+    q = c.match(/^(.+?)(?:있는|많은)?대상(?:을|부터)?우선$/);
+    if (q && (stKey(q[1].replace(/(있는|많은)$/, '')) || q[1] === '흐트러진')) { const k = q[1] === '흐트러진' ? 'stag' : stKey(q[1].replace(/(있는|많은)$/, '')); pre.push(`pref:${k}`); lab.push(`${q[1].replace(/(있는|많은)$/, '')} 있는 대상을 먼저 노림`); continue; }
     if (c === '진동폭발') { hit.push('burst'); lab.push('진동 폭발'); continue; }
     if (c === '작열폭발') { hit.push('burst burnDmg'); lab.push('작열 폭발(진동 폭발 + 화상만큼 피해)'); continue; }
     let m = part.match(/^(대상|자신)\s*(.+?)\s*만큼\s*위력\s*(?:\+\s*)?(?:최대\s*)?(\d+)$/);
@@ -2354,7 +2407,7 @@ function parseMobFx(t) {
     if (m && +m[3] > 0 && stKey(m[2])) { hit.push(`${m[1] ? 's' : 't'}.${stKey(m[2])}${Math.min(30, +m[3])}`); lab.push(`${m[1] ? '자신 ' : ''}${m[2].trim()} ${m[3]}`); continue; }
     bad.push(part);
   }
-  return { hit, pre, lab, bad };
+  return { hit, pre, lab, bad, hc };
 }
 const diceTxt = d => d.map(x => `${x[0]}~${x[1]}${x[2] ? (x[2] > 0 ? '+' : '') + x[2] : ''}`).join(', ');
 function mobDef(d, i) {
@@ -2367,7 +2420,7 @@ function mobDef(d, i) {
     const w = Math.max(1, Math.min(5, Math.round(+s.w) || 1));
     const ult = s.ult ? { from:Math.max(1, Math.min(20, Math.round(+s.uf) || 3)), every:Math.max(1, Math.min(10, Math.round(+s.ue) || 3)) } : null;
     sk['k' + j] = { n:(ult ? '★' : '') + sn, ty:['참','관','타'].includes(s.ty) ? s.ty : '참', d:dice, w:w > 1 ? w : 0, unb:s.unb ? 1 : 0,
-      f:[sh ? `spend:shell${sh}:p+${2 * sh}` : '', ...fx.pre, fx.hit.length ? 'hit: ' + fx.hit.join(' ') : ''].filter(Boolean).join(' '),
+      f:[sh ? `spend:shell${sh}:p+${2 * sh}` : '', ...fx.pre, fx.hit.length ? 'hit: ' + fx.hit.join(' ') : '', ...fx.hc].filter(Boolean).join(' '),
       ...(ult ? { ult } : {}),
       txt:[ult ? `필살기 (${ult.from}턴부터 ${ult.every}턴마다)` : '', sh ? `추진탄 ${sh}발이 있으면 써서 위력 +${2 * sh}` : '', fx.lab.length ? fx.lab.join(', ') : '', w > 1 ? '가중치 ' + w : '', s.unb ? '파괴 불가' : ''].filter(Boolean).join(' / ') || '특수 효과 없음' };
   });
@@ -2387,7 +2440,7 @@ function mobDef(d, i) {
   for (const k of kwList()) if (new RegExp(k.key + '\\b|' + k.key + '\\d|:' + k.key + ':').test(allF) && k.w.txt) pasTxt.push(`「${k.n}」: ${String(k.w.txt).slice(0, 120)}`);
   return { errs, def:{ n:nm, sub:'직접 만든 적', pasF, scale:['hp','count'].includes(d.scale) ? d.scale : '', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
     act:Math.max(1, Math.min(4, Math.round(+d.act) || 1)), spd:[smin, smax], res:res + '/' + res, sk, txt:pasTxt,
-    react:rd ? { n:{ 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:rt === '패링' ? '참' : '타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
+    react:rd ? { n:String(d.react.n || '').trim().slice(0, 12) || { 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:rt === '패링' ? '참' : '타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
     look:{ b:d.b === 'f' ? 'f' : 'm', hs:d.b === 'f' ? 'long' : 'short', hc:col(d.hc) || '#2b2622', c1:col(d.c1) || '#4a3b30', c2:'#1d1a18', c3:'#b08a4a', o:'coat', wp } } };
 }
 const mobPrev = def => FIG.svg({ id:'prev', ref:'mob', mob:1, boss:1, def }, 'e', 'idle');
@@ -2420,7 +2473,7 @@ function mobCard(d, i) {
       ${(d.sk || []).length < 8 ? `<button class="pb" data-skadd="${i}">＋ 기술 추가</button>` : ''}
     </div>
     <div class="mgrid"><label class="f">반응<select data-mf="react.t">${opt([['','없음'],['방어','방어'],['회피','회피'],['패링','받아치기']], (d.react && d.react.t) || '')}</select></label>
-      <label class="f w2">반응 주사위<input data-mf="react.dice" value="${esc(d.react && d.react.dice)}" placeholder="2~5"></label><span class="hint">공격을 받았는데 남은 행동이 없을 때 한 턴에 한 번 써요</span></div>
+      <label class="f w2">반응 주사위<input data-mf="react.dice" value="${esc(d.react && d.react.dice)}" placeholder="2~5"></label><label class="f w2">반응 이름<input data-mf="react.n" maxlength="12" value="${esc(d.react && d.react.n)}" placeholder="비우면 막기·피하기·받아치기"></label><span class="hint">공격을 받았는데 남은 행동이 없을 때 한 턴에 한 번 써요</span></div>
     <div class="msk"><div class="lbl">패시브 · GM이 공개하기 전에는 플레이어에게 안 보여요</div>
       ${(d.pas || []).map((p, j) => `<div class="skr">
         <label class="f w2">이름<input data-mf="pas.${j}.n" maxlength="20" value="${esc(p.n)}"></label>
@@ -2445,10 +2498,14 @@ function renderMobBox() {
       <label class="f n">최대<input type="number" data-kf="${j}.max" min="0" max="99" value="${esc(w.max || 0)}"></label>
       <label class="f w15">턴이 끝나면<select data-kf="${j}.decay">${dopt.map(([k, n]) => `<option value="${k}" ${k === (w.decay || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="ck"><input type="checkbox" data-kf="${j}.stagLose" ${w.stagLose ? 'checked' : ''}> 흐트러지면 모두 잃음</label>
+      <label class="f w15">턴이 시작되면<select data-kf="${j}.tick">${[['','없음'],['bleed','그만큼 출혈'],['burn','그만큼 화상'],['trem','그만큼 진동'],['rup','그만큼 파열']].map(([k, n]) => `<option value="${k}" ${k === (w.tick || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="ck"><input type="checkbox" data-kf="${j}.spd1" ${w.spd1 ? 'checked' : ''}> 속도 1로 고정</label>
+      <label class="f n">공격 위력 −<input type="number" data-kf="${j}.atkDn" min="0" max="10" value="${esc(w.atkDn || 0)}"></label>
+      <label class="ck"><input type="checkbox" data-kf="${j}.srcLose" ${w.srcLose ? 'checked' : ''}> 건 적이 흐트러지거나 쓰러지면 풀림</label>
       <label class="f w3">설명<input data-kf="${j}.txt" maxlength="120" value="${esc(w.txt)}"></label>
       <button class="pb x" data-kwdel="${j}" aria-label="키워드 지우기">✕</button></div>`).join('')}
     ${K.length < 6 ? '<button class="pb" data-kwadd>＋ 키워드 추가</button>' : ''}
-    <p class="hint">적중 효과에 이렇게 적어요: <b>간파 1</b>(대상에게) · <b>자신 품위 1</b>(자신에게) · <b>간파 결산 4</b>(대상의 간파를 모두 지우고 1개당 피해 4) · <b>대상 간파만큼 위력 최대 3</b> · <b>자신 품위만큼 위력 최대 3</b>. 최대 0은 제한 없음이에요.</p></div>`;
+    <p class="hint">적중 효과에 이렇게 적어요: <b>간파 1</b>(대상에게) · <b>자신 품위 1</b>(자신에게) · <b>간파 결산 4</b>(대상의 간파를 모두 지우고 1개당 피해 4) · <b>대상 간파만큼 위력 최대 3</b> · <b>자신 품위만큼 위력 최대 3</b> · <b>대상 포박 1 이상이면 위력 +1</b> · <b>대상 속박 3 이상이면 포박 1</b> · <b>대상이 흐트러졌으면 포박 1</b> · <b>포박 대상 우선</b>. 최대 0은 제한 없음이에요. '턴이 시작되면'과 '속도 1로 고정'을 쓴 키워드는 붙은 그 턴에는 줄어들지 않고 다음 턴부터 효과를 낸 뒤 줄어요.</p></div>`;
   const pick = `<div class="mpick"><b>준비된 적 불러오기</b><select class="pb" id="mobPreset" aria-label="준비된 적 불러오기"><option value="">고르세요…</option>${Object.entries(MOB_PRESETS).map(([k, p]) => `<option value="${k}">${esc(p.label)}</option>`).join('')}</select>
     <span class="hint">로렌초·솔다토·일수꾼·쥐는 여기서 골라요. 고르면 아래에 적 카드가 생기고, 손대지 않은 기본 깡패 카드는 자동으로 빠져요.</span></div>`;
   box.innerHTML = pick + kwHtml + L.map((d, i) => { try { return mobCard(d, i); } catch (e) { return `<div class="mob" data-i="${i}"><p class="merr">${esc(d && d.n || '적')} 카드를 읽지 못했어요. 예전 판에서 만든 카드일 수 있어요.</p><div class="mend"><button class="pb" data-mobdel="${i}">이 적 빼기</button></div></div>`; } }).join('') + `<div class="mend"><button class="pb a" data-mobadd>＋ 빈 적 추가</button></div>
