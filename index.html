@@ -376,7 +376,7 @@ const ROSTER = [
   pas:'oppP-2 first:p+3', pasTxt:'반인반령: 참격 합 진행시 상대 위력 -2, 첫 턴 참격 위력 +3',
   mys:{ n:'요우무의 유령검', cond:'always', txt:'상시 발현 (무기형)' },
   sk:[
-   { n:'미래영겁참', t:'공격', l:2, f:'x3 hit: s.poise1 crit+50', txt:'주사위 3개, 적중시 호흡 +1, 크리티컬 피해 +50%' },
+   { n:'미래영겁참', t:'공격', l:2, f:'x3 crit3+50 hit2: s.poise1', txt:'주사위 3개, [II] 적중시 호흡 +1, [III] 크리티컬 피해 +50%' },
    { n:'삼혼칠백', t:'공격', l:3, f:'w3 mx+4 crit+70 use: s.dmg5', txt:'가중치 3, 최댓값 +4, 크리티컬 피해 +70% / 체력 5 감소' },
    { n:'칠백기휘', t:'공격', l:1, f:'win: s.str3 s.poise5 use: s.dmg4', txt:'합 승리시 다음 턴 힘 3, 호흡 5 / 체력 4 감소' },
    { n:'반신대오', t:'공격', l:4, f:'w3 p+4 use: s.dmg4', txt:'가중치 3, 위력 +4 / 체력 4 감소' },
@@ -391,7 +391,7 @@ const ROSTER = [
   mys:{ n:'케인 소드', cond:'always', txt:'상시 발현 (무기형)' },
   sk:[
    { n:'평정심', t:'공격', l:1, f:'use: s.bind4 hit: s.dmgUp5 s.str1', txt:'사용시 다음 턴 속박 4 / 적중시 다음 턴 피해량 증가 5, 힘 1' },
-   { n:'몽롱', t:'공격', l:2, f:'x2 use: s.bind4 s.smoke2 hit: t.smoke3 s.poise7 s.poiseC2', txt:'주사위 2개, 적중시 연기 3, 호흡 7·횟수 2 / 속박 4, 연기 2' },
+   { n:'몽롱', t:'공격', l:2, f:'x2 use: s.bind4 s.smoke2 hit: t.smoke3 hit2: s.poise7 s.poiseC2', txt:'주사위 2개, 적중시 연기 3, [II] 적중시 호흡 7·횟수 2 / 속박 4, 연기 2' },
    { n:'공격 쳐내기', t:'패링', l:1, f:'p+2 mx+2 use: s.poise4 s.poiseC1 s.bind4', txt:'패링 위력·최댓값 +2, 호흡 4·횟수 1 / 다음 턴 속박 4' },
    { n:'잠깐의 기다림', t:'공격', l:2, f:'crit: s.str5 t.weak3', note:'지연 효과는 단순화: 크리티컬시 힘 5, 허약 3', txt:'크리티컬 적중시 다음 턴 힘 5, 대상 허약 3' },
    { n:'검 끝의 신기루', t:'공격', l:0, mys:1, f:'crit+80 spend:smoke20:mx+10 spend:smoke10:p+5 critRe4 use: s.dmgDn2 s.bind1', txt:'신비 기술. 크리티컬 +80%, 연기 20 소모 최댓값 +10, 연기 10 소모 위력 +5, 크리티컬시 호흡 10으로 재사용' } ],
@@ -419,7 +419,7 @@ const ROSTER = [
   mys:{ n:'Le tour du cité', cond:'always', txt:'상시 발현 (무기형)' },
   sk:[
    { n:'변속 증기 방출', t:'공격', l:1, f:'use: s.burn4 hit: t.smoke3 t.disarm1 s.haste4 if:t.smoke>=6:hit: t.frag1', txt:'적중시 연기 3, 무장해제 1, 신속 4 (연기 6 이상이면 취약 1) / 자신 화상 4' },
-   { n:'Windforce', t:'공격', l:3, f:'x3 w3 use: s.burn4 amp:smoke2 hit: t.smoke1 if:t.smoke>=6:hit: t.para2 t.weak2', txt:'주사위 3개, 가중치 3, 연기 6 이상이면 마비 2, 허약 2' },
+   { n:'Windforce', t:'공격', l:3, f:'x3 w3 use: s.burn4 amp:smoke2 hit: t.smoke1 if:t.smoke>=6:hit2: t.para2 t.weak2 if:t.smoke>=6:hit3: t.para2 t.weak2', txt:'주사위 3개, 가중치 3, [II]·[III] 적중시 연기 6 이상이면 마비 2, 허약 2' },
    { n:'Phileas Fog', t:'공격', l:2, f:'mx+5 p+1 use: s.burn4 hit: t.frag1 if:t.smoke>=6:hit: t.frag2 t.weak2', txt:'최댓값 +5, 위력 +1, 적중시 취약 1 (연기 6 이상이면 취약 2, 허약 2)' },
    { n:'증기 꾸러미 주입', t:'행동', l:1, f:'use: a.str2! s.str1 s.haste4 s.rup4', txt:'아군 1명 이번 턴 힘 2 / 다음 턴 힘 1, 신속 4, 파열 4' },
    { n:'최상 최대 최고의 결과물!!', t:'행동', l:0, mys:1, f:'use: A2.str5! s.frag2 s.burn1 s.haste4', txt:'신비 기술. 아군 2명 이번 턴 힘 5 / 자신 취약 2, 화상 1, 신속 4' } ],
@@ -720,6 +720,7 @@ function parseFx(str) {
     if (tok === 'areaAll') { P.m.area = 9; continue; }
     if ((m = tok.match(/^ilg(\d+)$/))) { P.m.ilg = +m[1]; continue; }
     if ((m = tok.match(/^crit\+(\d+)$/))) { P.m.crit += +m[1]; continue; }
+    if ((m = tok.match(/^crit(\d)\+(\d+)$/))) { (P.m.critD = P.m.critD || {})[+m[1]] = (P.m.critD[+m[1]] || 0) + (+m[2]); continue; }   // N번째 타의 크리티컬 피해만
     if ((m = tok.match(/^critRe(\d+)$/))) { P.m.critRe = +m[1]; continue; }
     if ((m = tok.match(/^oppP-(\d+)$/))) { P.m.oppP += +m[1]; continue; }
     if ((m = tok.match(/^dmgPct(\d+)$/))) { P.m.dmgPct += +m[1]; continue; }
@@ -1475,6 +1476,7 @@ function hitOne(S, u, A, d, v, t, o) {
   let hp = Math.max(0, v - (o.guard || 0)), sg = Math.max(0, v);
   if (o.cut) hp = Math.max(0, Math.round(hp * (1 - o.cut)));   // 반격 태세: 받는 피해 감소
   if (A.flags.soulless && raw) hp = Math.floor(t.mhp * raw * 2 / 100);
+  A._die = d ? d.i : 0;
   dealHit(S, u, t, hp, sg, crit ? '크리티컬!' : '', A, crit, !!A.flags.soulless);
   if (A.noFx) return;
   if (st(t, 'rup') > 0 && alive(t)) { const r = st(t, 'rup'); addSt(t, 'rupC', -1, true); dealRaw(S, t, r, 0, '파열'); }
@@ -1510,7 +1512,7 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   if (hp > 0) hp = Math.max(0, hp + flatUp + smoke + st(t, 'frag') - st(t, 'prot') - dr);
   if (sg > 0) sg = Math.max(0, sg - st(t, 'sprot') - dr);
   let pct = 100 + st(u, 'dmgPct') + (A.mods.dmgPct || 0);
-  if (crit) pct += 20 + (A.mods.crit || 0);
+  if (crit) pct += 20 + (A.mods.crit || 0) + ((A.mods.critD || {})[(A._die || 0) + 1] || 0);
   if (u.mob || !u.boss) { const bd = pasVal(u, 'bindDmg'); if (bd) pct += Math.min(3, st(t, 'bind')) * bd; }
   if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu') pct += 10;
   if (t.ref === 'hikari') pct -= 10; if (t.ref === 'tairitsu') pct += 20;
