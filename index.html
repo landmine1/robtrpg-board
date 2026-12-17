@@ -195,7 +195,7 @@ details.sk p{margin:4px 0}
 
 <style>
 .arena-wrap{margin:14px 0;border-radius:16px;overflow:hidden;background:var(--ink);color:var(--bg)}
-.arena{position:relative;height:clamp(300px,40vw,440px);overflow:hidden;background:radial-gradient(120% 90% at 50% 110%,#3a1418 0%,#181214 55%,#0d0b0c 100%)}
+.arena{position:relative;height:clamp(320px,42vw,480px);overflow:hidden;background:radial-gradient(120% 90% at 50% 110%,#3a1418 0%,#181214 55%,#0d0b0c 100%)}
 .arena .floor{position:absolute;left:-10%;right:-10%;bottom:0;height:42%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 70px),linear-gradient(180deg,rgba(255,255,255,.03),rgba(0,0,0,.4));transform:perspective(300px) rotateX(48deg);transform-origin:bottom}
 .arena .lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ln{fill:none;stroke:#e0454f;stroke-width:2;stroke-dasharray:6 6;opacity:.55}.ln.mine{stroke:#4fb3ab;opacity:.7}
@@ -1865,12 +1865,12 @@ const ARENA = (() => {
   function homes(S) {
     const P = {}, al = S.allies, n = al.length;
     const cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols);
-    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cg = narrow ? (cols >= 3 ? 12 : 17) : (cols >= 3 ? 12.5 : 14);
-    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 35 : 34) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 24 + r * (54 / (rows - 1)); P[id] = [x, y]; });
+    const narrow = ($('arena') && $('arena').clientWidth < 600) ? 1 : 0, cgOf = k => narrow ? (k >= 3 ? 12.5 : 18) : (k >= 3 ? 13.5 : 18), cg = cgOf(cols);   // 칸 사이 가로 간격 (%), 아군·적이 각자 칸 수로 정함
+    al.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows; const x = (narrow ? 36 : cols >= 3 ? 38.5 : 37) - c * cg - (r % 2) * (narrow ? 2 : 3); const y = rows === 1 ? 52 : 20 + r * (62 / (rows - 1)); P[id] = [x, y]; });
     const en = S.enemies, m = en.length;
     if (en.some(id => !S.units[id].boss || S.units[id].mob)) {   // 사람·졸개는 아군처럼 줄 맞춰 선다
       const c2 = m <= 1 ? 1 : m <= 4 ? 2 : 3, r2 = Math.ceil(m / c2);
-      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [(narrow ? 65 : 66) + c * cg + (r % 2) * (narrow ? 2 : 3), r2 === 1 ? 52 : 24 + r * (54 / (r2 - 1))]; });
+      en.forEach((id, i) => { const c = Math.floor(i / r2), r = i % r2; P[id] = [(narrow ? 64 : c2 >= 3 ? 61.5 : 63) + c * cgOf(c2) + (r % 2) * (narrow ? 2 : 3), r2 === 1 ? 52 : 20 + r * (62 / (r2 - 1))]; });
     } else en.forEach((id, i) => { P[id] = [m === 1 ? 74 : 68 + i * 14, m === 1 ? 56 : 42 + i * 26]; });
     return P;
   }
@@ -1880,7 +1880,7 @@ const ARENA = (() => {
   function sizeArena() {
     const rows = Math.max(rowsOf(S.allies.length), S.enemies.some(id => !S.units[id].boss || S.units[id].mob) ? rowsOf(S.enemies.length) : 1);
     const ar = $('arena'); ar.classList.toggle('dense', rows >= 3);
-    ar.style.height = rows <= 1 ? '' : `max(clamp(300px,40vw,440px), ${rows * (rows >= 3 ? 158 : 165) + 50}px)`;
+    ar.style.height = rows <= 1 ? '' : `max(clamp(340px,46vw,540px), ${rows * (rows >= 3 ? 190 : 225) + 60}px)`;   // 줄이 많을수록 판을 더 높게
   }
   /* 이름표·체력 줄을 그림들 위 한 겹에 따로 그린다 (다른 캐릭터 그림에 가려지지 않게) */
   function placeNames() {
