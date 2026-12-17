@@ -903,6 +903,7 @@ function applyEff(S, src, t, e, ctx) {
   const k = e.key; let v = e.val;
   if (!t || (!alive(t) && k !== 'heal')) return;
   if (ctx.ign2 && t !== src && t.side !== src.side) return; // 상태이상 무시 (상대가 부여)
+  if (ctx.noSelf && t.side === src.side) return;   // 가중치·광역 두 번째 이후 대상: 자기·아군 쪽 효과는 이미 받음
   switch (k) {
     case 'heal': healU(S, t, v); return;
     case 'sheal': t.st = Math.min(t.mst, t.st + v); return;
@@ -1302,10 +1303,10 @@ function fireTrig(S, u, A, tgt, name, ctx) {
   runEffs(S, u, tgt, A.trig[name], Object.assign({ amp:A.amp, ign2:ctx && ctx.oppIgn2 }, ctx || {}));
   for (const c of (A.trig.cond || [])) if (c.trig === name && condOk(S, u, tgt, c)) runEffs(S, u, tgt, c.effs, Object.assign({ amp:A.amp }, ctx || {}));
 }
-function passiveTrig(S, u, tgt, name) {
+function passiveTrig(S, u, tgt, name, ctx) {
   if (u.boss && !u.mob) return;
   const P = u.mob ? pasOf(u) : parseFx(rosterById(u.ref).pas || '');
-  runEffs(S, u, tgt, P.trig[name], {});
+  runEffs(S, u, tgt, P.trig[name], ctx || {});
   if (name === 'win') { const h = pasVal(u, 'winHeal'), sh = pasVal(u, 'winSheal'); if (h) healU(S, u, h); if (sh) u.st = Math.min(u.mst, u.st + sh); }
 }
 
@@ -1351,11 +1352,12 @@ function doOneSided(S, a, Apre) {
   if (tgts.length > 1) logl(S, 'eff', `  ${A.mods.area ? '광역' : '가중치 ' + A.w}: ${tgts.map(t => t.name).join(', ')} 공격`);
   evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd, tg:tgts.map(t => t.id), nd:A.dice.length });
   fireTrig(S, u, A, main, 'use', {});
+  const wxc = tgts.length > 1 ? {} : null;   // 여러 대상이면 주사위별 크리티컬을 함께 씀
   tgts.forEach((t, k) => {
     if (!alive(u) || !alive(t)) return;
     const R = k === 0 || A.mods.area ? pickReaction(S, t, u, k === 0 ? a.id : null) : null;
     if (!alive(t) || !canAct(u)) return;   // 리액션하다 출혈로 쓰러지면 공격할 대상이 없다 (공격하던 쪽이 쓰러져도 끝)
-    const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
+    const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)), _wx:wxc ? { k, crit:wxc } : null });
     if (R && R.counter) { evt(S, { t:'react', u:t.id, n:'반격', k:'반격', vs:u.id, na:AA.dice.length, nb:0 }); evt(S, { t:'charge', u:u.id, tgt:t.id }); logl(S, 'eff', `  ${t.name} 반격 태세: 받는 피해 20% 감소`); hitSeq(S, u, AA, t, { cut:0.2 }); counterHit(S, t, u); }
     else if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
     else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
@@ -1457,17 +1459,20 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
   } else if (win) {
     logl(S, 'eff', `  ${win.u.name} 합 승리 (${cnt}회)`);
     if (win.u.boss) win.u.wins++;
-    fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2 }); passiveTrig(S, win.u, lose.u, 'win');
+    fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2, noSelf: !!(win.A._wx && win.A._wx.k > 0) }); if (!(win.A._wx && win.A._wx.k > 0)) passiveTrig(S, win.u, lose.u, 'win');
     fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
-    if (win.A.kind === '공격' && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice }), lose.u, { guard:win.guard });
-    // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격
+    // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격 (주사위 하나가 한꺼번에 때림)
     const extra = !isReaction && win.A.kind === '공격' ? Math.max(win.A.mods.area || 0, win.A.w || 0) - 1 : 0;
-    if (extra > 0) {
-      const others = teamOf(S, win.u.side === 'ally' ? 'enemy' : 'ally').map(i => S.units[i]).filter(f => alive(f) && f !== lose.u).slice(0, extra);
+    const others = extra > 0 ? teamOf(S, win.u.side === 'ally' ? 'enemy' : 'ally').map(i => S.units[i]).filter(f => alive(f) && f !== lose.u).slice(0, extra) : [];
+    const wxc = others.length ? {} : null;
+    if (win.A.kind === '공격' && canAct(win.u) && alive(lose.u)) hitSeq(S, win.u, Object.assign({}, win.A, { dice:win.dice, _wx:wxc ? { k:0, crit:wxc } : win.A._wx }), lose.u, { guard:win.guard });
+    if (others.length) {
+      let ki = 0;
       for (const f of others) {
+        ki++;
         if (!canAct(win.u) || !alive(f)) continue;
         logl(S, 'eff', `  ${win.A.mods.area ? '광역' : '가중치 ' + win.A.w}: ${win.u.name} → ${f.name}도 공격`);
-        const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)) });
+        const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)), _wx:{ k:ki, crit:wxc } });
         const R = win.A.mods.area ? pickReaction(S, f, win.u) : null;
         if (!alive(f)) continue;
         if (R) { evt(S, { t:'react', u:f.id, n:R.name, k:R.kind, vs:win.u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, win.u, AA, f, R, true); }
@@ -1504,10 +1509,14 @@ function hitSeq(S, u, A, t, o) {
 }
 /* 주사위 하나 적중 */
 function hitOne(S, u, A, d, v, t, o) {
-  if (u.mob && alive(t)) passiveTrig(S, u, t, 'hit');   // 직접 만든 적: 적중 패시브
+  if (u.mob && alive(t)) passiveTrig(S, u, t, 'hit', { noSelf:!!(A._wx && A._wx.k > 0) });   // 직접 만든 적: 적중 패시브
   if (!alive(t)) return;
+  // 가중치·광역: 주사위 하나가 여러 대상을 한꺼번에 때린다 → 크리티컬은 주사위마다 한 번 굴리고,
+  // 두 번째 이후 대상에서는 자기(아군) 쪽에 오는 효과를 다시 받지 않는다
+  const wx = A._wx, ex = !!(wx && wx.k > 0), ck = d.i + '/' + (A._re || 0);
   let crit = false;
-  if (st(u, 'poise') > 0 && RNG() < Math.min(1, st(u, 'poise') * 0.05)) { crit = true; addSt(u, 'poiseC', -1, true); }
+  if (wx && wx.crit[ck] !== undefined) crit = wx.crit[ck];
+  else { if (st(u, 'poise') > 0 && RNG() < Math.min(1, st(u, 'poise') * 0.05)) { crit = true; addSt(u, 'poiseC', -1, true); } if (wx) wx.crit[ck] = crit; }
   const raw = o.raw;
   let hp = Math.max(0, v - (o.guard || 0)), sg = Math.max(0, v);
   if (o.cut) hp = Math.max(0, Math.round(hp * (1 - o.cut)));   // 반격 태세: 받는 피해 감소
@@ -1516,15 +1525,16 @@ function hitOne(S, u, A, d, v, t, o) {
   dealHit(S, u, t, hp, sg, crit ? '크리티컬!' : '', A, crit, !!A.flags.soulless);
   if (A.noFx) return;
   if (st(t, 'rup') > 0 && alive(t)) { const r = st(t, 'rup'); addSt(t, 'rupC', -1, true); dealRaw(S, t, r, 0, '파열'); }
-  fireTrig(S, u, A, t, 'hit', {}); fireTrig(S, u, A, t, 'hit' + (d.i + 1), {});
-  if (d.i === A.dice.length - 1) fireTrig(S, u, A, t, 'last', {});
-  if (crit) fireTrig(S, u, A, t, 'crit', {});
-  if (!u.boss || u.mob) {
+  const hx = { noSelf:ex };
+  fireTrig(S, u, A, t, 'hit', hx); fireTrig(S, u, A, t, 'hit' + (d.i + 1), hx);
+  if (d.i === A.dice.length - 1) fireTrig(S, u, A, t, 'last', hx);
+  if (crit) fireTrig(S, u, A, t, 'crit', hx);
+  if ((!u.boss || u.mob) && !ex) {
     const h = pasVal(u, 'hitHeal'); if (h) healU(S, u, h);
     if (hasPas(u, 'hit5Heal') && v >= 5) healU(S, u, 1);
-    if (st(u, 'atkBurnC')) addSt(t, 'burnC', st(u, 'atkBurnC'), true);
   }
-  if (crit && A.mods.critRe && st(u, 'poise') >= 10) {
+  if ((!u.boss || u.mob) && st(u, 'atkBurnC')) addSt(t, 'burnC', st(u, 'atkBurnC'), true);   // 대상에게 거는 것이라 대상마다
+  if (crit && !ex && A.mods.critRe && st(u, 'poise') >= 10) {
     A._re = (A._re || 0) + 1;
     if (A._re <= A.mods.critRe) {
       u.s.poise -= 10; logl(S, 'eff', `  호흡 10 소모, 주사위 재사용 (${A._re})`);
