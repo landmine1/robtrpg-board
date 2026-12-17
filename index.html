@@ -1842,10 +1842,15 @@ const FIG = (() => {
   const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 }, aoi:{ src:'img/aoi.png', s:.86 }, rei:{ src:'img/rei.png', s:.95 }, dunamis:{ src:'img/dunamis.png', s:.88 }, human:{ src:'img/human.png', s:.92 }, anna:{ src:'img/anna.png', s:.96 }, dachia:{ src:'img/dachia.png', s:.95 }, pungwol:{ src:'img/pungwol.png', s:1.02, top:1 }, lucy:{ src:'img/lucy.png', s:.95 },
     /* top:1 — 키 큰 모자 등으로 그림이 위로 길면 속도·합 주사위를 그림 꼭대기 위로 올림 */
     /* 보스: 적 자리에서 좌우가 뒤집히므로 그림은 미리 오른쪽을 보게 저장. 보스 칸이 아군보다 두 배 커서 s를 낮게 */
-    hikari:{ src:'img/hikari.png', s:.7 }, tairitsu:{ src:'img/tairitsu.png', s:.8 } };
+    hikari:{ src:'img/hikari.png', s:.7 }, tairitsu:{ src:'img/tairitsu.png', s:.8 },
+    /* 졸개(직접 만든 적): 정보의 spr 값이나 이름으로 찾음 (이미 시작한 전투에도 바로 적용) */
+    chunoA:{ src:'img/chunoA.png', s:.95 }, chunoB:{ src:'img/chunoB.png', s:.95 } };
+  const MOB_SPR = [[/추노꾼\s*\(?\s*제압/, 'chunoA'], [/추노꾼\s*\(?\s*포박/, 'chunoB']];
+  const mobSpr = u => { if (!u || !u.mob) return null; const k = u.def && u.def.spr; if (k && SPRITES[k]) return SPRITES[k];
+    const nm = (u.def && u.def.n) || u.name || ''; const hit = MOB_SPR.find(([re]) => re.test(nm)); return hit ? SPRITES[hit[1]] : null; };
   function svg(u, side, pose) {
     pose = pose || 'idle';
-    const sp = SPRITES[u.ref];
+    const sp = u.mob ? mobSpr(u) : SPRITES[u.ref];
     if (sp) return `<span class="sprw" data-pose="${pose}" style="--s:${sp.s || 1}"><img class="spr" src="${sp.src}" alt="" draggable="false"${sp.top ? ' data-top="1"' : ''}></span>`;
     const inner = u.mob ? human(Object.assign({ b:'m', hs:'short', hc:'#2b2622', o:'coat', c1:'#4a3b30', c2:'#1d1a18', c3:'#b08a4a', wp:'club' }, u.def && u.def.look), pose, u.id) : u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose, u.ref);
     return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
