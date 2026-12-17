@@ -1501,7 +1501,10 @@ function hitSeq(S, u, A, t, o) {
   A.dice.forEach((d, k) => {
     if (!alive(u) || !alive(t)) return;
     const p = powerOf(S, u, A, t, null, true);
-    const r = rollDie(S, u, d, A);
+    // 가중치·광역: 주사위 하나를 한 번만 굴려 그 값으로 여러 대상을 같이 때린다 (대상마다 다시 굴리지 않음)
+    const sh = A._wx && A._wx.crit, rk = 'r' + d.i + '/' + (A._re || 0);
+    let r = sh && sh[rk];
+    if (!r) { r = rollDie(S, u, d, A); if (sh) sh[rk] = r; }
     let v = Math.max(0, r.raw + d.b + p.p);
     // 금으로 각인된 주사위는 '합 주사위'에만 걸린다 (적중 굴림은 제외)
     logl(S, 'roll', `  ${u.name} ${d.mn}~${r.mx}+${d.b}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
