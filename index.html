@@ -2007,8 +2007,8 @@ const ARENA = (() => {
     box.innerHTML = ids.map(id => {
       const u = S.units[id], side = u.side === 'enemy' ? 'e' : 'a';
       const pt = S.portraits && S.portraits[id];
-      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['shield','scar','painConv','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
-        .map(([k, v]) => `<i class="mc ${['shield','painConv','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ shield:'임시체력', scar:'상처', painConv:'고통전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
+      const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['shield','grudge','scar','painConv','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
+        .map(([k, v]) => `<i class="mc ${['shield','painConv','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ shield:'임시체력', grudge:'앙금', scar:'상처', painConv:'고통전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
       return `<div class="tok ${side} ${u.boss && !u.mob ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%">
         <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${FIG.svg(u, side, u.stag ? 'stag' : 'idle')}</div>
         <div class="np"><b>${esc(u.boss && !u.mob ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
@@ -2098,7 +2098,7 @@ const ARENA = (() => {
   const nm = id => (S.units[id] || {}).name || '';
   const sideOf = id => (S.units[id] && S.units[id].side === 'enemy') ? 'e' : 'a';
   const KIND = { 방어:'방어!', 회피:'회피!', 패링:'패링!', 반격:'반격!' };
-  const STN = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
+  const STN = { grudge:'앙금', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', seal:'봉인' };
 
   /* ---------- 타임라인 재생 ---------- */
   async function play(state, evs, opts) {
@@ -2646,7 +2646,7 @@ function chipsOf(u) {
   const out = [];
   for (const [k, v] of Object.entries(u.s)) {
     if (!v || Object.values(PAIR).includes(k)) continue;
-    const nm = { shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || (S && S.kw && S.kw[k] && S.kw[k].n) || k;
+    const nm = { grudge:'앙금', shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트 보호', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력−', atkBurnC:'공격시 화상횟수', regen:'재생' }[k] || (S && S.kw && S.kw[k] && S.kw[k].n) || k;
     out.push(`<span class="chip ${BAD.includes(k) ? 'bad' : 'good'}">${esc(nm)} ${v}${PAIR[k] ? '·' + (u.s[PAIR[k]] || 0) : ''}</span>`);
   }
   for (const [k, v] of Object.entries(u.nx || {})) if (v) out.push(`<span class="chip nx">다음 턴 ${esc(k === 'frag' ? '취약' : k === 'weak' ? '허약' : k === 'str' ? '힘' : k === 'haste' ? '신속' : k === 'bind' ? '속박' : k === 'para' ? '마비' : k === 'prot' ? '보호' : k === 'sprot' ? '흐트 보호' : k === 'end' ? '인내' : k === 'disarm' ? '무장해제' : k === 'dmgUp' ? '피해량+' : k === 'seal' ? '봉인' : k)} ${v}</span>`);
@@ -2963,13 +2963,13 @@ document.addEventListener('click', e => {
 
 
 /* ---------- GM 조정 ---------- */
-const ADJ_ST = [['shell','추진탄'],['bleed','출혈'],['burn','화상'],['rup','파열'],['trem','진동'],['smoke','연기'],['poise','호흡'],['charge','충전'],['frag','취약'],['weak','허약'],['bind','속박'],['para','마비'],['str','힘'],['end','인내'],['haste','신속'],['prot','보호'],['sprot','흐트 보호']];
+const ADJ_ST = [['grudge','앙금'],['shell','추진탄'],['bleed','출혈'],['burn','화상'],['rup','파열'],['trem','진동'],['smoke','연기'],['poise','호흡'],['charge','충전'],['frag','취약'],['weak','허약'],['bind','속박'],['para','마비'],['str','힘'],['end','인내'],['haste','신속'],['prot','보호'],['sprot','흐트 보호']];
 function gmTools(u) {
   if (!role.gm || !S || S.result || (isPvp() && role.mode !== 'solo' && !referee())) return '';
   return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
     <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button>
     <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
-    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}
+    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${/\bjinji\b/.test((E.rosterById(u.ref) || {}).pas || '') ? `<button data-adj="jinji" data-u="${u.id}">진지 ${u.jinji ? '끄기' : '켜기'}</button>` : ''}${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}
   </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
 }
 document.addEventListener('click', e => {
@@ -2980,6 +2980,7 @@ document.addEventListener('click', e => {
   if (k === 'lt') u.lt = Math.max(0, Math.min(u.mlt, u.lt + v));
   if (k === 'mem') u.mem = Math.max(0, (u.mem || 0) + v);
   if (k === 'mys') u.mys = !u.mys;
+  if (k === 'jinji') u.jinji = !u.jinji;
   if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
   if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
   S.log.push({ r:S.round, k:'note', m:`GM 조정: ${u.name} (${b.textContent.trim()})` });
