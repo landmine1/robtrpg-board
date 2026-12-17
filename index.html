@@ -1045,7 +1045,7 @@ function weaponFor(u, sk, wi) {
 function buildAction(S, u, ref, wi) {
   const sk = skillOf(u, ref);
   const A = { uid:u.id, ref, name:sk.n, kind:sk.t, ty:sk.ty || '참', light:sk.l || 0, mods:Object.assign({}, sk.P.m), flags:Object.assign({}, sk.P.flags),
-    conds:sk.P.conds.slice(), trig:{}, amp:Object.assign({}, sk.P.amp), dice:[], mysSk:!!sk.mys, clashP:sk.clashP || 0, unb:sk.unb || sk.P.flags.unb, brokenNoFx:sk.brokenNoFx, w:sk.w || sk.P.m.w, skTxt:sk.txt, spends:sk.P.spends.slice() };
+    conds:sk.P.conds.slice(), trig:{}, amp:{}, dice:[], mysSk:!!sk.mys, clashP:sk.clashP || 0, unb:sk.unb || sk.P.flags.unb, brokenNoFx:sk.brokenNoFx, w:sk.w || sk.P.m.w, skTxt:sk.txt, spends:sk.P.spends.slice() };
   const addTrig = P => { for (const k of Object.keys(P.trig)) A.trig[k] = (A.trig[k] || []).concat(P.trig[k]); for (const k of Object.keys(P.amp)) A.amp[k] = (A.amp[k] || 0) + P.amp[k]; };
   addTrig(sk.P);
   let base = sk.d;
