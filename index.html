@@ -232,7 +232,7 @@ details.sk p{margin:4px 0}
 .mcs{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.mc{font-style:normal;font-size:9px;background:rgba(224,69,79,.75);color:#fff;border-radius:3px;padding:0 3px}.mc.g{background:rgba(79,179,171,.8)}
 .spdb{position:absolute;top:-6px;left:50%;transform:translateX(-50%);display:flex;gap:2px}.spdb em{font-style:normal;font-size:10px;font-weight:700;background:#f3ece2;color:#111;border-radius:4px;padding:0 4px}
 .tok.e .spdb em,.npl .spdb.e em{background:#e0454f;color:#fff}
-.tok.dead{opacity:.28;filter:grayscale(1)}.tok.dead .fig{transform:rotate(-70deg) translateY(20px)}
+.tok.dead{opacity:.28;filter:grayscale(1)}#toks .tok.fled,.npl .npc.fled{visibility:hidden}.tok.dead .fig{transform:rotate(-70deg) translateY(20px)}
 .tok.stg .fig svg{animation:wob 1.2s infinite}@keyframes wob{50%{transform:rotate(-8deg)}}.tok.e.stg .fig svg{animation:wob2 1.2s infinite}@keyframes wob2{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) rotate(8deg)}}
 .dice{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:grid;justify-items:center;z-index:4}
 .dice .dv{min-width:38px;padding:2px 6px;border-radius:9px;background:#f3ece2;color:#111;font-weight:800;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(0,0,0,.4)}
@@ -963,7 +963,9 @@ function afterDamage(S, u, by) {
   if (u.defib > 0) u.hp = Math.max(u.hp, Math.ceil(u.mhp / 2));
   if (!u.boss && u.hp > 0 && u.hp <= u.mhp / 2) setJinji(S, u, '체력 절반 이하');
   if (u.mob && u.hp <= 0 && !u.down) {
-    u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 쓰러짐`); evt(S, { t:'down', u:u.id });
+    const flee = !!(u.def && u.def.flee);   // 쓰러지면 도망가는 적 (추노꾼 등)
+    u.hp = 0; u.down = true; if (flee) u.fled = true;
+    logl(S, 'big', flee ? `${u.name}, 더는 못 버티고 도망쳤다!` : `${u.name} 쓰러짐`); evt(S, { t:'down', u:u.id, flee:flee ? 1 : 0 });
     kwRelease(S, u); onEnemyOut(S, u, by); return;
   }
   if (u.boss && !u.mob && u.hp <= 1 && !u.out) {
@@ -1899,7 +1901,7 @@ const ARENA = (() => {
       const r = np.getBoundingClientRect(), d = np.cloneNode(true);
       d.classList.add('npc'); d.dataset.of = el.id.slice(3);
       d.style.left = (r.left - cr.left) / sc + 'px'; d.style.top = (r.top - cr.top) / sc + 'px'; d.style.width = r.width / sc + 'px';
-      d.classList.toggle('dead', el.classList.contains('dead')); d.classList.toggle('e', el.classList.contains('e'));
+      d.classList.toggle('dead', el.classList.contains('dead')); d.classList.toggle('fled', el.classList.contains('fled')); d.classList.toggle('e', el.classList.contains('e'));
       L.appendChild(d);
     }
     /* 속도 주사위도 이름표 층 위로 올린다: 아래 줄 아이의 주사위가 윗줄 이름표·상태에 가려지지 않게 */
@@ -1911,7 +1913,7 @@ const ARENA = (() => {
       L.appendChild(d);
     }
   }
-  function syncName(id) { const t = $('tk-' + id), d = document.querySelector(`#npl .npc[data-of="${CSS.escape(id)}"]`); if (t && d) d.classList.toggle('dead', t.classList.contains('dead')); }
+  function syncName(id) { const t = $('tk-' + id), d = document.querySelector(`#npl .npc[data-of="${CSS.escape(id)}"]`); if (t && d) { d.classList.toggle('dead', t.classList.contains('dead')); d.classList.toggle('fled', t.classList.contains('fled')); } }
   /* 그림 꼭대기 (토큰 위쪽 기준, 화면 확대와 자세 변형을 빼고 잰 값) */
   function sprTop(el) {   // 키 큰 모자 그림(top:1)만: 줄어든 뒤의 그림 꼭대기
     const i = sprInfo(el); return i && i.hat ? i.ts : null;
@@ -2026,7 +2028,7 @@ const ARENA = (() => {
       const pt = S.portraits && S.portraits[id];
       const chips = Object.entries(u.s || {}).filter(([k, v]) => v && ['shield','grudge','scar','painConv','bleed','burn','rup','trem','smoke','poise','charge','frag','str','haste','bind','prot'].includes(k)).slice(0, 4)
         .map(([k, v]) => `<i class="mc ${['shield','painConv','str','haste','prot','poise','charge'].includes(k) ? 'g' : ''}">${esc(({ shield:'임시체력', grudge:'앙금', scar:'상처', painConv:'고통전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', frag:'취약', str:'힘', haste:'신속', bind:'속박', prot:'보호' })[k])}${v}</i>`).join('');
-      return `<div class="tok ${side} ${u.boss && !u.mob ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%;--dep:${P[id][2] || 1};--zr:${P[id][3] || 0}">
+      return `<div class="tok ${side} ${u.boss && !u.mob ? 'boss' : ''} ${!(u.down || u.out) ? '' : 'dead'} ${u.fled ? 'fled' : ''} ${u.stag ? 'stg' : ''}" id="tk-${esc(id)}" style="left:${P[id][0]}%;top:${P[id][1]}%;--dep:${P[id][2] || 1};--zr:${P[id][3] || 0}">
         <div class="fig">${pt && /^https:\/\//.test(pt) ? `<img class="pt" src="${esc(pt)}" alt="" referrerpolicy="no-referrer">` : ''}${FIG.svg(u, side, u.stag ? 'stag' : 'idle')}</div>
         <div class="np"><b>${esc(u.boss && !u.mob ? u.name.split(' ')[0] : u.name)}</b>${OPT.who && OPT.who(id) ? `<small class="pl">${esc(OPT.who(id))}</small>` : ''}
           <span class="mb hp"><i style="width:${Math.max(0, u.hp) / u.mhp * 100}%"></i></span><span class="mb sg"><i style="width:${Math.max(0, u.st) / u.mst * 100}%"></i></span>
@@ -2163,7 +2165,11 @@ const ARENA = (() => {
         case 'heal': setBars(e.u, e.hpA, e.stA); pop(e.u, e.hp ? `+${e.hp}` : `흐트 +${e.sg}`, 'heal'); await W(90); break;
         case 'st': pop(e.u, `${STN[e.k] || e.k} ${e.v}${e.nx ? ' (다음 턴)' : ''}`, 'stc', 30); await W(70); break;
         case 'stagger': { const t = $('tk-' + e.u); if (t) t.classList.add('stg'); stagSet.add(e.u); setPose(e.u, 'stag'); setBars(e.u, undefined, 0); pop(e.u, '흐트러짐!', 'stag', -30); shake(12); flash('rgba(184,31,43,.3)'); SFX.boom(); info(`${nm(e.u)} 흐트러짐!`); await W(600); break; }
-        case 'down': { const t = $('tk-' + e.u); if (t) t.classList.add('dead'); syncName(e.u); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
+        case 'down': { const t = $('tk-' + e.u); if (e.flee && t) {   // 도망: 화면 밖으로 달아나 사라짐
+            pop(e.u, '도망!', 'stag', -30); setPose(e.u, 'evade'); const f = fig(e.u), a = $('arena').getBoundingClientRect(), [cx] = center(e.u), dir = t.classList.contains('e') ? 1 : -1, dx = (dir > 0 ? a.width - cx + 80 : -cx - 80) / camScale, from = off[e.u] || [0, 0];
+            if (f) f.animate([{ transform:`translate(${from[0]}px,${from[1]}px)`, opacity:1 }, { transform:`translate(${from[0] + dx}px,${from[1] - 10}px)`, opacity:0 }], { duration:skipFn() ? 0 : 700 / speed, easing:'cubic-bezier(.4,0,.9,.6)', fill:'forwards' });
+            await W(720); t.classList.add('dead', 'fled'); syncName(e.u); break; }
+          if (t) t.classList.add('dead'); syncName(e.u); pop(e.u, e.out ? '전투 제외' : '전투 불능', 'stag', -30); SFX.boom(); shake(8); await W(650); break; }
         case 'banner': pop(e.u, e.n, 'win', -30); await W(400); break;
         case 'sup': pop(e.u, `지원 「${e.n}」`, 'win', -40); await W(260); break;
         case 'end': resetAll(); clearBadges(); camReset(380); idleAll(); await W(300); break;
@@ -2386,13 +2392,13 @@ const KW_POBAK = { n:'포박', max:1, decay:'one', stagLose:false, tick:'', spd1
 const CHUNO_PAS = [{ n:'추쇄건', k:'bindDmg', v:5, txt:'Q사 천으로 만든 안대·이마띠. 대상의 속박 1개당 주는 피해 +5% (최대 15%)' },
   { n:'오랏줄 걸기', k:'stagBind', v:2, txt:'공격으로 대상을 흐트러뜨리면 다음 턴 속박 2' }];
 const CHUNO_BRAND = { n:'낙인찍기', kind:'공격', ty:'관', dice:'1~6+5, 1~6+5', fx:'출혈 2, 포박 대상 우선, 대상 포박 1 이상이면 위력 +1' };
-MOB_PRESETS.chunoA = { label:'4.5-2장 · 추노꾼(제압)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(제압)', count:1, scale:'', hp:160, st:60, act:2, smin:2, smax:6, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#5a4a36', wp:'dao', shell:0,
+MOB_PRESETS.chunoA = { label:'4.5-2장 · 추노꾼(제압)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(제압)', flee:true, count:1, scale:'', hp:160, st:60, act:2, smin:2, smax:6, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#5a4a36', wp:'dao', shell:0,
   sk:[{ n:'오랏줄 죄기', kind:'공격', ty:'참', dice:'1~6+5, 1~6+5', fx:'출혈 2, 찢긴 상처 1, 자신 호흡 1, 호흡+대상 출혈 6 이상이면 위력 +1' },
     { n:'힘줄 베기', kind:'공격', ty:'참', dice:'1~6+6, 1~6+6', fx:'출혈 1, 출혈 횟수 2, 찢긴 상처 1, 자신 호흡 2, 대상보다 빠르면 위력 +1' },
     { n:'찢어베기', kind:'공격', ty:'참', dice:'2~7+6', fx:'출혈 2, 찢긴 상처 1, 대상보다 빠르면 위력 +1' },
     CHUNO_BRAND],
   pas:CHUNO_PAS, react:{ t:'패링', n:'도주 차단', dice:'2~6+3' } } };
-MOB_PRESETS.chunoB = { label:'4.5-2장 · 추노꾼(포박)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(포박)', count:1, scale:'', hp:170, st:65, act:2, smin:2, smax:5, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#4a4236', wp:'whip', shell:0,
+MOB_PRESETS.chunoB = { label:'4.5-2장 · 추노꾼(포박)', kws:[KW_TEAR, KW_POBAK], d:{ n:'추노꾼(포박)', flee:true, count:1, scale:'', hp:170, st:65, act:2, smin:2, smax:5, res:['W','N','N'], b:'m', hc:'#1f1b17', c1:'#4a4236', wp:'whip', shell:0,
   sk:[{ n:'제압', kind:'공격', ty:'타', dice:'1~6+5, 1~6+5', fx:'출혈 1, 속박 1' },
     { n:'숨통옥죄기', kind:'공격', ty:'타', dice:'1~6+5, 1~6+5', fx:'출혈 2, 속박 2' },
     { n:'추쇄집행', kind:'공격', ty:'관', dice:'2~7+6', fx:'출혈 2, 속박 1, 속박 많은 대상 우선, 대상 속박 3 이상이면 포박 1, 대상이 흐트러졌으면 포박 1' },
@@ -2509,7 +2515,7 @@ function mobDef(d, i) {
   // 이 적이 쓰는 고유 키워드의 설명도 패시브 목록에 덧붙인다 (GM이 공개할 수 있게)
   const allF = Object.values(sk).map(x => x.f).join(' ') + ' ' + pasF;
   for (const k of kwList()) if (new RegExp(k.key + '\\b|' + k.key + '\\d|:' + k.key + ':').test(allF) && k.w.txt) pasTxt.push(`「${k.n}」: ${String(k.w.txt).slice(0, 120)}`);
-  return { errs, def:{ n:nm, sub:'직접 만든 적', pasF, scale:['hp','count'].includes(d.scale) ? d.scale : '', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
+  return { errs, def:{ n:nm, sub:'직접 만든 적', pasF, scale:['hp','count'].includes(d.scale) ? d.scale : '', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), flee:!!d.flee, count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
     act:Math.max(1, Math.min(4, Math.round(+d.act) || 1)), spd:[smin, smax], res:res + '/' + res, sk, txt:pasTxt,
     react:rd ? { n:String(d.react.n || '').trim().slice(0, 12) || { 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:rt === '패링' ? '참' : '타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
     look:{ b:d.b === 'f' ? 'f' : 'm', hs:d.b === 'f' ? 'long' : 'short', hc:col(d.hc) || '#2b2622', c1:col(d.c1) || '#4a3b30', c2:'#1d1a18', c3:'#b08a4a', o:'coat', wp } } };
@@ -2523,7 +2529,7 @@ function mobCard(d, i) {
       <label class="f w2">이름<input data-mf="n" maxlength="16" value="${esc(d.n)}"></label>${num('count', d.count, 1, 8, '몇 명')}${num('hp', d.hp, 1, 9999, '체력')}${num('st', d.st, 1, 9999, '흐트러짐')}
       <label class="f">속도 주사위<select data-mf="act">${opt([[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개']].map(([a, b]) => [String(a), b]), String(d.act))}</select></label>${num('smin', d.smin, 1, 30, '속도 최소')}${num('smax', d.smax, 1, 30, '속도 최대')}${num('shell', d.shell || 0, 0, 30, '추진탄')}
       ${['참','관','타'].map((t, k) => `<label class="f">${t} 내성<select data-mf="res.${k}">${opt(RES_OPT, (d.res || [])[k] || 'N')}</select></label>`).join('')}
-      <label class="f w2">인원 맞춤 (4명 기준)<select data-mf="scale">${opt([['','안 함'],['hp','체력·흐트러짐'],['count','머릿수']], d.scale || '')}</select></label>
+      <label class="f w2">인원 맞춤 (4명 기준)<select data-mf="scale">${opt([['','안 함'],['hp','체력·흐트러짐'],['count','머릿수']], d.scale || '')}</select></label><label class="ck"><input type="checkbox" data-mf="flee" ${d.flee ? 'checked' : ''}> 쓰러지면 도망</label>
       <label class="f">체형<select data-mf="b">${opt([['m','남'],['f','여']], d.b)}</select></label><label class="f w15">무기 모양<select data-mf="wp">${opt(MOB_WP, d.wp)}</select></label>
       <label class="f c">옷 색<input type="color" data-mf="c1" value="${esc(def.look.c1)}"></label><label class="f c">머리 색<input type="color" data-mf="hc" value="${esc(def.look.hc)}"></label>
     </div></div>
@@ -2764,7 +2770,7 @@ function renderTeam(ids, el) {
     if (!see) {
       const filled = pk.slots.filter(x => x && x.sk).length;
       return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}${bars(u, side === 'enemy' ? 'e' : 'a')}${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
-        <div class="hidepk">${E.canAct(u) ? u.spdDice.map(v => `<span class="spd ${side === 'enemy' ? '' : 'a'}">${v}</span>`).join('') + `<span class="hint">${filled ? `행동 ${filled}/${u.spdDice.length} 고름` : '고르는 중...'} · 내용은 합이 시작될 때 공개돼요</span>` : `<span class="hint">${u.down ? '전투 불능' : '흐트러짐'}</span>`}</div></article>`;
+        <div class="hidepk">${E.canAct(u) ? u.spdDice.map(v => `<span class="spd ${side === 'enemy' ? '' : 'a'}">${v}</span>`).join('') + `<span class="hint">${filled ? `행동 ${filled}/${u.spdDice.length} 고름` : '고르는 중...'} · 내용은 합이 시작될 때 공개돼요</span>` : `<span class="hint">${u.fled ? '도망침' : u.down ? '전투 불능' : '흐트러짐'}</span>`}</div></article>`;
     }
     const slots = E.canAct(u) ? u.spdDice.map((spd, i) => {
       const sl = pk.slots[i] || {}, kind = kindOf(r, sl.sk);
@@ -2779,7 +2785,7 @@ function renderTeam(ids, el) {
       return `<div class="slot ${act ? 'act' : ''}" data-pick="${id}" data-i="${i}"><span class="spd ${side === 'enemy' ? '' : 'a'}">${spd}</span><div class="f"><select data-u="${id}" data-i="${i}" data-f="sk" ${ed ? '' : 'disabled'} aria-label="행동">${opts}</select>
         ${showW ? `<select data-u="${id}" data-i="${i}" data-f="w" ${ed ? '' : 'disabled'} aria-label="무기">${r.w.map((w, k) => `<option value="${k}" ${k === (sl.w || 0) ? 'selected' : ''}>무기: ${esc(w.n)}</option>`).join('')}</select>` : ''}
         ${clashSel}${tgtSel}${wp}${desc}</div></div>`;
-    }).join('') : `<p class="hint">${u.down ? '전투 불능' : u.stag ? '흐트러짐: 이번 턴 행동 불가' : ''}</p>`;
+    }).join('') : `<p class="hint">${u.fled ? '도망침' : u.down ? '전투 불능' : u.stag ? '흐트러짐: 이번 턴 행동 불가' : ''}</p>`;
     const ammo = Object.entries(u.ammo || {}).map(([k, v]) => `${esc(r.w[k].n)} 탄 ${v}`).join(' · ');
     return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}
       ${bars(u, side === 'enemy' ? 'e' : 'a')}
