@@ -3168,6 +3168,7 @@ window.BOARD = {
   note(t) { $('syncNote').textContent = t; const x = document.getElementById('netNote'); if (x) x.textContent = t; },
   render() { render(); },
   hasState() { return !!S; },
+  repush() { if (role.gm && NET) pushState(); },
   settle() { if (firstState) { firstState = false; if (role.gm) pushState(); render(); } },
   dropLocal() { S = null; saveLocal(); render(); },
   disconnect(keep) { NET = null; role = { gm:true, write:true, mode:'solo' }; picksDocs = {}; claims = {}; firstState = true; if (!keep) S = null; else S = loadLocal(); render(); }
@@ -3242,7 +3243,12 @@ async function openRoom(code, gm, name, srvPick) {
     if (sub === 'state') BOARD.onState(d);
     else if (sub.startsWith('pick/')) BOARD.onPick(sub.slice(5), d);
     else if (sub.startsWith('claim/')) BOARD.onClaim(sub.slice(6), d && d.pid ? d : null);
-    else if (sub === 'hello' && d) { seen[d.id] = { name: String(d.name || '?').slice(0, 16), me: d.me, gm: !!d.gm, t: Date.now() }; who(); }
+    else if (sub === 'hello' && d) {
+      const isNew = !seen[d.id];
+      seen[d.id] = { name: String(d.name || '?').slice(0, 16), me: d.me, gm: !!d.gm, t: Date.now() }; who();
+      // 새로 들어온 사람이 있으면 방장이 지금 전투판을 다시 보낸다 (서버가 저장해 둔 판을 못 받는 경우 대비)
+      if (isNew && room && room.gm && !d.gm && d.id !== cid) { clearTimeout(repushT); repushT = setTimeout(() => BOARD.repush(), 600); }
+    }
   });
   client.on('reconnect', () => BOARD.note('다시 연결하는 중...'));
   client.on('connect', () => { BOARD.note('연결됨'); hello(); });
@@ -3258,6 +3264,7 @@ async function openRoom(code, gm, name, srvPick) {
   hello(); timers.push(setInterval(hello, 25000), setInterval(who, 10000));
   $('lobbyBtn').hidden = false;
 }
+let repushT = null;
 function hello() { if (client && room) client.publish(room.base + '/hello', JSON.stringify({ id: cid, name: room.name, gm: room.gm, me: '' }), { qos: 0 }); }
 function who() {
   const now = Date.now(), list = Object.values(seen).filter(x => now - x.t < 70000);
