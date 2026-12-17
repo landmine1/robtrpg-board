@@ -153,6 +153,7 @@ button{cursor:pointer}
   <div class="opts">
     <label id="optNWrap">보스 체력 공식 x × n − 1 에서 n = <input type="number" id="optN" min="1" max="20" value="4"></label>
     <label><input type="checkbox" id="optLight" checked> 매 턴 빛 +1 (하우스 룰)</label>
+    <label>배경 <select id="optBg" aria-label="배경"><option value="">자동</option><option value="rail">3호선 승강장</option><option value="ruinsN">12구 폐허 (밤)</option><option value="ruinsR">12구 폐허 (결전)</option><option value="pvp">밤거리</option></select></label>
     <span class="hint" id="hpPreview"></span>
   </div>
   <div class="mysbox" id="mysBox"></div>
@@ -203,7 +204,7 @@ details.sk p{margin:4px 0}
 .tok{position:absolute;transform:translate(-50%,-50%);width:clamp(60px,7.6vw,88px);text-align:center;z-index:2;transition:opacity .4s}#toks .tok.front{z-index:6}
 .tok.boss{width:clamp(84px,10.5vw,122px)}
 .cam{position:absolute;inset:0;transform-origin:0 0}.npl{position:absolute;inset:0;pointer-events:none;z-index:3}.npl .npc{position:absolute;margin:0;text-align:center}.npl .npc.dead{opacity:.4}#toks .tok .np{visibility:hidden!important}#toks .tok .spdb{visibility:hidden}.npl .spdb.spdc{transform:none;z-index:1}.bg{position:absolute;inset:0;transition:filter .45s}.bg svg{display:block;width:100%;height:100%}
-.arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}
+.arena.focus .bg{filter:brightness(.42) saturate(.6) blur(1px)}.arena .floor{opacity:.55}.arena.imgbg .floor{display:none}.bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 72%;display:block;user-select:none;pointer-events:none}
 .tok .fig .sprw{display:flex;align-items:flex-end;justify-content:center;position:relative;width:190%;margin-left:-45%;margin-top:-40%;aspect-ratio:1.9/2.3;transform-origin:50% 100%}.tok.e .fig .sprw{transform:scaleX(-1)}
 .tok .fig .sprw.ghost{position:absolute;left:0;top:0;pointer-events:none}
 .tok .fig .spr{display:block;height:calc(100% * var(--s, 1));width:auto;max-width:none;transform-origin:50% 92%;transition:transform .16s cubic-bezier(.2,.8,.2,1),filter .16s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));user-select:none}
@@ -1934,7 +1935,9 @@ const ARENA = (() => {
     }
   }
   /* ---------- 배경 ---------- */
+  const BG_IMG = { ruinsN:'img/bg_ruins_night.jpg', ruinsR:'img/bg_ruins_dusk.jpg' };
   function bgSvg(kind) {
+    if (BG_IMG[kind]) return `<img class="bgimg" src="${BG_IMG[kind]}" alt="" draggable="false">`;
     if (kind === 'pvp') {
       const bld = Array.from({ length:22 }, (_, i) => { const w = 30 + (i * 37 % 40), h = 90 + (i * 53 % 160), x = i * 48 - 10; let win = ''; for (let yy = 440 - h + 12; yy < 420; yy += 14) for (let xx = x + 5; xx < x + w - 5; xx += 9) if ((xx * 7 + yy * 3) % 5 < 2) win += `<rect x="${xx}" y="${yy}" width="3.5" height="5" fill="#f6d68a" opacity=".55"/>`; return `<rect x="${x}" y="${440 - h}" width="${w}" height="${h}" fill="#141019"/>${win}`; }).join('');
       return `<svg viewBox="0 0 1000 440" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140d22"/><stop offset=".7" stop-color="#3b1d33"/><stop offset="1" stop-color="#5a2a32"/></linearGradient></defs>
@@ -1959,7 +1962,7 @@ const ARENA = (() => {
       <rect x="0" y="260" width="1000" height="180" fill="#1a1517"/></svg>`;
   }
   let bgKind = '';
-  function setBg() { const k = S && S.opts && S.opts.mode === 'pvp' ? 'pvp' : 'rail'; const el = $('bg'); if (el && bgKind !== k) { el.innerHTML = bgSvg(k); bgKind = k; } }
+  function setBg() { const o = (S && S.opts) || {}, k = o.bg || (o.mode === 'pvp' ? 'pvp' : 'rail'); const el = $('bg'); if (el && bgKind !== k) { el.innerHTML = bgSvg(k); bgKind = k; const ar = $('arena'); if (ar) ar.classList.toggle('imgbg', !!BG_IMG[k]); } }
   /* ---------- 카메라 ---------- */
   let camT = 'translate(0px,0px) scale(1)', camScale = 1;
   function cam(ids, scale, dur) {
@@ -2214,6 +2217,7 @@ function renderSetup() {
   const md = setupMode(), pv = md === 'pvp';
   document.querySelectorAll('input[name=mode]').forEach(x => { x.checked = x.value === md; x.disabled = multi && !gmc; });
   $('optLight').checked = setupCfg.light !== false; $('optLight').disabled = multi && !gmc;
+  if ($('optBg')) { $('optBg').value = setupCfg.bg || ''; $('optBg').disabled = multi && !gmc; }
   renderMysBox(pv, gmc);
   const keep = {}; document.querySelectorAll('input[name=pk]').forEach(x => { keep[x.value] = x.checked ? 'a' : ''; });
   document.querySelectorAll('select[name=pk]').forEach(x => { keep[x.dataset.id] = x.value; });
@@ -2258,6 +2262,7 @@ function teamPicks(t) { return [...document.querySelectorAll('select[name=pk]')]
 document.addEventListener('change', e => {
   if (e.target.name === 'mode' && role.gm) { setupCfg.mode = e.target.value; renderSetup(); pushState(); }
   if (e.target.id === 'optLight' && role.gm) { setupCfg.light = e.target.checked; pushState(); }
+  if (e.target.id === 'optBg' && role.gm) { setupCfg.bg = e.target.value; pushState(); }
   if (e.target.matches && e.target.matches('select[name=pk]')) { const c = e.target.closest('.rc'); c.classList.toggle('blue', e.target.value === 'a'); c.classList.toggle('red', e.target.value === 'b'); }
   if (e.target.matches && e.target.matches('[name=pk]') && $('rosterBox').querySelector('.cl-head .hint:last-child')) $('rosterBox').querySelector('.cl-head .hint:last-child').textContent = summary();
 });
@@ -2279,17 +2284,17 @@ $('startBtn').addEventListener('click', () => {
   const P = participants();
   if (setupMode() === 'pvp') {
     if (!P.A.length || !P.B.length) { $('setupNote').textContent = '청팀과 홍팀에 한 명 이상씩 있어야 해요.'; return; }
-    S = E.newBattle(P.A, { mode:'pvp', teamB:P.B, lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'pvp', teamB:P.B, lightRegen: $('optLight').checked, bg: pickBg('pvp') });
   } else if (setupMode() === 'mob') {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
     const made = mobDrafts().map(mobDef), errs = made.flatMap(m => m.errs);
     if (!made.length) { $('setupNote').textContent = '상대할 적을 한 명 이상 만들어 주세요.'; return; }
     if (errs.length) { $('setupNote').textContent = '적 만들기에서 고칠 곳이 있어요: ' + errs.slice(0, 3).join(' / '); return; }
     if (made.reduce((a, m) => a + m.def.count, 0) > 12) { $('setupNote').textContent = '적은 모두 합쳐 12명까지 낼 수 있어요.'; return; }
-    S = E.newBattle(P.A, { mode:'mob', mysUsed:mysUsedList(), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'mob', bg: pickBg('mob', made), mysUsed:mysUsedList(), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
   } else {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
-    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList() });
+    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList(), bg: pickBg('boss') });
   }
   S.bid = Math.random().toString(36).slice(2, 9); lastEvId = 0; picksDocs = {};
   if (NET) for (const r of ROSTER) { const c = preClaim(r.id); if (!c) continue; const uid = S.opts.mode === 'pvp' && c.team === 'b' ? 'b-' + r.id : r.id; if (!S.units[uid]) continue; const d = { pid:c.pid, name:c.name, bid:S.bid, at:Date.now() }; claims[uid] = d; NET.claim(uid, d).catch(() => {}); }
@@ -2965,6 +2970,15 @@ document.addEventListener('click', e => {
 });
 
 
+/* ---------- 배경: GM이 고른 것, 자동이면 상대에 맞춰 ---------- */
+function pickBg(mode, made) {
+  const v = ($('optBg') && $('optBg').value) || setupCfg.bg || '';
+  if (v) return v;
+  if (mode === 'pvp') return 'pvp';
+  if (mode === 'mob') { const nm = (made || []).map(m => (m.def && m.def.n) || m.n || '').join(' ');
+    if (/추노꾼/.test(nm)) return 'ruinsR'; if (/쥐/.test(nm)) return 'ruinsN'; }
+  return 'rail';
+}
 /* ---------- GM 조정 ---------- */
 const ADJ_ST = [['grudge','앙금'],['shell','추진탄'],['bleed','출혈'],['burn','화상'],['rup','파열'],['trem','진동'],['smoke','연기'],['poise','호흡'],['charge','충전'],['frag','취약'],['weak','허약'],['bind','속박'],['para','마비'],['str','힘'],['end','인내'],['haste','신속'],['prot','보호'],['sprot','흐트 보호']];
 function gmTools(u) {
