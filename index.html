@@ -327,7 +327,7 @@ details.sk p{margin:4px 0}
 <script>
 /* 롭티알 시트에서 옮긴 데이터. res: 참/관/타 체력 3글자 + '/' + 흐트러짐 3글자 (F취약 W약점 N보통 E견딤 R내성 I면역)
    주사위 [최소,최대,보정]. f = 효과 문법(엔진 파서 참고). l = 빛 소모. ty = 참/관/타 */
-const GROUPS = { svet: '스베트 사무소', rei: '레이·아오이·스칼릿 쪽' };
+const GROUPS = { svet: '스베트 사무소', rei: '레이·아오이·스칼릿 쪽', guest: '함께 싸우는 NPC' };
 const ROSTER = [
 { id:'adrian', tab:'감블러', grp:'svet', n:'아드리안 웨더비', sub:'4급 해결사', g:'Ⅲ', hp:66, st:48, sp:27, lt:6, spd:0, res:'NNN/NNN',
   w:[{ n:'T사 형식 세이버', ty:'참', d:[[1,6,4]], f:'hit: t.frag3 use: s.dmg3', txt:'적중시 다음 턴 취약 3, 사용시 체력 3 감소' }],
@@ -617,7 +617,19 @@ const ROSTER = [
    { n:'위험한 거래', t:'회피', l:1, f:'mx+1 use: s.charge2 ewin: t.frag2', txt:'회피 최댓값 +1, 사용시 단검(충전) 2, 회피 성공시 상대 다음 턴 취약 2', made:1, pts:'주사위 최댓값 증가 1(2) + 충전 획득 2(2) + 취약 부여 2(6) = 10' },
    { n:'무자비', t:'공격', l:3, f:'areaAll p+1 use: s.charge4 hit: t.bind1', txt:'광역, 위력 +1. 쓰자마자 단검을 흩뿌린다(충전 4), 적중시 다음 턴 속박 1', made:1, pts:'광역(8) + 위력 증가 1(4) + 충전 획득 4(4) + 속박 부여 1(2) = 18' },
    { n:'청산', t:'공격', l:0, mys:1, f:'spend:charge8:p+4 w2 ilg4 amp:bleed3 hit: t.bleed4 win: s.heal3', txt:'신비 기술. 단검(충전) 8 소모시 위력 +4, 가중치 2, 일격 4, 출혈 강화 3, 적중시 출혈 4, 합 승리시 체력 3 회복', made:1, pts:'충전–위력 n=4(8) + 출혈 부여 4(8) + 출혈 강화 3(3) + 공격 가중치 증가 1(4) + 일격 4(4) + 체력 회복 3(3) = 30' },
-   { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:s.hp<=50:p+2 oppP-2 use: s.charge6 hit: t.frag3 win: t.stg1', txt:'신비 기술. 악의 전용. 일격 4, 자신 체력 50% 이하면 위력 +2, 상대 위력 -2, 사용시 단검(충전) 6, 적중시 취약 3, 합 승리시 흐트러짐 피해 1', made:1, pts:'일격 4(4) + 위기 극복 2(2) + 상대 위력 감소 2(8) + 취약 부여 3(9) + 충전 획득 6(6) + 흐트러짐 피해 1(1) = 30' } ] }
+   { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:s.hp<=50:p+2 oppP-2 use: s.charge6 hit: t.frag3 win: t.stg1', txt:'신비 기술. 악의 전용. 일격 4, 자신 체력 50% 이하면 위력 +2, 상대 위력 -2, 사용시 단검(충전) 6, 적중시 취약 3, 합 승리시 흐트러짐 피해 1', made:1, pts:'일격 4(4) + 위기 극복 2(2) + 상대 위력 감소 2(8) + 취약 부여 3(9) + 충전 획득 6(6) + 흐트러짐 피해 1(1) = 30' } ] },
+{ id:'pungwol', tab:'4.5-2장 NPC', grp:'guest', n:'백풍월', sub:'검계 살수', g:'Ⅳ', hp:84, st:60, sp:30, lt:7, spd:0, res:'NNN/NNN',
+  w:[{ n:'환도', ty:'참', d:[[1,7,6]], f:'win: t.bleed2 s.poise2', txt:'합 승리시 출혈 2, 호흡 2' }],
+  c:{ n:'낡은 도포', pa:[1,6,5], gu:[1,6,1], ev:[1,7,8] },
+  pas:'hpLoss30:str:2 hpLoss30:haste:3 wolju brand grudge jinji bleedUse',
+  pasTxt:'풍월주인(시술): 회피 위력 +1, 출혈 이용(합에서 상대에게 출혈이 있으면 위력 +1), 체력 30%를 잃을 때마다 매 턴 힘 1(최대 2)·신속 1(최대 3), 진지 전까지 매 턴 호흡 2·호흡 횟수 1 / 지울 수 없는 낙인: 진지 전까지 매 턴 첫 합 위력 -1 / 앙금: 받은 피해 2당 1(최대 10) / 진지: 체력 절반 이하·아군이 쓰러짐·신비 기술 뒤 발동, 이후 얻는 호흡 위력 2배',
+  mys:{ n:'청풍명월(淸風明月)', cond:'stag', wmod:'mx+2 win: t.bleed3 t.bleedC3 use: s.bleed1', txt:'흐트러진 뒤 발현 (무기형). 최댓값 +2, 합 승리시 출혈 3·출혈 횟수 3 / 사용시 자신 출혈 1' },
+  sk:[
+   { n:'느긋한 칼질', t:'공격', l:1, f:'win: s.poise2 s.poiseC2 t.bleed2', txt:'합 승리시 호흡 2, 호흡 횟수 2, 출혈 2' },
+   { n:'부채 젖히기', t:'회피', l:1, f:'mx+1 win: s.poiseC3 s.haste1', txt:'회피 최댓값 +1 / 합 승리시 호흡 횟수 3, 다음 턴 신속 1' },
+   { n:'스쳐 베기', t:'공격', l:2, f:'x2 mx+1 if:s.poise>=6:p+1 hit1: t.bleed2 hit2: t.bleedC1', txt:'주사위 2개, 최댓값 +1 / 호흡 6 이상이면 위력 +1 / [I] 출혈 2, [II] 출혈 횟수 1' },
+   { n:'풍월', t:'공격', l:3, f:'x3 if:s.poise>=5:p+1 crit2+40 hit1: s.poiseC3 hit3: grudgeBurst1', txt:'주사위 3개 / 호흡 5 이상이면 위력 +1 / [I] 호흡 횟수 3, [II] 크리티컬 피해 +40%, [III] 앙금 터뜨리기(앙금 1당 고정 피해 2)' },
+   { n:'바람이 달을 벤다', t:'공격', l:0, mys:1, f:'x2 ilg4 perS:poise:5/6 crit2+40 hit1: t.bleed5 t.bleedC2 hit2: grudgeBurst1 use: s.jinji1', txt:'신비 기술 (한 장에 한 번). 주사위 2개, 일격 4, 호흡 6당 위력 +1 / [I] 출혈 5·횟수 2, [II] 크리티컬 피해 +40%·앙금 터뜨리기 / 쓰면 곧바로 진지' } ] }
 ];
 
 /* 보스. hpX·stX 는 시트의 x*n-1 공식의 x. 코인 [최소,최대,보정] */
@@ -677,7 +689,7 @@ const SELF_DEF = ['heal','sheal','charge','poise','poiseC','memNext','mem','pw',
 const RES_MUL = { F:2, W:1.5, N:1, E:0.5, R:0.25, I:0 };
 const RES_NAME = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' };
 const TY_IDX = { '참':0, '관':1, '타':2 };
-const ST_NAME = { shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력' };
+const ST_NAME = { shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력', grudge:'앙금' };
 const PAIRED = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
 
 let RNG = Math.random;
@@ -704,7 +716,7 @@ function parseFx(str) {
     if ((m = tok.match(/^if:([st])\.(\w+)(>=|<=|>|<)(\d+):(\w+\d?):$/))) { curCond = { who:m[1], stat:m[2], op:m[3], val:+m[4], trig:m[5], effs:[] }; (P.trig.cond = P.trig.cond || []).push(curCond); continue; }
     if ((m = tok.match(/^ifT:(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:'t', stat:m[1], op:m[2], val:+m[3], mod:m[4], amt:+m[5] }); continue; }
     if ((m = tok.match(/^spend:([a-z]+)(\d+):(.+)$/))) { P.spends.push({ res:m[1], amt:+m[2], mod:parseFx(m[3].replace(/&/g, ' ')).m }); continue; }
-    if ((m = tok.match(/^per([TS]):([a-zA-Z]+):(\d+)$/))) { (P.m.per = P.m.per || []).push({ who:m[1] === 'T' ? 't' : 's', st:m[2], max:+m[3] }); continue; }   // 키워드만큼 위력 (최대)
+    if ((m = tok.match(/^per([TS]):([a-zA-Z]+):(\d+)(?:\/(\d+))?$/))) { (P.m.per = P.m.per || []).push({ who:m[1] === 'T' ? 't' : 's', st:m[2], max:+m[3], div:m[4] ? +m[4] : 1 }); continue; }   // 키워드만큼 위력 (최대)
     if ((m = tok.match(/^eat:([a-zA-Z]+):(\d+)$/))) { push({ who:'t', key:'eat', st:m[1], val:+m[2] }); continue; }   // 키워드 결산
     if ((m = tok.match(/^ifSum:(\w+)\+(\w+)(>=|<=|>|<)(\d+):(p|mx)([+-]\d+)$/))) { P.conds.push({ who:'sum', stat:m[1], stat2:m[2], op:m[3], val:+m[4], mod:m[5], amt:+m[6] }); continue; }   // 자신 X + 대상 Y
     if ((m = tok.match(/^fastP\+?(\d+)$/))) { P.m.fastP = (P.m.fastP || 0) + (+m[1]); continue; }   // 대상보다 빠르면 위력
@@ -733,7 +745,7 @@ function parseFx(str) {
     if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
     if ((m = tok.match(/^res:(\w+?)(\d+)$/))) { P.pas.push({ k:'res', st:m[1], amt:+m[2] }); continue; }
-    if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst'].includes(tok)) {
+    if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst','wolju','brand','grudge','jinji','bleedUse'].includes(tok)) {
       if (['breakDie','burnDmg','burst'].includes(tok)) push({ who:'t', key:tok, val:1 }); else P.pas.push({ k:tok });
       continue;
     }
@@ -817,6 +829,7 @@ function evt(S, e) { S.ev.push(e); }
 /* ---------- 상태 ---------- */
 function addSt(u, key, val, now) {
   if (!val) return;
+  if (key === 'poise' && val > 0 && u.jinji) val *= 2;   // 진지: 얻는 호흡 위력 2배 (횟수는 그대로)
   if (TEMP.includes(key) && !now) { u.nx[key] = (u.nx[key] || 0) + val; return; }
   u.s[key] = Math.max(0, (u.s[key] || 0) + val);
   if (PAIRED[key] && u.s[key] > 0 && !(u.s[PAIRED[key]] > 0)) u.s[PAIRED[key]] = 1;
@@ -911,6 +924,8 @@ function applyEff(S, src, t, e, ctx) {
     case 'breakDie': if (ctx.breakNext) ctx.breakNext(); return;
     case 'healRoll': { const d = rosterById(src.ref).w[0].d[0]; const val = ri(d[0], d[1]) + d[2] + v; const low = t.hp <= t.mhp / 2; healU(S, t, val); logl(S, 'eff', `${src.name} → ${t.name} 체력 ${val} 회복`); if (low && src.ref === 'lucy') { addSt(t, 'scar', 2, true); t.scarCh = v; evt(S, { t:'st', u:t.id, k:'scar', v:2 }); logl(S, 'eff', `  ${t.name}에게 상처 2 (2턴)`); } return; }
     case 'pwNext': addSt(t, 'pw', v, false); return;
+    case 'grudgeBurst': { const n = st(src, 'grudge'); if (!n) return; src.s.grudge = 0; dealRaw(S, t, n * 2, 0, `${src.name}의 앙금 ${n} 터뜨리기`); return; }
+    case 'jinji': setJinji(S, src, '신비 기술을 쓴 뒤'); return;
   }
   if (['bleed','burn','smoke','rup','trem'].includes(k) && t !== src && v > 0) {
     v += (ctx.amp && ctx.amp[k]) || 0;
@@ -924,10 +939,19 @@ function applyEff(S, src, t, e, ctx) {
 function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp = Math.min(u.mhp, u.hp + v); if (u.hp > b) evt(S, { t:'heal', u:u.id, hp:u.hp - b, sg:0, hpA:u.hp, stA:u.st }); }
 
 /* 원시 피해 (상태이상·자해 등) */
+function setJinji(S, u, why) {   // 풍월: 진지 (체력 절반 이하·아군 쓰러짐·신비 기술 뒤)
+  if (!u || u.jinji || !alive(u) || !hasPas(u, 'jinji')) return;
+  u.jinji = true; logl(S, 'big', `${u.name} 진지! (${why}) — 이제부터 얻는 호흡 위력 2배`); evt(S, { t:'sup', u:u.id, n:'진지', tg:[u.id] });
+}
+function gainGrudge(S, u, hp) {   // 풍월: 받은 피해 2당 앙금 1 (최대 10)
+  if (!(hp > 0) || !hasPas(u, 'grudge')) return;
+  u.grudgeAcc = (u.grudgeAcc || 0) + hp; const n = Math.floor(u.grudgeAcc / 2); u.grudgeAcc %= 2;
+  if (n) u.s.grudge = Math.min(10, (u.s.grudge || 0) + n);
+}
 function dealRaw(S, u, hp, stg, why) {
   if (!alive(u)) return;
   if (hp > 0 && st(u, 'painConv') > 0 && /^(출혈|화상)/.test(why || '')) { u.s.painConv--; const h = Math.floor(hp / 2); logl(S, 'eff', `고통 전환: ${u.name} ${why} 피해 ${hp} 대신 체력 ${h} 회복`); healU(S, u, h); return; }
-  if (hp > 0) { u.hp -= hp; u.hit = 1; }
+  if (hp > 0) { u.hp -= hp; u.hit = 1; if (!u.boss) gainGrudge(S, u, hp); }
   if (stg > 0) u.st -= stg;
   if (why) logl(S, 'dmg', `${why}: ${u.name} ${hp ? '체력 -' + hp : ''}${hp && stg ? ', ' : ''}${stg ? '흐트러짐 -' + stg : ''}`);
   evt(S, { t:'dot', u:u.id, hp:Math.max(0, hp), sg:Math.max(0, stg), why:why || '', hpA:Math.max(0, u.hp), stA:Math.max(0, u.st) });
@@ -936,6 +960,7 @@ function dealRaw(S, u, hp, stg, why) {
 function scarEnd(S, u) { const h = 5 + 3 * (u.scarCh || 6); logl(S, 'eff', `상처가 아물어 ${u.name} 체력 ${h} 회복`); healU(S, u, h); }
 function afterDamage(S, u, by) {
   if (u.defib > 0) u.hp = Math.max(u.hp, Math.ceil(u.mhp / 2));
+  if (!u.boss && u.hp > 0 && u.hp <= u.mhp / 2) setJinji(S, u, '체력 절반 이하');
   if (u.mob && u.hp <= 0 && !u.down) {
     u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 쓰러짐`); evt(S, { t:'down', u:u.id });
     kwRelease(S, u); onEnemyOut(S, u, by); return;
@@ -950,6 +975,7 @@ function afterDamage(S, u, by) {
   if (!u.boss && u.hp <= 0 && !u.down) {
     if (hasPas(u, 'defib') && !u.fl.defibUsed) { u.fl.defibUsed = 1; u.hp = Math.ceil(u.mhp / 2); u.defib = 3; addSt(u, 'pw', 3, true); logl(S, 'big', `${u.name}의 긴급 제세동기! 체력 50%로 복귀`); evt(S, { t:'banner', u:u.id, n:'긴급 제세동기!' }); return; }
     u.hp = 0; u.down = true; logl(S, 'big', `${u.name} 전투 불능`); evt(S, { t:'down', u:u.id }); kwRelease(S, u);
+    for (const a of Object.values(S.units)) if (a !== u && !a.boss && a.side === u.side) setJinji(S, a, `${u.name}이(가) 쓰러져`);
     S.obj.failed.includes('allAlive') || S.obj.failed.push('allAlive');
     return;
   }
@@ -964,7 +990,7 @@ function afterDamage(S, u, by) {
     for (const k of Object.keys(S.kw || {})) if (S.kw[k].stagLose && st(u, k)) { logl(S, 'eff', `  ${u.name}의 ${S.kw[k].n} ${st(u, k)} 무너짐`); u.s[k] = 0; }
     kwRelease(S, u);
     if (by && by !== u && (by.mob || !by.boss)) { const sb = pasVal(by, 'stagBind'); if (sb && alive(u)) { addSt(u, 'bind', sb); logl(S, 'eff', `  ${by.name}의 오랏줄: ${u.name} 다음 턴 속박 ${sb}`); } }
-    if (!u.boss && u.ref === 'yoruka') u.mys = true;
+    if (!u.boss && (u.ref === 'yoruka' || ((rosterById(u.ref) || {}).mys || {}).cond === 'stag')) u.mys = true;
   }
 }
 function onEnemyOut(S, u, by) {
@@ -1057,6 +1083,8 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
     const cn = c => c.who === 'sum' ? `${ST_NAME[c.stat] || c.stat}+상대 ${ST_NAME[c.stat2] || c.stat2}` : (c.who === 't' ? '상대 ' : '') + (c.stat === 'hp' ? '체력' : c.stat === 'stag' ? '흐트러짐' : ST_NAME[c.stat] || c.stat);
     for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, cn(c) + ' 조건');
     if (!u.boss || u.mob) for (const c of pasOf(u).conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, '패시브(' + cn(c) + ')');
+    if (A.brandPen && !u.jinji) add(-1, '지울 수 없는 낙인');
+    if (!u.boss && oppA && opp && st(opp, 'bleed') > 0 && hasPas(u, 'bleedUse')) add(1, '출혈 이용');
   }
   add(st(u, 'pw'), '지원');
   if (!u.boss || u.mob) {
@@ -1068,7 +1096,7 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   }
   if (isAtk) for (const [k, w] of Object.entries(S.kw || {})) if (w.atkDn && st(u, k) > 0) add(-w.atkDn, w.n);
   if (A.mods.fastP && opp) { const os = oppA && oppA.spd != null ? oppA.spd : Math.max(0, ...(opp.spdDice || [])); if ((A.spd || 0) > os) add(A.mods.fastP, '대상보다 빠름'); }
-  for (const q of A.mods.per || []) { const w = q.who === 't' ? opp : u; if (w) add(Math.min(q.max, st(w, q.st)), (q.who === 't' ? '대상 ' : '') + (ST_NAME[q.st] || q.st)); }
+  for (const q of A.mods.per || []) { const w = q.who === 't' ? opp : u; if (w) add(Math.min(q.max, Math.floor(st(w, q.st) / (q.div || 1))), (q.who === 't' ? '대상 ' : '') + (ST_NAME[q.st] || q.st) + (q.div > 1 ? ` ${q.div}당` : '')); }
   if (A.ilgOn) add(A.mods.ilg, '일격');
   if (A.spendP) add(A.spendP, '소모');
   return { p, parts };
@@ -1108,6 +1136,8 @@ function startRound(S) {
     } else {
       const r = rosterById(u.ref), P = pasOf(u);
       for (const q of P.pas.filter(q => q.k === 'hpLoss')) { const steps = Math.min(q.max, Math.floor((u.mhp - u.hp) / u.mhp * 100 / q.pct)); if (steps > 0) addSt(u, q.to, steps, true); }
+      u.brandUsed = false;
+      if (hasPas(u, 'wolju') && !u.jinji) { addSt(u, 'poise', 2, true); addSt(u, 'poiseC', 1, true); logl(S, 'eff', `${u.name}의 풍월주인: 호흡 2, 호흡 횟수 1`); }
       const rp = parseFx(r.pas || ''); runEffs(S, u, u, rp.trig.round || [], {});
       if (hasPas(u, 'calmHeal') && !u.hit && S.round > 1) { healU(S, u, 1); u.st = Math.min(u.mst, u.st + 1); }
       if (st(u, 'scar') > 0 && S.round > 1) { const ch = u.scarCh || 6; dealRaw(S, u, 3 + ch, 0, '상처'); if (alive(u) && st(u, 'scar') > 0) { u.s.scar--; if (!u.s.scar) scarEnd(S, u); } }
@@ -1376,6 +1406,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     { u:ua, A, dice:A.dice.slice(), unb:[], pen:0, guard:0, key:'a' },
     { u:ub, A:B, dice:B.dice.slice(), unb:[], pen:0, guard:0, key:'b' }
   ];
+  for (const sd of sides) if (!sd.u.boss && hasPas(sd.u, 'brand') && !sd.u.jinji && !sd.u.brandUsed) { sd.A.brandPen = 1; sd.u.brandUsed = true; }
   let cnt = 0, ties = 0, ewA = 0, ewB = 0;
   while (sides[0].dice.length && sides[1].dice.length && canAct(ua) && canAct(ub) && cnt < 24) {
     cnt++;
@@ -1520,6 +1551,7 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   const smk = hp > 0 ? smoke : 0;
   hp = Math.floor(hp * pct / 100); sg = Math.floor(sg * pct / 100);
   t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
+  if (!t.boss) gainGrudge(S, t, hp);
   const resTxt = t.stag ? '흐트러짐 상태(×2)' : `${RES_NAME[res[ty]]}`;
   logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''})`);
   evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
@@ -1588,6 +1620,7 @@ const FIG = (() => {
     blue:    { b:'f', hs:'long',  hc:'#d9dde3', ec:'#3a8fe0', o:'coat', c1:'#1f2742', c2:'#1a2036', c3:'#3d8fe8', wp:'cane' },
     miyaka:  { b:'f', hs:'long',  hc:'#1a1416', ec:'#8f2a33', o:'robe',    c1:'#9c2430', c2:'#2a1416', c3:'#e7c46a', wp:'katana' },
     flow:    { b:'f', hs:'mlong', hc:'#18181d', ec:'#7ec8ff', o:'coat', c1:'#2b2f3f', c2:'#1a1c24', c3:'#ff7ab8', wp:'sword' },
+    pungwol: { b:'f', hs:'pony',  hc:'#141216', ec:'#c22a30', o:'coat',    c1:'#1a1a1f', c2:'#0f0f12', c3:'#e6e1d6', wp:'dao' },
     dachia:  { b:'f', hs:'messy', hc:'#2f9c94', ec:'#e0b43c', o:'coat',    c1:'#3b2f2a', c2:'#1d1816', c3:'#c79a52', wp:'club' },
     anna:    { b:'f', hs:'braid', hc:'#eeeae4', ec:'#8a3fa8', o:'dress',   c1:'#1c1418', c2:'#3a1c28', c3:'#b23a5a', wp:'rapier' },
     human:   { b:'m', hs:'curly', hc:'#5a4636', glasses:1, o:'padding', c1:'#4b5a46', c2:'#2a2e28', c3:'#e2d9c3', wp:'sword' },
@@ -2691,7 +2724,7 @@ function renderTeam(ids, el) {
     const cl = claimOf(id);
     const who = cl ? (cl.pid === myPid ? '<span class="tag mine">내 캐릭터</span>' : `<span class="tag">${esc(cl.name)} 조작 중</span>`) : (role.mode === 'multi' ? '<span class="tag free">빈 자리</span>' : '');
     const ready = E.canAct(u) && isReady(id) ? '<span class="tag rdy">준비 완료</span>' : '';
-    const head = `<h3>${esc(u.name)} <small>${esc(r.tab)} · ${esc(r.g)} · ${esc(r.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.mys && r.mys ? `<span class="tag mys">신비 ${esc(r.mys.n)}</span>` : ''}${who}${ready}</h3>`;
+    const head = `<h3>${esc(u.name)} <small>${esc(r.tab)} · ${esc(r.g)} · ${esc(r.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.mys && r.mys ? `<span class="tag mys">신비 ${esc(r.mys.n)}</span>` : ''}${u.jinji ? '<span class="tag mys">진지</span>' : ''}${who}${ready}</h3>`;
     if (!see) {
       const filled = pk.slots.filter(x => x && x.sk).length;
       return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}${bars(u, side === 'enemy' ? 'e' : 'a')}${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
