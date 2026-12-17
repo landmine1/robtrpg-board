@@ -941,7 +941,7 @@ function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp 
 /* 원시 피해 (상태이상·자해 등) */
 function setJinji(S, u, why) {   // 풍월: 진지 (체력 절반 이하·아군 쓰러짐·신비 기술 뒤)
   if (!u || u.jinji || !alive(u) || !hasPas(u, 'jinji')) return;
-  u.jinji = true; logl(S, 'big', `${u.name} 진지! (${why}) — 이제부터 얻는 호흡 위력 2배`); evt(S, { t:'sup', u:u.id, n:'진지', tg:[u.id] });
+  u.jinji = true; logl(S, 'big', `${u.name} 진지! (${why}) — 이제부터 얻는 호흡 위력 2배`);
 }
 function gainGrudge(S, u, hp) {   // 풍월: 받은 피해 2당 앙금 1 (최대 10)
   if (!(hp > 0) || !hasPas(u, 'grudge')) return;
@@ -1327,9 +1327,9 @@ function runAssists(S, u, A, t, spd) {
     if (ally) { used.add(ally); assistAttack(S, ally, t); }
   }
 }
-function doOneSided(S, a) {
+function doOneSided(S, a, Apre) {
   const u = S.units[a.uid];
-  const A = prepAction(S, a); if (!A) return;
+  const A = Apre || prepAction(S, a); if (!A) return;
   if (!alive(u)) return;
   if (A.kind === '행동' || !A.dice.length) {
     logl(S, 'act', `${u.name} [${a.spd}] 「${A.name}」`);
@@ -1351,6 +1351,7 @@ function doOneSided(S, a) {
   tgts.forEach((t, k) => {
     if (!alive(u) || !alive(t)) return;
     const R = k === 0 || A.mods.area ? pickReaction(S, t, u, k === 0 ? a.id : null) : null;
+    if (!alive(t)) return;   // 리액션하다 출혈로 쓰러지면 공격할 대상이 없다
     const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
     if (R && R.counter) { evt(S, { t:'react', u:t.id, n:'반격', k:'반격', vs:u.id, na:AA.dice.length, nb:0 }); evt(S, { t:'charge', u:u.id, tgt:t.id }); logl(S, 'eff', `  ${t.name} 반격 태세: 받는 피해 20% 감소`); hitSeq(S, u, AA, t, { cut:0.2 }); counterHit(S, t, u); }
     else if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
@@ -1389,7 +1390,9 @@ function pickReaction(S, t, att, actId) {
 function doClash(S, a, b) {
   const ua = S.units[a.uid], ub = S.units[b.uid];
   const A = prepAction(S, a), B = prepAction(S, b);
-  if (!A || !B) { if (A) doOneSided(S, a); if (B) doOneSided(S, b); return; }
+  if (!A || !B) { if (A) doOneSided(S, a, A); if (B) doOneSided(S, b, B); return; }
+  // 행동을 준비하다 출혈 등으로 한쪽이 쓰러지거나 흐트러지면 합은 열리지 않고 남은 쪽만 행동
+  if (!canAct(ua) || !canAct(ub)) { if (canAct(ua)) doOneSided(S, a, A); else if (canAct(ub)) doOneSided(S, b, B); return; }
   logl(S, 'act', `합! ${ua.name} [${a.spd}] 「${A.name}」 vs ${ub.name} [${b.spd}] 「${B.name}」`);
   evt(S, { t:'clash', a:{ u:ua.id, n:A.name, q:quoteOf(ua, A.name), k:A.kind, nd:A.dice.length, spd:a.spd }, b:{ u:ub.id, n:B.name, q:quoteOf(ub, B.name), k:B.kind, nd:B.dice.length, spd:b.spd } });
   fireTrig(S, ua, A, ub, 'use', {}); fireTrig(S, ub, B, ua, 'use', {});
@@ -1433,13 +1436,8 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     fireTrig(S, L.u, L.A, W.u, 'lose' + (lost.i + 1), {});
     if (W.A.trig.win && W.A.trig.win.some(e => e.key === 'breakDie') && L.dice.length) { L.dice.shift(); evt(S, { t:'break', u:L.u.id }); logl(S, 'eff', `  ${W.u.name}: 상대 주사위 하나 추가 파괴`); }
     L.endWin = false;
-    // 회피가 아닌 수비 주사위(방어·패링)는 이겨도 다시 쓰지 않는다 (림버스의 방어·반격처럼)
-    if (W.A.kind === '방어' || W.A.kind === '패링') {
-      const used = W.dice.shift(); W.endWin = !W.dice.length;
-      evt(S, { t:'break', u:W.u.id, used:1 });
-      if (W.A.kind === '패링' && alive(L.u)) { const hv = Math.floor(vW / 2); logl(S, 'eff', `  ${W.u.name} 패링 성공: 피해와 디버프를 받지 않고 상대 흐트러짐 ${hv} (나온 값 ${vW}의 절반)`); if (hv) dealRaw(S, L.u, 0, hv, '패링'); }
-      logl(S, 'eff', `  ${W.u.name}의 ${W.A.kind} 주사위는 한 번 쓰고 끝`);
-    }
+    // 방어·패링도 공격처럼 이긴 주사위는 남아서 상대의 다음 주사위와 계속 합한다 (지면 그때 깨짐)
+    if (W.A.kind === '패링' && alive(L.u)) { const hv = Math.floor(vW / 2); logl(S, 'eff', `  ${W.u.name} 패링 성공: 피해와 디버프를 받지 않고 상대 흐트러짐 ${hv} (나온 값 ${vW}의 절반)`); if (hv) dealRaw(S, L.u, 0, hv, '패링'); }
   }
   const [X, Y] = sides;
   // 합 도중 흐트러지면 그 기술은 거기서 끝: 남은 주사위(파괴 불가 포함)는 버려지고, 상대가 남은 주사위로 이긴다
@@ -1465,6 +1463,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
         logl(S, 'eff', `  ${win.A.mods.area ? '광역' : '가중치 ' + win.A.w}: ${win.u.name} → ${f.name}도 공격`);
         const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)) });
         const R = win.A.mods.area ? pickReaction(S, f, win.u) : null;
+        if (!alive(f)) continue;
         if (R) { evt(S, { t:'react', u:f.id, n:R.name, k:R.kind, vs:win.u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, win.u, AA, f, R, true); }
         else { evt(S, { t:'charge', u:win.u.id, tgt:f.id }); hitSeq(S, win.u, AA, f, {}); }
       }
