@@ -1415,12 +1415,14 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     cnt++;
     const [X, Y] = sides, dX = X.dice[0], dY = Y.dice[0];
     const pX = powerOf(S, X.u, X.A, Y.u, Y.A, X.A.kind === '공격'), pY = powerOf(S, Y.u, Y.A, X.u, X.A, Y.A.kind === '공격');   // 패링·방어·회피는 수비 위력(인내)을 받는다
-    const rX = rollDie(S, X.u, dX, X.A), rY = rollDie(S, Y.u, dY, Y.A);
+    const mxCut = (Z, d) => Z.mxPen ? Object.assign({}, d, { mx:Math.max(d.mn, d.mx - Z.mxPen) }) : d;   // 방어·패링 재사용: 최댓값 감소
+    const rX = rollDie(S, X.u, mxCut(X, dX), X.A), rY = rollDie(S, Y.u, mxCut(Y, dY), Y.A);
     const vX = Math.max(0, rX.raw + dX.b + pX.p - X.pen), vY = Math.max(0, rY.raw + dY.b + pY.p - Y.pen);
     goldDie(S, X.u, rX.raw); goldDie(S, Y.u, rY.raw);
     const w = vX > vY ? 'a' : vY > vX ? 'b' : '=';
-    evt(S, { t:'ex', n:cnt, a:{ u:X.u.id, v:vX, d:`${dX.mn}~${rX.mx}+${dX.b}`, p:pX.parts.concat(X.pen ? ['-' + X.pen + ' 재사용'] : []), left:X.dice.length }, b:{ u:Y.u.id, v:vY, d:`${dY.mn}~${rY.mx}+${dY.b}`, p:pY.parts.concat(Y.pen ? ['-' + Y.pen + ' 재사용'] : []), left:Y.dice.length }, w });
-    logl(S, 'roll', `  합 ${cnt}회: ${X.u.name} ${dX.mn}~${rX.mx}+${dX.b}→${vX} vs ${Y.u.name} ${dY.mn}~${rY.mx}+${dY.b}→${vY} : ${w === 'a' ? X.u.name + ' 승' : w === 'b' ? Y.u.name + ' 승' : '무승부'}`);
+    evt(S, { t:'ex', n:cnt, a:{ u:X.u.id, v:vX, d:`${dX.mn}~${rX.mx}+${dX.b}`, p:pX.parts.concat(X.pen ? ['-' + X.pen + ' 재사용' + (X.mxPen ? ' (최댓값 -' + X.mxPen + ')' : '')] : []), left:X.dice.length }, b:{ u:Y.u.id, v:vY, d:`${dY.mn}~${rY.mx}+${dY.b}`, p:pY.parts.concat(Y.pen ? ['-' + Y.pen + ' 재사용' + (Y.mxPen ? ' (최댓값 -' + Y.mxPen + ')' : '')] : []), left:Y.dice.length }, w });
+    const rp = Z => Z.pen ? ` (재사용 위력 -${Z.pen}${Z.mxPen ? `·최댓값 -${Z.mxPen}` : ''})` : '';
+    logl(S, 'roll', `  합 ${cnt}회: ${X.u.name} ${dX.mn}~${rX.mx}+${dX.b}${rp(X)}→${vX} vs ${Y.u.name} ${dY.mn}~${rY.mx}+${dY.b}${rp(Y)}→${vY} : ${w === 'a' ? X.u.name + ' 승' : w === 'b' ? Y.u.name + ' 승' : '무승부'}`);
     if (w === '=') { if (++ties >= 3) { X.dice.shift(); Y.dice.shift(); ties = 0; evt(S, { t:'break', u:X.u.id }); evt(S, { t:'break', u:Y.u.id }); } continue; }
     ties = 0;
     const W = w === 'a' ? X : Y, L = w === 'a' ? Y : X, vW = w === 'a' ? vX : vY, vL = w === 'a' ? vY : vX;
@@ -1437,6 +1439,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (W.A.trig.win && W.A.trig.win.some(e => e.key === 'breakDie') && L.dice.length) { L.dice.shift(); evt(S, { t:'break', u:L.u.id }); logl(S, 'eff', `  ${W.u.name}: 상대 주사위 하나 추가 파괴`); }
     L.endWin = false;
     // 방어·패링도 공격처럼 이긴 주사위는 남아서 상대의 다음 주사위와 계속 합한다 (지면 그때 깨짐)
+    if (W.A.kind === '방어' || W.A.kind === '패링') { W.pen++; W.mxPen = (W.mxPen || 0) + 1; }   // 이겨서 다시 쓸 때마다 위력 −1, 최댓값 −1 (회피는 위력만)
     if (W.A.kind === '패링' && alive(L.u)) { const hv = Math.floor(vW / 2); logl(S, 'eff', `  ${W.u.name} 패링 성공: 피해와 디버프를 받지 않고 상대 흐트러짐 ${hv} (나온 값 ${vW}의 절반)`); if (hv) dealRaw(S, L.u, 0, hv, '패링'); }
   }
   const [X, Y] = sides;
