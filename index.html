@@ -348,7 +348,7 @@ const ROSTER = [
   pas:'', pasTxt:'',
   mys:{ n:'引揚(인양)', cond:'always', txt:'상시 발현 (의상형)' },
   sk:[
-   { n:'괴혈병 치료제', t:'방어', l:1, f:'ign2 win: s.heal2 s.sheal2', txt:'방어 발동시 체력·흐트러짐 회복 2, 상태이상 무시' },
+   { n:'괴혈병 치료제', t:'방어', l:1, f:'ign2 win: s.heal2 s.sheal2', txt:'합 승리시 체력·흐트러짐 회복 2, 상태이상 무시' },
    { n:'화공(火攻)', t:'공격', l:1, f:'hit: t.burnC4 use: s.burn3', txt:'적중시 화상 횟수 +4 / 사용시 자신 화상 3' },
    { n:'보급선', t:'공격', l:1, f:'use: s.heal5 s.sheal5', txt:'사용시 체력·흐트러짐 5 회복' },
    { n:'화약통', t:'공격', l:2, f:'w3 hit: t.burnC3 use: s.burn3', txt:'가중치 3, 적중시 화상 횟수 +3 / 자신 화상 3' },
@@ -452,7 +452,7 @@ const ROSTER = [
    { n:'내장 보존', t:'공격', l:2, f:'x3 if:t.burn>=8:p+4 amp:bleed2 use: s.bind4 hit1: t.para1 hit2: t.bleed1 hit3: t.bleed1', txt:'주사위 3개, 대상 화상 8 이상이면 위력 +4, 마비 1, 출혈 1·1' },
    { n:'잔열된 애정', t:'공격', l:1, f:'x2 if:t.bleed>=5:p+2 use: s.burnC2 hit1: t.bleed2 hit2: t.burnC2', txt:'주사위 2개, 대상 출혈 5 이상이면 위력 +2, 출혈 2, 화상 횟수 2' },
    { n:'이또한 미식입니다.', t:'공격', l:0, mys:1, f:'if:t.rup>=7:p+3 if:t.bleed>=7:p+3 if:t.burn>=7:p+3 hit: s.heal5 s.sheal5', txt:'신비 기술. 대상 파열·출혈·화상 7 이상마다 위력 +3, 적중시 체력·흐트러짐 5 회복' },
-   { n:'눈알 적출', t:'방어', l:0, mys:1, f:'use: s.bleedC2 s.str3 win: t.seal', txt:'신비 기술. 다음 턴 힘 3, 방어 발동시 봉인 / 자신 출혈 횟수 2' } ],
+   { n:'눈알 적출', t:'방어', l:0, mys:1, f:'use: s.bleedC2 s.str3 win: t.seal', txt:'신비 기술. 다음 턴 힘 3, 합 승리시 봉인 / 자신 출혈 횟수 2' } ],
   sup:{ n:'눈사탕 보급', tgt:'slow2', onKill:1, f:'pw1', txt:'적 처치 시 속도가 느린 아군 2명 다음 턴 합 위력 +1' },
   gift:{ n:'금으로 각인된 주사위', f:'goldDie', txt:'합 주사위가 1이면 다음 턴 힘 2, 2면 힘 1' } },
 
@@ -526,10 +526,10 @@ const ROSTER = [
   mys:{ n:'맑은 하늘', cond:'always', txt:'상시 발현 (의상형)' },
   sk:[
    { n:'충전 역장', t:'공격', l:1, f:'mx+2 hit: ?charge10 a.prot2 a.sprot2', txt:'최댓값 +2, 적중시 충전 10 소모해 아군 보호 2, 흐트러짐 보호 2' },
-   { n:'충격 흡수', t:'방어', l:1, f:'win: s.charge8', txt:'방어 발동시 충전 8' },
+   { n:'충격 흡수', t:'방어', l:1, f:'win: s.charge8', txt:'합 승리시 충전 8' },
    { n:'오버플로우', t:'공격', l:2, f:'p+1 use: ?charge12 areaAll hit: ?charge6 t.disarm3', txt:'충전 12 소모해 광역, 적중시 충전 6 소모해 무장해제 3' },
    { n:'Re:Current', t:'공격', l:4, f:'spend:charge5:x2 spend:charge7:p+5 hit: t.weak1', txt:'충전 5 소모 2연속(위력 -2), 충전 7 소모 위력 +5, 적중시 허약 1' },
-   { n:'지켜 드릴게요, 반드시..!', t:'방어', l:0, mys:1, f:'mx+3 p+2 win: stg6 rei.end2 use: s.frag2', txt:'신비 기술. 최댓값 +3, 위력 +2, 방어 발동시 흐트러짐 6, 아군(레이 우선) 인내 2' } ],
+   { n:'지켜 드릴게요, 반드시..!', t:'방어', l:0, mys:1, f:'mx+3 p+2 win: stg6 rei.end2 use: s.frag2', txt:'신비 기술. 최댓값 +3, 위력 +2, 합 승리시 흐트러짐 6, 아군(레이 우선) 인내 2' } ],
   sup:{ n:'조수는 혼자 두지 않아요', tgt:'low', from:1, every:1, at:'end', f:'heal3', txt:'매 턴 끝에 체력이 가장 낮은 아군 체력 3 회복' } },
 
 { id:'scarlet', tab:'스칼릿[4장]', grp:'rei', n:'스칼릿', sub:'혈귀(5권속)', g:'Ⅳ', hp:84, st:52, sp:21, lt:7, spd:1, res:'NNN/NNN',
@@ -689,7 +689,7 @@ const SELF_DEF = ['heal','sheal','charge','poise','poiseC','memNext','mem','pw',
 const RES_MUL = { F:2, W:1.5, N:1, E:0.5, R:0.25, I:0 };
 const RES_NAME = { F:'취약', W:'약점', N:'보통', E:'견딤', R:'내성', I:'면역' };
 const TY_IDX = { '참':0, '관':1, '타':2 };
-const ST_NAME = { shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력', grudge:'앙금', shield:'임시 체력' };
+const ST_NAME = { shell:'추진탄', scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', para:'마비', frag:'취약', weak:'허약', disarm:'무장해제', bind:'속박', haste:'신속', str:'힘', end:'인내', prot:'보호', sprot:'흐트러짐 보호', dmgUp:'피해량 증가', dmgDn:'피해량 감소', seal:'봉인', pw:'위력', dmgPct:'피해%', oppPw:'상대 위력 감소', atkBurnC:'공격시 화상 횟수', regen:'재생', pwNext:'예약 위력', grudge:'앙금' };
 const PAIRED = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' };
 
 let RNG = Math.random;
@@ -901,7 +901,6 @@ function runEffs(S, src, tgt, effs, ctx) {
 function applyEff(S, src, t, e, ctx) {
   const k = e.key; let v = e.val;
   if (!t || (!alive(t) && k !== 'heal')) return;
-  if (t._shBlk && t !== src) return;   // 임시 체력이 남아 이 공격의 효과는 막힘
   if (ctx.ign2 && t !== src && t.side !== src.side) return; // 상태이상 무시 (상대가 부여)
   switch (k) {
     case 'heal': healU(S, t, v); return;
@@ -940,32 +939,6 @@ function applyEff(S, src, t, e, ctx) {
 function healU(S, u, v) { if (!alive(u) || v <= 0) return; const b = u.hp; u.hp = Math.min(u.mhp, u.hp + v); if (u.hp > b) evt(S, { t:'heal', u:u.id, hp:u.hp - b, sg:0, hpA:u.hp, stA:u.st }); }
 
 /* 원시 피해 (상태이상·자해 등) */
-/* ---------- 방어 (시트 규칙): 합하지 않고, 나온 값만큼 그 턴 동안 임시 체력 ---------- */
-// 모든 피해(공격·상태·고정)와 흐트러짐 피해를 먼저 받는다. 남은 값을 돌려준다.
-function absorbShield(t, hp, sg) {
-  const sh = st(t, 'shield'); if (!(sh > 0) || (hp <= 0 && sg <= 0)) return { hp, sg, ab:0, left:sh };
-  const ab = Math.min(sh, Math.max(hp, sg)); t.s.shield = sh - ab;
-  return { hp:Math.max(0, hp - ab), sg:Math.max(0, sg - ab), ab, left:t.s.shield };
-}
-function gainShield(S, u, A, opp) {
-  let tot = 0, txt = [];
-  for (const d of A.dice) {
-    const p = powerOf(S, u, A, opp || null, null, false), r = rollDie(S, u, d, A);
-    const v = Math.max(0, r.raw + d.b + p.p); tot += v; txt.push(`${d.mn}~${r.mx}+${d.b}→${v}`);
-  }
-  u.s.shield = (u.s.shield || 0) + tot;
-  logl(S, 'eff', `  ${u.name} 방어 「${A.name}」: ${txt.join(', ')} → 임시 체력 +${tot} (이번 턴 동안${u.s.shield > tot ? `, 모두 ${u.s.shield}` : ''})`);
-  evt(S, { t:'shield', u:u.id, v:tot, sh:u.s.shield });
-  return tot;
-}
-// 이번 턴에 이 캐릭터를 노리는 적의 공격이 있는가 (없으면 방어는 발동하지 않음)
-function attackedThisTurn(S, u) {
-  if (u._atkR === S.round) return true;   // 이미 공격받았거나
-  return (S._acts || []).some(x => { const o = S.units[x.uid]; if (!o || o.side === u.side) return false;
-    let sk; try { sk = skillOf(o, x.ref); } catch (e) { return false; }
-    if ((sk.t || '공격') !== '공격') return false;
-    return x.tgt === u.id || !!(sk.P && sk.P.m && sk.P.m.area); });
-}
 function setJinji(S, u, why) {   // 풍월: 진지 (체력 절반 이하·아군 쓰러짐·신비 기술 뒤)
   if (!u || u.jinji || !alive(u) || !hasPas(u, 'jinji')) return;
   u.jinji = true; logl(S, 'big', `${u.name} 진지! (${why}) — 이제부터 얻는 호흡 위력 2배`);
@@ -978,7 +951,6 @@ function gainGrudge(S, u, hp) {   // 풍월: 받은 피해 2당 앙금 1 (최대
 function dealRaw(S, u, hp, stg, why) {
   if (!alive(u)) return;
   if (hp > 0 && st(u, 'painConv') > 0 && /^(출혈|화상)/.test(why || '')) { u.s.painConv--; const h = Math.floor(hp / 2); logl(S, 'eff', `고통 전환: ${u.name} ${why} 피해 ${hp} 대신 체력 ${h} 회복`); healU(S, u, h); return; }
-  { const z = absorbShield(u, Math.max(0, hp), Math.max(0, stg)); if (z.ab) { logl(S, 'eff', `  ${u.name}의 임시 체력이 ${why || '피해'} ${z.ab}만큼 막음 (남은 ${z.left})`); evt(S, { t:'shieldHit', u:u.id, ab:z.ab, left:z.left }); } hp = z.hp; stg = z.sg; }
   if (hp > 0) { u.hp -= hp; u.hit = 1; if (!u.boss) gainGrudge(S, u, hp); }
   if (stg > 0) u.st -= stg;
   if (why && (hp > 0 || stg > 0)) logl(S, 'dmg', `${why}: ${u.name} ${hp ? '체력 -' + hp : ''}${hp && stg ? ', ' : ''}${stg ? '흐트러짐 -' + stg : ''}`);
@@ -1261,19 +1233,15 @@ function resolveRound(S) {
     u.reactBy = (pk.reactBy && typeof pk.reactBy === 'object') ? pk.reactBy : {};   // 공격마다 고른 수비
   }
   for (const it of S.intents) acts.push({ id:it.id, uid:it.uid, spd:it.spd, ref:it.ref, tgt:it.tgt, side:'enemy', intent:1 });
-  S._acts = acts;
-  const kindOfAct = x => { try { return skillOf(S.units[x.uid], x.ref).t || '공격'; } catch (e) { return '공격'; } };
-  for (const x of acts) x.kind = kindOfAct(x);
-  // 합 짝짓기 (방어는 합하지 않는다: 그 차례에 임시 체력을 얻음)
+  // 합 짝짓기
   const byId = Object.fromEntries(acts.map(a => [a.id, a]));
   for (const a of acts.filter(x => x.clash && byId[x.clash]).sort((x, y) => y.spd - x.spd)) {
     const b = byId[a.clash]; if (a.pair || b.pair || b.side === a.side) continue;
-    if (a.kind === '방어' || b.kind === '방어') { if (!a.intent) logl(S, 'note', `${S.units[a.uid].name} [${a.spd}]: ${a.kind === '방어' ? '방어는' : '상대가 방어라'} 합하지 않아요${a.kind === '방어' ? '' : ' → 일방 공격'}`); a.noteDone = 1; continue; }
     const ok = b.intent ? canClash(S, a.uid, a.spd, S.intents.find(x => x.id === b.id)) : (a.spd >= b.spd || b.clash === a.id || b.tgt === a.uid);
     if (ok) { a.pair = b.id; b.pair = a.id; }
   }
   // 고른 합이 안 걸린 이유를 기록
-  for (const a of acts.filter(x => x.clash && !x.pair && !x.intent && !x.noteDone)) {
+  for (const a of acts.filter(x => x.clash && !x.pair && !x.intent)) {
     const b = byId[a.clash], nm = S.units[a.uid].name;
     const why = !b ? '상대가 그 주사위로 아무 행동도 고르지 않았어요' : b.pair ? '그 주사위는 이미 다른 합에 걸렸어요' : '상대 주사위가 더 빠르고, 나를 노리지도 않았어요';
     logl(S, 'note', `${nm} [${a.spd}]: 합 불발 (${why}) → 일방 공격`);
@@ -1368,14 +1336,6 @@ function doOneSided(S, a, Apre) {
     evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd });
     fireTrig(S, u, A, S.units[a.tgt], 'use', {}); evt(S, { t:'end' }); return;
   }
-  if (A.kind === '방어') {   // 그 주사위 차례: 이번 턴에 나를 노리는 적의 공격이 있으면 발동
-    if (!attackedThisTurn(S, u)) { logl(S, 'note', `${u.name} [${a.spd}] 「${A.name}」: 공격해 오는 적이 없어 방어가 발동하지 않음`); return; }
-    const opp = (S._acts || []).map(x => S.units[x.uid]).find(o => o && o.side !== u.side && alive(o)) || null;
-    logl(S, 'act', `${u.name} [${a.spd}] 「${A.name}」 방어`);
-    evt(S, { t:'skill', u:u.id, n:A.name, q:quoteOf(u, A.name), k:A.kind, spd:a.spd });
-    fireTrig(S, u, A, opp, 'use', {}); gainShield(S, u, A, opp); fireTrig(S, u, A, opp, 'win', {}); fireTrig(S, u, A, opp, 'ewin', {});
-    evt(S, { t:'end' }); return;
-  }
   if (A.kind !== '공격') { fireTrig(S, u, A, null, 'use', {}); logl(S, 'note', `${u.name}의 수비 기술이 짝을 못 찾아 효과만 적용`); return; }
   let main = S.units[a.tgt];
   const foes = (u.side === 'ally' ? S.enemies : S.allies).map(i => S.units[i]).filter(alive);
@@ -1393,7 +1353,6 @@ function doOneSided(S, a, Apre) {
     const R = k === 0 || A.mods.area ? pickReaction(S, t, u, k === 0 ? a.id : null) : null;
     if (!alive(t) || !canAct(u)) return;   // 리액션하다 출혈로 쓰러지면 공격할 대상이 없다 (공격하던 쪽이 쓰러져도 끝)
     const AA = Object.assign({}, A, { dice:A.dice.map(d => Object.assign({}, d)) });
-    if (R && R.kind === '방어') { gainShield(S, t, R, u); evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); return; }   // 방어 리액션: 합 없이 임시 체력
     if (R && R.counter) { evt(S, { t:'react', u:t.id, n:'반격', k:'반격', vs:u.id, na:AA.dice.length, nb:0 }); evt(S, { t:'charge', u:u.id, tgt:t.id }); logl(S, 'eff', `  ${t.name} 반격 태세: 받는 피해 20% 감소`); hitSeq(S, u, AA, t, { cut:0.2 }); counterHit(S, t, u); }
     else if (R) { evt(S, { t:'react', u:t.id, n:R.name, k:R.kind, vs:u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, u, AA, t, R, true); }
     else { evt(S, { t:'charge', u:u.id, tgt:t.id }); hitSeq(S, u, AA, t, {}); }
@@ -1446,7 +1405,6 @@ function doClash(S, a, b) {
 }
 /* 림버스식 합: 진 쪽 주사위가 하나씩 깨지고, 이긴 주사위는 남아서 다음 주사위와 다시 붙는다 */
 function clashSeq(S, ua, A, ub, B, isReaction) {
-  if (A.kind === '공격' && ua.side !== ub.side) ub._atkR = S.round; if (B.kind === '공격' && ua.side !== ub.side) ua._atkR = S.round;
   const sides = [
     { u:ua, A, dice:A.dice.slice(), unb:[], pen:0, guard:0, key:'a' },
     { u:ub, A:B, dice:B.dice.slice(), unb:[], pen:0, guard:0, key:'b' }
@@ -1506,7 +1464,6 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
         const AA = Object.assign({}, win.A, { dice:win.dice.map(d => Object.assign({}, d)) });
         const R = win.A.mods.area ? pickReaction(S, f, win.u) : null;
         if (!alive(f)) continue;
-        if (R && R.kind === '방어') { gainShield(S, f, R, win.u); evt(S, { t:'charge', u:win.u.id, tgt:f.id }); hitSeq(S, win.u, AA, f, {}); continue; }
         if (R) { evt(S, { t:'react', u:f.id, n:R.name, k:R.kind, vs:win.u.id, na:AA.dice.length, nb:R.dice.length }); clashSeq(S, win.u, AA, f, R, true); }
         else { evt(S, { t:'charge', u:win.u.id, tgt:f.id }); hitSeq(S, win.u, AA, f, {}); }
       }
@@ -1526,7 +1483,6 @@ function roseGift(S, u) { if (!u.boss && u.ref === 'dunamis') addSt(u, 'pw', 2, 
 
 /* 남은 주사위로 연속 공격 */
 function hitSeq(S, u, A, t, o) {
-  if (t && u && t.side !== u.side) t._atkR = S.round;   // 이번 턴에 적에게 공격받음 (방어 발동 조건)
   let guard = (o && o.guard) || 0;
   A.dice.forEach((d, k) => {
     if (!alive(u) || !alive(t)) return;
@@ -1551,21 +1507,17 @@ function hitOne(S, u, A, d, v, t, o) {
   if (o.cut) hp = Math.max(0, Math.round(hp * (1 - o.cut)));   // 반격 태세: 받는 피해 감소
   if (A.flags.soulless && raw) hp = Math.floor(t.mhp * raw * 2 / 100);
   A._die = d ? d.i : 0;
-  A._shHeld = false;
   dealHit(S, u, t, hp, sg, crit ? '크리티컬!' : '', A, crit, !!A.flags.soulless);
   if (A.noFx) return;
-  const held = A._shHeld; if (held) t._shBlk = 1;
-  try {
-  if (!held && st(t, 'rup') > 0 && alive(t)) { const r = st(t, 'rup'); addSt(t, 'rupC', -1, true); dealRaw(S, t, r, 0, '파열'); }
+  if (st(t, 'rup') > 0 && alive(t)) { const r = st(t, 'rup'); addSt(t, 'rupC', -1, true); dealRaw(S, t, r, 0, '파열'); }
   fireTrig(S, u, A, t, 'hit', {}); fireTrig(S, u, A, t, 'hit' + (d.i + 1), {});
   if (d.i === A.dice.length - 1) fireTrig(S, u, A, t, 'last', {});
   if (crit) fireTrig(S, u, A, t, 'crit', {});
   if (!u.boss || u.mob) {
     const h = pasVal(u, 'hitHeal'); if (h) healU(S, u, h);
     if (hasPas(u, 'hit5Heal') && v >= 5) healU(S, u, 1);
-    if (st(u, 'atkBurnC') && !held) addSt(t, 'burnC', st(u, 'atkBurnC'), true);
+    if (st(u, 'atkBurnC')) addSt(t, 'burnC', st(u, 'atkBurnC'), true);
   }
-  } finally { t._shBlk = 0; }
   if (crit && A.mods.critRe && st(u, 'poise') >= 10) {
     A._re = (A._re || 0) + 1;
     if (A._re <= A.mods.critRe) {
@@ -1597,12 +1549,11 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   if (!u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
   const smk = hp > 0 ? smoke : 0;
   hp = Math.floor(hp * pct / 100); sg = Math.floor(sg * pct / 100);
-  const z = absorbShield(t, hp, sg); hp = z.hp; sg = z.sg; A._shHeld = z.ab > 0 && z.left > 0;   // 임시 체력이 다 깎이지 않으면 이 공격의 효과는 안 걸림
   t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
   if (!t.boss) gainGrudge(S, t, hp);
   const resTxt = t.stag ? '흐트러짐 상태(×2)' : `${RES_NAME[res[ty]]}`;
-  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''}${z.ab ? `·임시 체력 ${z.ab} 흡수${z.left ? `, 남은 ${z.left} — 효과 안 걸림` : ', 깨짐'}` : ''})`);
-  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, sh:z.ab, shL:z.left, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
+  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''})`);
+  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
   afterDamage(S, t, u);
 }
 
@@ -1629,7 +1580,6 @@ function endRound(S) {
   for (const id of [...S.allies, ...S.enemies]) {
     const u = S.units[id];
     for (const k of TEMP) delete u.s[k];
-    if (u.s.shield) delete u.s.shield;   // 방어 임시 체력은 턴이 끝나면 사라짐
     if (u.stag > 0) { u.stag--; if (u.stag === 0 && alive(u)) { u.st = u.mst; logl(S, 'sys', `${u.name} 흐트러짐 회복`); } }
   }
   checkEnd(S);
@@ -2802,7 +2752,7 @@ function renderTeam(ids, el) {
       const opts = optList(u, r).map(([v, t, lock]) => { const s = v[0] === 's' ? r.sk[+v.slice(1)] : null; const noL = s && (s.l || 0) > u.lt - lightSpent(id, i); return `<option value="${v}" ${v === (sl.sk || '') ? 'selected' : ''} ${(lock || noL) && v !== sl.sk ? 'disabled' : ''}>${esc(t)}${noL && !lock ? ' (빛 부족)' : ''}</option>`; }).join('');
       const sk = sl.sk && sl.sk[0] === 's' ? r.sk[+sl.sk.slice(1)] : null;
       const showW = r.w.length > 1 && sl.sk && sl.sk[0] === 's' && sk.t !== '행동' && sk.wOnly === undefined;
-      const clashSel = kind === '방어' ? '<div class="wp">방어: 합하지 않아요. 이 주사위 차례에 나를 노리는 적의 공격이 있으면 나온 값만큼 임시 체력 (턴 끝에 사라짐)</div>' : kind && kind !== '행동' ? `<select data-u="${id}" data-i="${i}" data-f="clash" ${ed ? '' : 'disabled'} aria-label="합 상대"><option value="">${kind === '공격' ? '합 안 함 (일방 공격)' : '합 상대를 골라 주세요'}</option>${clashOptions(id, spd, sl, kind)}</select>` : '';
+      const clashSel = kind && kind !== '행동' ? `<select data-u="${id}" data-i="${i}" data-f="clash" ${ed ? '' : 'disabled'} aria-label="합 상대"><option value="">${kind === '공격' ? '합 안 함 (일방 공격)' : '합 상대를 골라 주세요'}</option>${clashOptions(id, spd, sl, kind)}</select>` : '';
       const tgtSel = kind === '공격' && !sl.clash ? `<select data-u="${id}" data-i="${i}" data-f="tgt" ${ed ? '' : 'disabled'} aria-label="대상">${oppOf(id).filter(e => E.alive(S.units[e])).map(e => `<option value="${e}" ${e === sl.tgt ? 'selected' : ''}>대상: ${esc(S.units[e].name)}</option>`).join('')}</select>` : '';
       const wp = sl.sk && kind === '공격' && !sl.clash ? '<div class="wp">일방 공격: 상대가 리액션으로 막을 수 있어요</div>' : '';
       const desc = sk ? `<div class="hint">${esc(sk.txt)}${sk.note ? ' · ' + esc(sk.note) : ''}</div>` : sl.sk ? `<div class="hint">${esc(r.w[+sl.sk.slice(1)].txt)}</div>` : '';
