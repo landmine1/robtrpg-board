@@ -332,7 +332,7 @@ details.sk p{margin:4px 0}
    주사위 [최소,최대,보정]. f = 효과 문법(엔진 파서 참고). l = 빛 소모. ty = 참/관/타 */
 const GROUPS = { svet: '스베트 사무소', rei: '레이·아오이·스칼릿 쪽', guest: '함께 싸우는 NPC' };
 const ROSTER = [
-{ id:'adrian', tab:'감블러', grp:'svet', n:'아드리안 웨더비', sub:'4급 해결사', g:'Ⅲ', hp:126, st:48, sp:27, lt:6, spd:0, res:'NNN/NNN',
+{ id:'adrian', tab:'감블러', grp:'svet', n:'아드리안 웨더비', sub:'4급 해결사', g:'Ⅲ', hp:126, st:70, sp:27, lt:6, spd:0, res:'NNN/NNN',
   w:[{ n:'T사 형식 세이버', ty:'참', d:[[1,6,4]], f:'hit: t.frag3 use: s.dmg3', txt:'적중시 다음 턴 취약 3, 사용시 체력 3 감소' }],
   c:{ n:'T사 양식 검은 정장', pa:[1,6,5], gu:[1,3,2], ev:[1,10,4] },
   pas:'hitHeal4 atkP+2', pasTxt:'Pour la prospérité: 참격 적중시 체력 4 회복, 참격 위력 +2',
@@ -345,7 +345,7 @@ const ROSTER = [
    { n:'몰락의 끝', t:'공격', l:0, mys:1, f:'hit: t.frag8 t.bleed1 use: s.dmg6', txt:'신비 기술. 적중시 취약 8, 출혈 1 / 사용시 체력 6 감소' } ],
   sup:{ n:'악몽', tgt:'low', from:1, every:1, f:'pw1!', txt:'매 턴 체력이 가장 낮은 아군의 공격·수비 주사위 +1' } },
 
-{ id:'isao', tab:'할로', grp:'svet', n:'징 이사오', sub:'3급 해결사', g:'Ⅳ', hp:155, st:56, sp:18, lt:7, spd:0, res:'NNN/NNN',
+{ id:'isao', tab:'할로', grp:'svet', n:'징 이사오', sub:'3급 해결사', g:'Ⅳ', hp:155, st:68, sp:18, lt:7, spd:0, res:'NNN/NNN',
   w:[{ n:'박도', ty:'참', d:[[1,6,7]], f:'hit: t.burnC1', txt:'적중시 화상 횟수 +1' }],
   c:{ n:'붉은 코트', pa:[1,6,1], gu:[1,6,7], ev:[1,3,3], f:'dr3' },
   pas:'', pasTxt:'',
@@ -359,7 +359,7 @@ const ROSTER = [
   sup:{ n:'화불단행(禍不單行)', tgt:'low', from:2, every:1, f:'atkBurnC1!', txt:'2턴부터 체력이 가장 낮은 아군이 공격할 때 화상 횟수 +1' },
   gift:{ n:'미치광이 우유', f:'hit5Heal1', txt:'주사위 값 5 이상으로 적중시 체력 1 회복' } },
 
-{ id:'andrea', tab:'코인', grp:'svet', n:'안드레아 화이트', sub:'4급 해결사', g:'Ⅲ', hp:114, st:48, sp:30, lt:6, spd:0, res:'NNN/NNN',
+{ id:'andrea', tab:'코인', grp:'svet', n:'안드레아 화이트', sub:'4급 해결사', g:'Ⅲ', hp:114, st:66, sp:30, lt:6, spd:0, res:'NNN/NNN',
   w:[{ n:'충전형 아밍 소드', ty:'참', d:[[1,7,5]], f:'hit: s.charge10 use: s.smoke4', txt:'적중시 충전 +10 / 사용시 자신 연기 4' }],
   c:{ n:'포근한 외투', pa:[1,6,5], gu:[1,4,3], ev:[1,8,5], f:'dr3' },
   pas:'conv:smoke/3>str:5 ifT:smoke>0:p+1', pasTxt:'연기 감응력 강화: 자신의 연기 3당 힘 1(최대 5), 상대에게 연기가 있으면 위력 +1',
@@ -372,7 +372,7 @@ const ROSTER = [
    { n:'오버클럭', t:'공격', l:0, mys:1, f:'x2 hit: burst t.smoke2', txt:'신비 기술. 주사위 2개, 적중시 진동 폭발, 연기 2' } ],
   sup:{ n:'의료 지원', tgt:'low', from:2, every:1, f:'heal8', txt:'2턴부터 체력이 가장 낮은 아군 체력 8 회복' } },
 
-{ id:'isiyuma', tab:'땃쥐', grp:'svet', n:'이시유마', sub:'2급 해결사', g:'Ⅳ', hp:168, st:48, sp:24, lt:7, spd:0, res:'NNW/NNW',
+{ id:'isiyuma', tab:'땃쥐', grp:'svet', n:'이시유마', sub:'2급 해결사', g:'Ⅳ', hp:168, st:71, sp:24, lt:7, spd:0, res:'NNW/NNW',
   w:[{ n:'누관검', ty:'참', d:[[1,6,6]], f:'hit: s.poise8 s.poiseC3', txt:'적중시 호흡 8, 호흡 횟수 3' },
      { n:'백루검', ty:'참', d:[[1,8,7]], f:'use: s.dmg2', txt:'사용시 체력 2 감소' }],
   c:{ n:'정원사', pa:[1,6,3], gu:[1,6,5], ev:[1,8,5] },
@@ -387,7 +387,7 @@ const ROSTER = [
    { n:'대소반사위성참', t:'공격', l:0, mys:1, f:'w4 ilg4 use: s.dmg2', txt:'신비 기술. 이번 턴 리액션을 안 썼으면 위력 +4 / 체력 2 감소' } ],
   sup:{ n:'조식(調息)', tgt:'fast', from:3, every:1, f:'pw1!', txt:'3턴부터 속도가 가장 빠른 아군 합 위력 +1' } },
 
-{ id:'blue', tab:'아티', grp:'svet', n:'블루', sub:'2급 해결사', g:'Ⅳ', hp:144, st:48, sp:33, lt:7, spd:0, res:'NEN/NNN',
+{ id:'blue', tab:'아티', grp:'svet', n:'블루', sub:'2급 해결사', g:'Ⅳ', hp:144, st:68, sp:33, lt:7, spd:0, res:'NEN/NNN',
   w:[{ n:'케인 소드', ty:'관', d:[[1,6,7]], f:'hit: s.poise6 s.poiseC3 use: s.smoke4', txt:'적중시 호흡 6, 횟수 3 / 사용시 다음 턴 연기 4' }],
   c:{ n:'정장', pa:[1,10,8], gu:[1,4,2], ev:[1,4,4] },
   pas:'conv:smoke/3>str:5 imm:smoke', pasTxt:'연기 적응형 약물: 연기 3당 힘 1(최대 5), 연기 추가 피해 무시',
@@ -400,7 +400,7 @@ const ROSTER = [
    { n:'검 끝의 신기루', t:'공격', l:0, mys:1, f:'crit+80 spend:smoke20:mx+10 spend:smoke10:p+5 critRe4 use: s.dmgDn2 s.bind1', txt:'신비 기술. 크리티컬 +80%, 연기 20 소모 최댓값 +10, 연기 10 소모 위력 +5, 크리티컬시 호흡 10으로 재사용' } ],
   sup:{ n:'시선과 약점', tgt:'fast', from:5, every:1, f:'dmgPct20!', txt:'5턴부터 속도가 가장 빠른 아군 피해량 +20%' } },
 
-{ id:'miyaka', tab:'구팔', grp:'svet', n:'미야카', sub:'2급 해결사', g:'Ⅳ', hp:144, st:52, sp:33, lt:7, spd:0, res:'ENN/NNN',
+{ id:'miyaka', tab:'구팔', grp:'svet', n:'미야카', sub:'2급 해결사', g:'Ⅳ', hp:144, st:68, sp:33, lt:7, spd:0, res:'ENN/NNN',
   w:[{ n:'쇼토우렌 改', ty:'참', d:[[1,5,6]], f:'use: s.poise4 s.poiseC3 s.burnC1 hit: t.burn1', txt:'사용시 호흡 4·횟수 3, 자신 화상 횟수 1 / 적중시 화상 1' },
      { n:'아수라', ty:'참', d:[[1,6,9]], f:'hit: stg4 use: s.burnC2', txt:'적중시 흐트러짐 4 / 사용시 자신 화상 횟수 2' }],
   c:{ n:'붉은 개량 의복', pa:[1,6,6], gu:[1,6,0], ev:[1,6,4], f:'dr3 res:burn1 extraReact' },
@@ -414,7 +414,7 @@ const ROSTER = [
    { n:'황혼베기', t:'공격', l:0, mys:1, f:'w3 crit+50 hit: s.dmgUp5', txt:'신비 기술. 가중치 3, 크리티컬 +50%, 적중시 다음 턴 피해량 증가 5' } ],
   sup:{ n:'결사항전', tgt:'low', from:3, every:1, f:'pw2!', cond:'neg3', txt:'3턴부터 체력이 가장 낮고 부정 효과 3개 이상인 아군 최종 위력 +2' } },
 
-{ id:'flow', tab:'플로우', grp:'svet', n:'플로우 시안티스트', sub:'2급 해결사', g:'Ⅳ', hp:136, st:48, sp:33, lt:7, spd:0, res:'RRW/NNN',
+{ id:'flow', tab:'플로우', grp:'svet', n:'플로우 시안티스트', sub:'2급 해결사', g:'Ⅳ', hp:136, st:75, sp:33, lt:7, spd:0, res:'RRW/NNN',
   w:[{ n:'Le tour du cité', ty:'참', d:[[1,7,5]], f:'use: s.burn4 hit: t.smoke4 t.frag1 s.haste4', txt:'적중시 연기 4, 다음 턴 취약 1, 신속 4 / 사용시 자신 화상 4' },
      { n:'실험 폭발 잔해물', ty:'타', d:[[1,6,5]], f:'use: s.bleed1 hit: t.burn1', txt:'적중시 화상 1 / 사용시 자신 출혈 1' }],
   c:{ n:'ST: 오버 더 레인보우', pa:[1,6,6], gu:[1,2,1], ev:[1,7,6], f:'res:burn3' },
@@ -428,7 +428,7 @@ const ROSTER = [
    { n:'최상 최대 최고의 결과물!!', t:'행동', l:0, mys:1, f:'use: A2.str5! s.frag2 s.burn1 s.haste4', txt:'신비 기술. 아군 2명 이번 턴 힘 5 / 자신 취약 2, 화상 1, 신속 4' } ],
   sup:{ n:'호기심이 고양이를 죽인다', tgt:'high', from:3, every:3, f:'rand:dmgUp2|prot2|sprot2', txt:'3턴마다 체력이 가장 높은 아군에게 피해량 증가 2 / 보호 2 / 흐트러짐 보호 2 중 하나' } },
 
-{ id:'dachia', tab:'다이스', grp:'svet', n:'다치아 요비나스', sub:'3급 해결사', g:'Ⅳ', hp:139, st:60, sp:27, lt:7, spd:0, res:'NWW/NNN',
+{ id:'dachia', tab:'다이스', grp:'svet', n:'다치아 요비나스', sub:'3급 해결사', g:'Ⅳ', hp:139, st:75, sp:27, lt:7, spd:0, res:'NWW/NNN',
   w:[{ n:'골프채', ty:'타', d:[[1,6,5]], f:'hit: t.burn2 t.rup2 t.tremC1 use: s.dmg1 s.rup2', txt:'적중시 화상 2, 파열 2, 진동 횟수 1 / 체력 1, 자신 파열 2' }],
   c:{ n:'태엽 장식 코트', pa:[1,6,4], gu:[1,6,3], ev:[1,4,4], f:'dr2' },
   pas:'ifT:rup>0:p+1 win: t.rup4 s.sheal4', pasTxt:'근육 수축 이완 시술: 타격 합 승리시 파열 4, 흐트러짐 4 회복, 상대에게 파열이 있으면 위력 +1',
@@ -443,7 +443,7 @@ const ROSTER = [
   sup:{ n:'압박', tgt:'low', from:2, every:2, f:'sheal4', txt:'2턴마다 체력이 가장 낮은 아군 흐트러짐 4 회복' },
   gift:{ n:'회색 먼지', f:'greyDust', txt:'체력 50% 이하가 되면 모든 적에게 고정 체력·흐트러짐 피해 10 (전투당 1번)' } },
 
-{ id:'anna', tab:'안나', grp:'svet', n:'바알세르 안나', sub:'2급 해결사', g:'Ⅳ', hp:150, st:56, sp:33, lt:7, spd:0, res:'WWN/WWW',
+{ id:'anna', tab:'안나', grp:'svet', n:'바알세르 안나', sub:'2급 해결사', g:'Ⅳ', hp:150, st:71, sp:33, lt:7, spd:0, res:'WWN/WWW',
   w:[{ n:'가시공의 레이피어', ty:'관', d:[[1,6,6]], f:'hit: t.burn2 t.bleed3 use: s.rup2', txt:'적중시 화상 2, 출혈 3 / 자신 파열 2' },
      { n:'기어오르는 지네', ty:'참', d:[[1,6,6]], f:'hit: t.bleedC2 t.rup2 use: s.burn3', txt:'적중시 출혈 횟수 2, 파열 2 / 자신 화상 3' }],
   c:{ n:'검은 고스로리 정장', pa:[1,6,6], gu:[1,6,5], ev:[1,6,2] },
@@ -459,7 +459,7 @@ const ROSTER = [
   sup:{ n:'눈사탕 보급', tgt:'slow2', onKill:1, f:'pw1', txt:'적 처치 시 속도가 느린 아군 2명 다음 턴 합 위력 +1' },
   gift:{ n:'금으로 각인된 주사위', f:'goldDie', txt:'합 주사위가 1이면 다음 턴 힘 2, 2면 힘 1' } },
 
-{ id:'human', tab:'휴먼', grp:'svet', n:'휴먼', sub:'2급 해결사', g:'Ⅳ', hp:134, st:52, sp:27, lt:7, spd:0, res:'NFN/NFN',
+{ id:'human', tab:'휴먼', grp:'svet', n:'휴먼', sub:'2급 해결사', g:'Ⅳ', hp:134, st:66, sp:27, lt:7, spd:0, res:'NFN/NFN',
   w:[{ n:'그녀의 호의', ty:'참', d:[[1,6,6]], f:'', txt:'스승이 만들어준 검' },
      { n:'큰 거 한 방', ty:'관', d:[[1,6,6]], ammo:5, f:'hit: t.bleed2 t.bleedC1', txt:'총알 5발, 적중시 출혈 2, 횟수 1' }],
   c:{ n:'특제 패딩', pa:[1,6,4], gu:[1,8,4], ev:[1,7,4] },
@@ -476,7 +476,7 @@ const ROSTER = [
    { n:'내가 돌아왔다.', t:'방어', l:0, mys:1, f:'mx+4', txt:'신비 기술. 방어 최댓값 +4' } ],
   sup:{ n:'빠르고 신속하게', tgt:'slow', onKill:2, f:'haste2', txt:'적 2명 처치 시 속도가 가장 낮은 아군 신속 2' } },
 
-{ id:'kokona', tab:'코코나', grp:'svet', n:'코코나', sub:'3급 해결사', g:'Ⅳ', hp:129, st:52, sp:30, lt:7, spd:0, res:'NNN/NWW',
+{ id:'kokona', tab:'코코나', grp:'svet', n:'코코나', sub:'3급 해결사', g:'Ⅳ', hp:129, st:71, sp:30, lt:7, spd:0, res:'NNN/NWW',
   w:[{ n:'올빼미', ty:'관', d:[[1,4,6]], ammo:7, f:'use: s.bind1', txt:'탄환 7, 다음 턴 자신 속박 1 (재장전 자동)' },
      { n:'닌자도', ty:'참', d:[[1,5,5]], f:'hit: s.bind1 t.rupC4', txt:'적중시 파열 횟수 4 / 다음 턴 자신 속박 1' }],
   c:{ n:'수사관 표준 의상(자칭)', pa:[1,6,5], gu:[1,6,4], ev:[1,6,5], f:'autoGuard' },
@@ -490,7 +490,7 @@ const ROSTER = [
    { n:'코코나류 비기 - 총공격!!!', t:'공격', l:0, mys:1, dice:[[1,3,5],[1,6,6],[1,6,6]], f:'hit2: t.rup2 hit3: burst t.weak2', txt:'신비 기술. 주사위 3개 (1~3+5, 1~6+6, 1~6+6), 파열 2, 진동 폭발, 허약 2' } ],
   sup:{ n:'제압 사격', tgt:'fast', from:3, every:3, f:'followUp:1,4,6', txt:'3턴마다 가장 빠른 아군 공격 후 올빼미(1~4+6) 추가 공격' } },
 
-{ id:'dunamis', tab:'듀나메스', grp:'svet', n:'듀나메스', sub:'스베트 사무소 소장', g:'EX', hp:297, st:104, sp:42, lt:13, spd:3, res:'REN/NEN',
+{ id:'dunamis', tab:'듀나메스', grp:'svet', n:'듀나메스', sub:'스베트 사무소 소장', g:'EX', hp:297, st:142, sp:42, lt:13, spd:3, res:'REN/NEN',
   w:[{ n:'홍옥으로 빚어진 장미', ty:'참', d:[[1,6,11]], f:'x2 p-2 hit: t.bleed4 t.bleedC1 use: s.bleed5', txt:'2연속 공격(위력 -2), 적중시 출혈 4/1 / 자신 출혈 5' },
      { n:'빛의 검 아르칸셸', ty:'관', d:[[1,6,15]], f:'use: s.stg10', txt:'무한 탄창 / 사용시 자신 흐트러짐 10' }],
   c:{ n:'검은 후드', pa:[1,6,9], gu:[1,4,9], ev:[1,10,10], f:'extraReact' },
@@ -508,7 +508,7 @@ const ROSTER = [
   sup:{ n:'감미롭고 진한 향기', tgt:'low', from:1, every:1, f:'healPct5', txt:'매 턴 체력이 가장 낮은 아군 최대 체력 5% 회복' },
   gift:{ n:'붉은 장미', f:'roseGift', txt:'수비 성공시 다음 턴 공격 위력 +2, 부여 출혈 횟수 +1' } },
 
-{ id:'rei', tab:'하츠나 레이', grp:'rei', n:'하츠나 레이', sub:'레이 탐정 사무소 탐정', g:'Ⅲ', hp:122, st:44, sp:24, lt:6, spd:1, res:'NNN/NNN',
+{ id:'rei', tab:'하츠나 레이', grp:'rei', n:'하츠나 레이', sub:'레이 탐정 사무소 탐정', g:'Ⅲ', hp:122, st:57, sp:24, lt:6, spd:1, res:'NNN/NNN',
   w:[{ n:'데저트 이글', ty:'관', d:[[1,8,5]], ammo:5, f:'win: s.poise4 s.poiseC3', txt:'탄환 5, 합 승리시 호흡 4, 횟수 3' },
      { n:'심문을 위한 도구', ty:'참', d:[[1,6,5]], f:'win: s.poise4 s.poiseC1', txt:'합 승리시 호흡 4, 횟수 1' }],
   c:{ n:'레이의 복장', pa:[1,5,3], gu:[1,6,2], ev:[1,8,4], f:'autoGuard' },
@@ -522,7 +522,7 @@ const ROSTER = [
    { n:'이 사건의 전말은!', t:'공격', l:0, mys:1, f:'crit+80 critRe4 use: s.frag4 s.bind2', txt:'신비 기술. 크리티컬 +80%, 크리티컬시 호흡 10 소모해 재사용 / 다음 턴 취약 4, 속박 2' } ],
   sup:{ n:'진실을 향해 달리는 심장', tgt:'fast', from:2, every:2, f:'ifPoise:poise2,poiseC4', txt:'2턴마다 가장 빠른 아군이 호흡이 있으면 호흡 2, 횟수 4' } },
 
-{ id:'aoi', tab:'무라사키 아오이', grp:'rei', n:'무라사키 아오이', sub:'레이 탐정 사무소 조수', g:'Ⅲ', hp:111, st:44, sp:24, lt:6, spd:0, res:'NNN/NNN',
+{ id:'aoi', tab:'무라사키 아오이', grp:'rei', n:'무라사키 아오이', sub:'레이 탐정 사무소 조수', g:'Ⅲ', hp:111, st:54, sp:24, lt:6, spd:0, res:'NNN/NNN',
   w:[{ n:'과열식 과충전 건틀릿', ty:'타', d:[[1,9,4]], f:'hit: s.charge6 use: s.burn1 s.burnC1 s.bind1', txt:'적중시 충전 6 / 다음 턴 자신 화상 1/1, 속박 1' }],
   c:{ n:'평범한 하얀 후드티', pa:[1,6,3], gu:[1,8,7], ev:[1,3,1], f:'autoGuard' },
   pas:'hpLoss30:end:2 hpLoss20:prot:3', pasTxt:'에페메린: 체력 30% 잃을 때마다 인내 1, 20%마다 보호 1',
@@ -535,7 +535,7 @@ const ROSTER = [
    { n:'지켜 드릴게요, 반드시..!', t:'방어', l:0, mys:1, f:'mx+3 p+2 win: stg6 rei.end2 use: s.frag2', txt:'신비 기술. 최댓값 +3, 위력 +2, 합 승리시 흐트러짐 6, 아군(레이 우선) 인내 2' } ],
   sup:{ n:'조수는 혼자 두지 않아요', tgt:'low', from:1, every:1, at:'end', f:'heal3', txt:'매 턴 끝에 체력이 가장 낮은 아군 체력 3 회복' } },
 
-{ id:'scarlet', tab:'스칼릿[4장]', grp:'rei', n:'스칼릿', sub:'혈귀(5권속)', g:'Ⅳ', hp:148, st:52, sp:21, lt:7, spd:1, res:'NNN/NNN',
+{ id:'scarlet', tab:'스칼릿[4장]', grp:'rei', n:'스칼릿', sub:'혈귀(5권속)', g:'Ⅳ', hp:141, st:65, sp:21, lt:7, spd:1, res:'NNN/NNN',
   w:[{ n:'혈을옥', ty:'참', d:[[1,6,6]], f:'x3 p-4 hit: t.bleedC1 use: s.haste4 s.bleed4', txt:'연타 +2 (위력 -4), 적중시 출혈 횟수 1 / 다음 턴 신속 4, 자신 출혈 4' }],
   c:{ n:'혈귀의 옷', pa:[1,6,2], gu:[1,6,3], ev:[1,6,4], f:'res:bleed4' },
   pas:'conv:haste/2>str:5 conv:bleed/3>str:5 ifT:bleed>0:p+1 winHeal4', pasTxt:'혈귀, 적색 눈: 신속 2당·출혈 3당 힘 1(각 최대 5), 대상 출혈시 위력 +1, 합 승리시 체력 4',
@@ -550,7 +550,7 @@ const ROSTER = [
    { n:'혈무일섬(血霧一閃)', t:'공격', l:0, mys:1, f:'p-4 mx+14 hit: t.bleed2', txt:'신비 기술. 위력 -4, 최댓값 +14' } ],
   sup:{ n:'혈 위의 인', tgt:'low', from:2, every:2, f:'heal3', txt:'2턴마다 체력이 가장 낮은 아군 체력 3 회복' } },
 
-{ id:'lucy', tab:'루시', grp:'rei', n:'루시', sub:'달빛 여관 3급 해결사', g:'Ⅳ', hp:147, st:60, sp:30, lt:7, spd:0, res:'ENN/ENN',
+{ id:'lucy', tab:'루시', grp:'rei', n:'루시', sub:'달빛 여관 3급 해결사', g:'Ⅳ', hp:147, st:75, sp:30, lt:7, spd:0, res:'ENN/ENN',
   w:[{ n:'채찍', ty:'타', d:[[5,9,5]], f:'win: breakDie lose: s.frag2', txt:'합 승리시 상대 다음 주사위 1개 파괴 / 합 패배시 취약 2' },
      { n:'무늬가 새겨진 단검', ty:'참', d:[[3,8,5],[3,6,5]], f:'hit1: t.bleed2 t.bleedC1 hit2: t.bleed4 lose: s.weak1 s.disarm2', txt:'2개 주사위, 출혈 2/1, 출혈 4 / 패배시 허약 1, 무장해제 2' }],
   c:{ n:'여관 제복', gu:[1,6,4], ev:[1,6,3], f:'dr1' },
@@ -565,7 +565,7 @@ const ROSTER = [
    { n:'고통은 곧 행복!', t:'행동', l:0, mys:1, f:'', note:'전투 시작할 때 자동으로 걸려요', txt:'신비 기술. 전투 시작시 모든 아군에게 고통 전환 2: 출혈·화상 피해를 받으면 대신 그 절반만큼 회복' } ],
   sup:{ n:'라이프 베리어', tgt:'all', from:2, every:2, f:'prot3', note:'공유 보호막 18은 보호 3으로 단순화', txt:'2턴마다 모든 아군 보호 (공유 보호막 18 단순화)' } },
 
-{ id:'moka', tab:'모카', grp:'rei', n:'모카', sub:'달빛 여관 4급 해결사', g:'Ⅳ', hp:84, st:60, sp:24, lt:7, spd:0, res:'ENN/ENN',
+{ id:'moka', tab:'모카', grp:'rei', n:'모카', sub:'달빛 여관 4급 해결사', g:'Ⅳ', hp:145, st:71, sp:24, lt:7, spd:0, res:'ENN/ENN',
   w:[{ n:'전기톱(수제)', ty:'참', d:[[1,8,6],[3,7,6],[5,6,6]], f:'hit1: t.bleed2 hit2: t.bleed3 hit3: t.bleedC2 lose3: s.frag3', txt:'3개 주사위, 출혈 2·3, 출혈 횟수 2 / 세 번째 패배시 취약 3' }],
   c:{ n:'작업복', pa:[1,6,3], gu:[1,6,2], ev:[1,6,3], f:'dr1' },
   pas:'start: s.haste2 round: s.haste1! s.str1! hpLoss30:str:2 hpLoss30:haste:3 defib lowHpDmg', pasTxt:'신속화 시술 + 긴급 제세동기(쓰러질 피해를 1번 무시하고 체력 50% 회복) + 체력이 낮을수록 피해 최대 +50%',
@@ -578,7 +578,7 @@ const ROSTER = [
    { n:'저놈 먼저 처리하자!', t:'공격', l:0, mys:1, f:'assist:slow assist:lucy', txt:'신비 기술. 공격이 끝나면 자신보다 느린 아군 1명이, 이어서 루시가 같은 대상에게 원호 공격(무기 공격 1회)' } ],
   sup:{ n:'엔진 재시동!', tgt:'low', from:2, every:2, f:'prot2!', note:'도발치·빈사 면역은 보호 2로 단순화', txt:'2턴마다 체력이 가장 낮은 아군 보호' } },
 
-{ id:'garcia', tab:'가르시아', grp:'rei', n:'가르시아', sub:'코그 앤 기어 공방 주인', g:'Ⅴ', hp:90, st:68, sp:30, lt:8, spd:0, res:'NNE/NNE',
+{ id:'garcia', tab:'가르시아', grp:'rei', n:'가르시아', sub:'코그 앤 기어 공방 주인', g:'Ⅴ', hp:180, st:89, sp:30, lt:8, spd:0, res:'NNE/NNE',
   w:[{ n:'소울리스', ty:'참', d:[[1,6,6]], f:'oppP-4 soulless hit: t.smoke3', txt:'피해 = 대상 최대 체력 × (주사위 원래 값×2)%, 상대 위력 -4, 연기 3' },
      { n:'가속 건틀렛', ty:'타', d:[[1,6,6]], f:'oppP-2 use: s.charge4', txt:'상대 위력 -2, 사용시 충전 4' }],
   c:{ n:'정장', pa:[1,6,5], gu:[1,6,6], ev:[1,7,5], f:'dr1' },
@@ -593,7 +593,7 @@ const ROSTER = [
    { n:'무력화 연기', t:'공격', l:0, mys:1, f:'unb use: t.smoke5 hit: s.charge6 if:t.smoke>=9:hit: t.weak3', txt:'신비 기술. 파괴불가, 연기 5, 연기 9 이상이면 허약 3' } ],
   sup:{ n:'거리 조절 특훈', tgt:'fast', from:4, every:1, f:'oppPw2!', txt:'4턴부터 속도가 가장 빠른 아군과 합하는 상대 위력 -2' } },
 
-{ id:'yoruka', tab:'요루카', grp:'rei', n:'요루카', sub:'윈드 애쉬 조직원', g:'Ⅴ', hp:96, st:56, sp:30, lt:8, spd:0, res:'NNN/NNN',
+{ id:'yoruka', tab:'요루카', grp:'rei', n:'요루카', sub:'윈드 애쉬 조직원', g:'Ⅴ', hp:167, st:75, sp:30, lt:8, spd:0, res:'NNN/NNN',
   w:[{ n:'보랏빛 단검', ty:'참', d:[[1,7,8]], f:'win: s.poise8 s.poiseC2 use: s.trem6', txt:'합 승리시 호흡 8, 횟수 2 / 자신 진동 6' },
      { n:'HK33', ty:'관', d:[[1,12,7]], f:'use: s.smoke3', txt:'사용시 자신 연기 3' }],
   c:{ n:'백색 가운과 전술장비', pa:[1,5,4], gu:[1,6,4], ev:[1,10,5], f:'res:bleed2' },
@@ -606,7 +606,7 @@ const ROSTER = [
    { n:'잠깐 좀 쉴게?', t:'공격', l:1, f:'x2 p-2 dis win: s.poise4 s.haste2 s.poiseC2 use: s.bleed3', txt:'2연속(불리함, 위력 -2), 합 승리시 호흡 4/2, 신속 2' },
    { n:'잊을수 없는 그날의 기억', t:'공격', l:0, mys:1, f:'w3 crit+200 x2 p-2 dis use: s.trem6', txt:'신비 기술. 크리티컬 +200%, 2연속(불리함, 위력 -2)' } ] },
 
-{ id:'shoichi', tab:'쇼이치', grp:'rei', n:'아즈마 쇼이치', sub:'(전) 회사원', g:'Ⅳ', hp:84, st:48, sp:24, lt:7, spd:0, res:'NNN/NNN',
+{ id:'shoichi', tab:'쇼이치', grp:'rei', n:'아즈마 쇼이치', sub:'(전) 회사원', g:'Ⅳ', hp:147, st:66, sp:24, lt:7, spd:0, res:'NNN/NNN',
   w:[{ n:'월식', ty:'참', d:[[1,8,6]], f:'mx+2 hit: t.bleed2 t.bleedC1', txt:'최댓값 +2, 적중시 출혈 2, 출혈 횟수 1' },
      { n:'악의', ty:'관', d:[[1,6,8]], f:'p+2 hit: t.rup2 use: s.dmg2 s.smoke2', txt:'위력 +2, 적중시 파열 2 / 사용시 자신 체력 2 감소, 연기 2' }],
   c:{ n:'히트맨', pa:[1,6,3], gu:[1,5,2], ev:[1,8,6], f:'dr2' },
@@ -621,7 +621,7 @@ const ROSTER = [
    { n:'무자비', t:'공격', l:3, f:'areaAll p+1 use: s.charge4 hit: t.bind1', txt:'광역, 위력 +1. 쓰자마자 단검을 흩뿌린다(충전 4), 적중시 다음 턴 속박 1', made:1, pts:'광역(8) + 위력 증가 1(4) + 충전 획득 4(4) + 속박 부여 1(2) = 18' },
    { n:'청산', t:'공격', l:0, mys:1, f:'spend:charge8:p+4 w2 ilg4 amp:bleed3 hit: t.bleed4 win: s.heal3', txt:'신비 기술. 단검(충전) 8 소모시 위력 +4, 가중치 2, 일격 4, 출혈 강화 3, 적중시 출혈 4, 합 승리시 체력 3 회복', made:1, pts:'충전–위력 n=4(8) + 출혈 부여 4(8) + 출혈 강화 3(3) + 공격 가중치 증가 1(4) + 일격 4(4) + 체력 회복 3(3) = 30' },
    { n:'마지막 거래', t:'공격', l:0, mys:1, wOnly:1, f:'ilg4 if:s.hp<=50:p+2 oppP-2 use: s.charge6 hit: t.frag3 win: t.stg1', txt:'신비 기술. 악의 전용. 일격 4, 자신 체력 50% 이하면 위력 +2, 상대 위력 -2, 사용시 단검(충전) 6, 적중시 취약 3, 합 승리시 흐트러짐 피해 1', made:1, pts:'일격 4(4) + 위기 극복 2(2) + 상대 위력 감소 2(8) + 취약 부여 3(9) + 충전 획득 6(6) + 흐트러짐 피해 1(1) = 30' } ] },
-{ id:'pungwol', tab:'4.5-2장 NPC', grp:'guest', n:'백풍월', sub:'검계 살수', g:'Ⅳ', hp:144, st:60, sp:30, lt:7, spd:0, res:'NNN/NNN',
+{ id:'pungwol', tab:'4.5-2장 NPC', grp:'guest', n:'백풍월', sub:'검계 살수', g:'Ⅳ', hp:144, st:78, sp:30, lt:7, spd:0, res:'NNN/NNN',
   w:[{ n:'환도', ty:'참', d:[[1,7,6]], f:'win: t.bleed2 s.poise2', txt:'합 승리시 출혈 2, 호흡 2' }],
   c:{ n:'낡은 도포', pa:[1,6,5], gu:[1,6,1], ev:[1,7,8] },
   pas:'hpLoss30:str:2 hpLoss30:haste:3 wolju brand grudge jinji bleedUse',
