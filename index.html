@@ -1081,6 +1081,13 @@ function condOk(S, u, tgt, c) {
 /* 위력 보정 계산: 설명 줄을 같이 만든다 */
 function powerOf(S, u, A, opp, oppA, isAtk) {
   const parts = []; let p = 0;
+  if (A.broken) {   // 깨진 파괴 불가 주사위: 위력과 버프는 받지 않고, 디버프로 깎이는 것만 받는다
+    const cut = (v, why) => { if (v < 0) { p += v; parts.push(v + ' ' + why); } };
+    if (!A.flags.ign) { cut(st(u, 'str'), '힘'); cut(-st(u, 'weak'), '허약'); if (opp) cut(-st(opp, 'oppPw'), '상대 지원'); if (A.brandPen && !u.jinji) cut(-1, '지울 수 없는 낙인'); }
+    cut(st(u, 'pw'), '지원');
+    for (const [k, w] of Object.entries(S.kw || {})) if (w.atkDn && st(u, k) > 0) cut(-w.atkDn, w.n);
+    return { p, parts };
+  }
   const add = (v, why) => { if (v) { p += v; parts.push((v > 0 ? '+' : '') + v + ' ' + why); } };
   add(A.mods.p, '기술');
   if (A.mods.scarP) { const n = teamOf(S, u.side).map(i => S.units[i]).filter(alive).reduce((a, x) => a + st(x, 'scar'), 0); add(n * A.mods.scarP, `상처 ${n}개`); }
@@ -1454,6 +1461,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     if (W.A.kind === '패링' && alive(L.u)) { const hv = Math.floor(vW / 2); logl(S, 'eff', `  ${W.u.name} 패링 성공: 피해와 디버프를 받지 않고 상대 흐트러짐 ${hv} (나온 값 ${vW}의 절반)`); if (hv) dealRaw(S, L.u, 0, hv, '패링'); }
   }
   const [X, Y] = sides;
+  // 파괴 불가 (사용자 규칙 2026-12-24): 합에서 져 깨진 주사위는 최솟값으로만 때린다. 위력·버프는 없고 디버프는 받는다
   // 합 도중 흐트러지면 그 기술은 거기서 끝: 남은 주사위(파괴 불가 포함)는 버려지고, 상대가 남은 주사위로 이긴다
   for (const Z of sides) if (alive(Z.u) && Z.u.stag && (Z.dice.length || Z.unb.length)) { Z.dice = []; Z.unb = []; logl(S, 'eff', `  ${Z.u.name} 흐트러짐: 남은 주사위를 쓰지 못한다`); }
   const win = X.dice.length && !Y.dice.length ? X : Y.dice.length && !X.dice.length ? Y : null;
@@ -1490,9 +1498,9 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
     const O = Z === X ? Y : X; if (!alive(O.u)) continue;
     // 이긴 쪽의 공격을 맞고 흐트러졌으면 파괴 불가 주사위도 쓰지 못한다 (림버스와 같음)
     if (Z.u.stag) { logl(S, 'eff', `  ${Z.u.name} 흐트러짐: 파괴 불가 주사위를 쓰지 못한다`); evt(S, { t:'unbx', u:Z.u.id }); continue; }
-    logl(S, 'eff', `  ${Z.u.name}의 파괴 불가 주사위가 그대로 들어간다`);
+    logl(S, 'eff', `  ${Z.u.name}의 파괴 불가 주사위: 최솟값으로 때린다 (위력·버프 없음, 디버프만 받음)`);
     evt(S, { t:'unb', u:Z.u.id });
-    hitSeq(S, Z.u, Object.assign({}, Z.A, { dice:Z.unb, noFx:Z.A.brokenNoFx ? 1 : 0 }), O.u, {});
+    hitSeq(S, Z.u, Object.assign({}, Z.A, { dice:Z.unb.map(d => Object.assign({}, d, { b:0 })), broken:1, noFx:Z.A.brokenNoFx ? 1 : 0 }), O.u, {});
   }
 }
 function goldDie(S, u, raw) { if (!u.boss && u.ref === 'anna' && (raw === 1 || raw === 2) && (u.goldN || 0) < 2) { u.goldN = (u.goldN || 0) + 1; addSt(u, 'str', raw === 1 ? 2 : 1, false); } }   // 한 턴에 최대 두 번
@@ -1507,11 +1515,13 @@ function hitSeq(S, u, A, t, o) {
     // 가중치·광역: 주사위 하나를 한 번만 굴려 그 값으로 여러 대상을 같이 때린다 (대상마다 다시 굴리지 않음)
     const sh = A._wx && A._wx.crit, rk = 'r' + d.i + '/' + (A._re || 0);
     let r = sh && sh[rk];
+    if (A.broken) r = { raw:d.mn, mx:d.mn };   // 깨진 파괴 불가 주사위는 굴리지 않고 최솟값
     if (!r) { r = rollDie(S, u, d, A); if (sh) sh[rk] = r; }
     let v = Math.max(0, r.raw + d.b + p.p);
     // 금으로 각인된 주사위는 '합 주사위'에만 걸린다 (적중 굴림은 제외)
-    logl(S, 'roll', `  ${u.name} ${d.mn}~${r.mx}+${d.b}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
-    evt(S, { t:'hit', u:u.id, tgt:t.id, v, d:`${d.mn}~${r.mx}+${d.b}`, p:p.parts, i:k, n:A.dice.length });
+    const dt = A.broken ? `최솟값 ${d.mn}${p.p ? p.p : ''}` : `${d.mn}~${r.mx}+${d.b}`;
+    logl(S, 'roll', `  ${u.name} ${dt}→${v}${guard ? ' (방어 ' + guard + '만큼 감소)' : ''}`);
+    evt(S, { t:'hit', u:u.id, tgt:t.id, v, d:dt, p:p.parts, i:k, n:A.dice.length });
     hitOne(S, u, A, d, v, t, { raw:r.raw, guard, cut:(o && o.cut) || 0 });
     guard = 0;
   });
@@ -1524,7 +1534,8 @@ function hitOne(S, u, A, d, v, t, o) {
   // 두 번째 이후 대상에서는 자기(아군) 쪽에 오는 효과를 다시 받지 않는다
   const wx = A._wx, ex = !!(wx && wx.k > 0), ck = d.i + '/' + (A._re || 0);
   let crit = false;
-  if (wx && wx.crit[ck] !== undefined) crit = wx.crit[ck];
+  if (A.broken) crit = false;   // 호흡(버프)도 쓰지 않는다
+  else if (wx && wx.crit[ck] !== undefined) crit = wx.crit[ck];
   else { if (st(u, 'poise') > 0 && RNG() < Math.min(1, st(u, 'poise') * 0.05)) { crit = true; addSt(u, 'poiseC', -1, true); } if (wx) wx.crit[ck] = crit; }
   const raw = o.raw;
   let hp = Math.max(0, v - (o.guard || 0)), sg = Math.max(0, v);
@@ -1561,17 +1572,18 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   const res = t.boss ? bossDef(t).res : rosterById(t.ref).res;
   const hpM = t.stag ? 2 : RES_MUL[res[ty]], sgM = t.stag ? 2 : RES_MUL[res[4 + ty]];
   let hp = fixed ? hpBase : Math.floor(hpBase * hpM), sg = Math.floor(sgBase * sgM);
-  const flatUp = st(u, 'dmgUp') - st(u, 'dmgDn') + (u.ref === 'tairitsu' ? (u.mem || 0) : 0);
+  const brk = A.broken;   // 깨진 파괴 불가 주사위: 때리는 쪽의 피해 증가는 빼고 피해 감소만 받는다
+  const flatUp = (brk ? 0 : st(u, 'dmgUp') + (u.ref === 'tairitsu' ? (u.mem || 0) : 0)) - st(u, 'dmgDn');
   const smoke = (t.boss || !pasOf(t).pas.some(p => p.k === 'imm' && p.st === 'smoke')) ? Math.floor(st(t, 'smoke') / 3) : 0;
   const dr = t.boss && !t.mob ? 0 : pasVal(t, 'dr');
   if (hp > 0) hp = Math.max(0, hp + flatUp + smoke + st(t, 'frag') - st(t, 'prot') - dr);
   if (sg > 0) sg = Math.max(0, sg - st(t, 'sprot') - dr);
-  let pct = 100 + st(u, 'dmgPct') + (A.mods.dmgPct || 0);
+  let pct = 100 + (brk ? Math.min(0, st(u, 'dmgPct')) : st(u, 'dmgPct') + (A.mods.dmgPct || 0));
   if (crit) pct += 20 + (A.mods.crit || 0) + ((A.mods.critD || {})[(A._die || 0) + 1] || 0);
-  if (u.mob || !u.boss) { const bd = pasVal(u, 'bindDmg'); if (bd) pct += Math.min(3, st(t, 'bind')) * bd; }
-  if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu') pct += 10;
+  if (!brk && (u.mob || !u.boss)) { const bd = pasVal(u, 'bindDmg'); if (bd) pct += Math.min(3, st(t, 'bind')) * bd; }
+  if (u.ref === 'hikari') pct -= 20; if (u.ref === 'tairitsu' && !brk) pct += 10;
   if (t.ref === 'hikari') pct -= 10; if (t.ref === 'tairitsu') pct += 20;
-  if (!u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
+  if (!brk && !u.boss && hasPas(u, 'lowHpDmg')) pct += Math.round(clamp((100 - u.hp / u.mhp * 100) / 70, 0, 1) * 50);
   const smk = hp > 0 ? smoke : 0;
   hp = Math.floor(hp * pct / 100); sg = Math.floor(sg * pct / 100);
   t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
