@@ -218,6 +218,11 @@ details.sk p{margin:4px 0}
 .sprw[data-pose=evade] .spr{transform:translateX(-16%) rotate(-13deg);opacity:.85}
 .sprw[data-pose=hit] .spr{transform:translateX(-10%) rotate(-9deg);filter:drop-shadow(0 6px 6px rgba(0,0,0,.55)) brightness(1.3) sepia(.4) hue-rotate(-30deg) saturate(2.2)}
 .sprw[data-pose=stag] .spr{transform:translateY(5%) rotate(10deg);filter:drop-shadow(0 6px 6px rgba(0,0,0,.55)) grayscale(.35)}
+/* 자세마다 그림이 따로 있는 캐릭터(mp): 맞는 그림만 보이고, 그림에 이미 동작이 있으니 기울이기는 조금만 */
+.tok .fig .sprw.mp{min-height:0}.sprw.mp .spr{visibility:hidden}.sprw.mp[data-pose=idle] .spr[data-for~=idle],.sprw.mp[data-pose=ready] .spr[data-for~=ready],.sprw.mp[data-pose=atk] .spr[data-for~=atk],.sprw.mp[data-pose=atk2] .spr[data-for~=atk2],.sprw.mp[data-pose=guard] .spr[data-for~=guard],.sprw.mp[data-pose=evade] .spr[data-for~=evade],.sprw.mp[data-pose=hit] .spr[data-for~=hit],.sprw.mp[data-pose=stag] .spr[data-for~=stag]{visibility:visible}
+.tok .fig .sprw.mp .spr.px{position:absolute;bottom:0;left:calc(50% + var(--px,0%));translate:-50% 0}
+.sprw.mp[data-pose=ready] .spr{transform:none}.sprw.mp[data-pose=atk] .spr{transform:translateX(16%) rotate(3deg) scale(1.04)}.sprw.mp[data-pose=atk2] .spr{transform:translateX(16%) rotate(2deg) scale(1.05)}
+.sprw.mp[data-pose=guard] .spr{transform:translateX(-3%)}.sprw.mp[data-pose=evade] .spr{transform:translateX(-14%);opacity:.9}.sprw.mp[data-pose=hit] .spr{transform:translateX(-8%) rotate(-3deg)}.sprw.mp[data-pose=stag] .spr{transform:rotate(-2deg)}
 .tok .fig svg{overflow:visible;width:150%!important;margin-left:-25%;margin-top:-28%}.tok.boss .fig svg{width:135%!important;margin-left:-17%;margin-top:-20%}
 .tok:not(.dead) .fig svg[data-pose=idle]{animation:breath 2.6s ease-in-out infinite;transform-origin:50% 100%}.tok.e:not(.dead) .fig svg[data-pose=idle]{animation-name:breathE}
 @keyframes breath{50%{transform:scaleY(1.012) translateY(-.6px)}}@keyframes breathE{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) scaleY(1.012) translateY(-.6px)}}.orb{animation:orb 3.2s ease-in-out infinite}.orb.o1{animation-delay:-.8s}.orb.o2{animation-delay:-1.6s}.orb.o3{animation-delay:-2.4s}@keyframes orb{50%{transform:translateY(-5px)}}
@@ -1857,7 +1862,9 @@ const FIG = (() => {
 
   /* 직접 뽑은 그림(배경 투명 PNG)이 있으면 인형 대신 그 그림을 쓴다 */
   /* s: 그림마다 비율이 달라서 맞추는 배율. 기준: 머리끝~발끝 키(헤일로·바보털 제외)를 다른 캐릭터와 비슷하게, 머리가 유난히 큰 그림은 머리 크기로 맞춤 */
-  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian.png', s:.9 }, aoi:{ src:'img/aoi.png', s:.86 }, rei:{ src:'img/rei.png', s:.95 }, dunamis:{ src:'img/dunamis.png', s:.88 }, human:{ src:'img/human.png', s:.92 }, anna:{ src:'img/anna.png', s:.96 }, dachia:{ src:'img/dachia.png', s:.95 }, pungwol:{ src:'img/pungwol.png', s:1.02, top:1 }, lucy:{ src:'img/lucy.png', s:.95 },
+  const SPRITES = { shoichi:{ src:'img/shoichi.png' }, yoruka:{ src:'img/yoruka.png' }, moka:{ src:'img/moka.png', s:.84 }, blue:{ src:'img/blue.png', s:.86 }, isiyuma:{ src:'img/isiyuma.png', s:1.18 }, adrian:{ src:'img/adrian_idle.png', s:1.2, head:.745, poses:[   /* 자세마다 다른 그림: [그림, 쓰는 자세, 서 있는 그림에 대한 높이, 가로 이동 %] */
+      ['img/adrian_dash.png', 'atk', .87, 0], ['img/adrian_guard.png', 'ready guard atk2', .872, 0], ['img/adrian_evade.png', 'evade', .928, 0], ['img/adrian_hit.png', 'hit stag', .945, 0]] }, aoi:{ src:'img/aoi.png', s:.86 }, rei:{ src:'img/rei.png', s:.95 }, dunamis:{ src:'img/dunamis.png', s:.88 }, human:{ src:'img/human.png', s:.92 }, anna:{ src:'img/anna.png', s:.96 }, dachia:{ src:'img/dachia.png', s:.95 }, pungwol:{ src:'img/pungwol.png', s:1.02, top:1 }, lucy:{ src:'img/lucy.png', s:.95 },
+    /* head — 칼 등이 머리 위로 솟은 그림: 발끝~머리끝이 그림 높이의 몇 배인지. 주사위를 칼끝이 아니라 머리 위에 맞춤 */
     /* top:1 — 키 큰 모자 등으로 그림이 위로 길면 속도·합 주사위를 그림 꼭대기 위로 올림 */
     /* 보스: 적 자리에서 좌우가 뒤집히므로 그림은 미리 오른쪽을 보게 저장. 보스 칸이 아군보다 두 배 커서 s를 낮게 */
     hikari:{ src:'img/hikari.png', s:.7 }, tairitsu:{ src:'img/tairitsu.png', s:.8 },
@@ -1869,7 +1876,10 @@ const FIG = (() => {
   function svg(u, side, pose) {
     pose = pose || 'idle';
     const sp = u.mob ? mobSpr(u) : SPRITES[u.ref];
-    if (sp) return `<span class="sprw" data-pose="${pose}" style="--s:${sp.s || 1}"><img class="spr" src="${sp.src}" alt="" draggable="false"${sp.top ? ' data-top="1"' : ''}></span>`;
+    if (sp) {
+      const more = (sp.poses || []).map(([src, use, h, x]) => `<img class="spr px" data-for="${use}" src="${src}" alt="" draggable="false" style="--s:${((sp.s || 1) * h).toFixed(3)};--px:${x || 0}%">`).join('');
+      return `<span class="sprw${more ? ' mp' : ''}" data-pose="${pose}" style="--s:${sp.s || 1}"><img class="spr"${more ? ' data-for="idle"' : ''} src="${sp.src}" alt="" draggable="false"${sp.top ? ' data-top="1"' : ''}${sp.head ? ` data-head="${sp.head}"` : ''}>${more}</span>`;
+    }
     const inner = u.mob ? human(Object.assign({ b:'m', hs:'short', hc:'#2b2622', o:'coat', c1:'#4a3b30', c2:'#1d1a18', c3:'#b08a4a', wp:'club' }, u.def && u.def.look), pose, u.id) : u.boss ? crystal(u.ref, pose) : human(LOOKS[u.ref] || { b:'m', hs:'short', hc:'#333', o:'suit', c1:'#445', c2:'#223', c3:'#aa8', wp:'sword' }, pose, u.ref);
     return `<svg viewBox="0 0 100 150" aria-hidden="true" data-pose="${pose}">${inner}</svg>`;
   }
@@ -1959,9 +1969,9 @@ const ARENA = (() => {
     const f = el.querySelector('.fig'); if (!f) return null;
     const im = el.querySelector('.sprw .spr'), dep = parseFloat(el.style.getPropertyValue('--dep')) || 1;
     let t0 = f.offsetTop;
-    if (im) { const w = im.parentElement; t0 = f.offsetTop + w.offsetTop + w.offsetHeight - im.offsetHeight; }
+    if (im) { const w = im.parentElement; t0 = f.offsetTop + w.offsetTop + w.offsetHeight - im.offsetHeight * (+im.dataset.head || 1); }
     const fb = f.offsetTop + f.offsetHeight, ts = fb - (fb - t0) * dep;
-    return { t0, ts, hat: !!(im && im.dataset.top) };
+    return { t0, ts, hat: !!(im && (im.dataset.top || im.dataset.head)) };
   }
   /* 갓처럼 위로 긴 그림: 속도 주사위를 그림 꼭대기 위로 */
   function liftDice() {
