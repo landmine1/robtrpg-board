@@ -160,6 +160,7 @@ button{cursor:pointer}
   <div class="mysbox" id="mysBox"></div>
   <div class="mysbox" id="ammoBox" hidden></div>
   <div class="mysbox" id="hpBox" hidden></div>
+  <div class="mysbox" id="carryBox" hidden></div>
   <button class="btn red" id="startBtn">전투 시작</button>
   <p class="hint" id="setupNote"></p>
 </section>
@@ -673,6 +674,9 @@ const BOSSES = {
 /* 시트 '본능' 값 (무기 위력 칸 식 = SUM(무기·신비 위력 증가) + 공격, 공격 = 본능). 반격은 무기 주사위에서 이 몫을 뺀다 */
 const INSTINCT = { adrian:4, isao:6, andrea:5, isiyuma:7, blue:6, miyaka:6, flow:5, dachia:5, anna:6, human:6, kokona:5, dunamis:11, rei:5, aoi:3, scarlet:6, lucy:5, moka:6, garcia:6, yoruka:7, shoichi:6 };
 ROSTER.forEach(r => { if (INSTINCT[r.id] !== undefined) r.ins = INSTINCT[r.id]; });
+/* 정의: 속도 주사위에 그대로 더한다 (1~6 + 정의) */
+const JUSTICE = { adrian:4, isao:6, andrea:0, isiyuma:6, blue:6, miyaka:6, flow:5, dachia:4, anna:4, human:4, kokona:1, dunamis:10, rei:5, aoi:3, scarlet:5, lucy:5, moka:6, garcia:6, yoruka:6, shoichi:6, pungwol:5 };
+ROSTER.forEach(r => { r.jus = JUSTICE[r.id] || 0; });
 const GRADE_AR = { 'Ⅲ':[2,2], 'Ⅳ':[2,3], 'Ⅴ':[3,3], 'EX':[3,3] };
 if (typeof module !== 'undefined') module.exports = { ROSTER, BOSSES, GROUPS, GRADE_AR };
 
@@ -811,12 +815,20 @@ function newBattle(allyIds, opts) {
   if (S.opts.mode !== 'pvp') for (const id of (S.opts.mysUsed || [])) if (S.units[id]) S.units[id].mysSpent = 1;   // 신비 기술은 한 장에 한 번
   if (S.opts.mode !== 'pvp' && S.opts.hpLeft) for (const id of S.allies) { const u = S.units[id], v = S.opts.hpLeft[u.ref]; if (v === undefined) continue;   // 지난 전투에서 잃은 체력은 이어진다 (쓰러졌으면 1)
     u.hp = Math.max(1, Math.min(u.mhp, Math.round(+v) || 1)); }
+  if (S.opts.mode !== 'pvp' && S.opts.carry) for (const id of S.allies) {   // 지난 전투의 흐트러짐·빛·정신력·상태도 그대로 이어진다
+    const u = S.units[id], c = S.opts.carry[u.ref]; if (!c || typeof c !== 'object') continue; const num = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d;
+    u.st = num(c.st, 0, u.mst, u.st); u.lt = num(c.lt, 0, u.mlt, u.lt); u.sp = num(c.sp, 0, u.msp, u.sp); u.stag = num(c.stag, 0, 2, 0); if (!u.stag && u.st <= 0) u.st = u.mst;
+    if (c.mys) u.mys = true; if (c.jinji) u.jinji = true;
+    u.carryS = c;   // 고유 키워드는 이름으로 이어서, 아래에서 이번 전투의 칸에 맞춘다
+    for (const [f, o] of [['s', c.s], ['nx', c.nx]]) for (const [k, v] of Object.entries(o || {})) if ((ST_NAME[k] !== undefined || Object.values(PAIRED).includes(k)) && !/^kw[A-F]$/.test(k) && +v > 0) u[f][k] = Math.min(99, Math.round(+v));
+  }
   if (S.opts.mode !== 'pvp' && S.opts.ammoLeft) for (const id of S.allies) { const u = S.units[id], L = S.opts.ammoLeft[u.ref]; if (!L) continue;   // 지난 전투에서 쓴 탄은 이어진다
     for (const wi of Object.keys(L)) if (u.ammo[wi] !== undefined) u.ammo[wi] = Math.max(0, Math.min(u.ammo[wi], Math.round(+L[wi]) || 0)); }
   if (S.opts.mode === 'pvp') {
     for (const rid of (S.opts.teamB || [])) { const r = rosterById(rid); if (!r) continue; const u = makeAlly(r); u.id = 'b-' + r.id; u.side = 'enemy'; S.units[u.id] = u; S.enemies.push(u.id); }
   } else if (S.opts.mode === 'mob') {
     S.kw = {}; (S.opts.kws || []).forEach((w, i) => { S.kw['kw' + 'ABCDEF'[i]] = { n:w.n, max:w.max || 0, decay:w.decay || '', stagLose:!!w.stagLose, txt:w.txt || '', tick:['bleed','burn','trem','rup'].includes(w.tick) ? w.tick : '', spd1:!!w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+w.atkDn) || 0)), srcLose:!!w.srcLose }; }); syncKw(S);
+    for (const id of S.allies) { const u = S.units[id], q = u.carryS && u.carryS.kw; for (const [n, v] of Object.entries(q || {})) { const k = Object.keys(S.kw).find(x => S.kw[x].n === n); if (k && +v > 0) u.s[k] = Math.min(S.kw[k].max || 99, Math.round(+v)); } }   // 고유 키워드는 같은 이름이 있을 때만
     // 인원 맞춤 (4명 기준): 체력형은 체력·흐트러짐을 늘리고 6명부터 속도 주사위 +1, 머릿수형은 한 명당 한 명씩 늘리거나 줄인다
     const np = S.allies.length;
     (S.opts.mobs || []).forEach((d0, i) => {
@@ -837,6 +849,7 @@ function newBattle(allyIds, opts) {
   if (S.opts.mode === 'pvp') logl(S, 'sys', `대련 시작: 청팀 ${S.allies.map(i => S.units[i].name).join(', ')} vs 홍팀 ${S.enemies.map(i => S.units[i].name).join(', ')}`);
   else if (S.opts.mode === 'mob') logl(S, 'sys', `전투 시작: ${S.allies.map(i => S.units[i].name).join(', ')} vs ${S.enemies.map(i => S.units[i].name).join(', ')}`);
   else logl(S, 'sys', `전투 시작: ${S.allies.map(i => S.units[i].name).join(', ')} vs 히카리·타이리츠 (보스 체력 공식 x×${n}−1)`);
+  for (const id of S.allies) delete S.units[id].carryS;
   startRound(S);
   return S;
 }
@@ -1190,7 +1203,7 @@ function startRound(S) {
     const n = Math.max(0, (u.act || 1) - (st(u, 'seal') ? 1 : 0));
     u.spdDice = [];
     if (canAct(u)) for (let i = 0; i < n; i++) {
-      let v = u.boss ? ri(bossDef(u).spd[0], bossDef(u).spd[1]) : ri(1, 6) + (rosterById(u.ref).spd || 0);
+      let v = u.boss ? ri(bossDef(u).spd[0], bossDef(u).spd[1]) : ri(1, 6) + (rosterById(u.ref).spd || 0) + (rosterById(u.ref).jus || 0);
       v += st(u, 'haste') - st(u, 'bind'); if (kwPinned(S, u)) v = 1; u.spdDice.push(Math.max(1, v));
     }
     u.spdDice.sort((a, b) => b - a);
@@ -2442,7 +2455,7 @@ function renderSetup() {
   $('optLight').checked = setupCfg.light !== false; $('optLight').disabled = multi && !gmc;
   if ($('optBg')) { $('optBg').value = setupCfg.bg || ''; $('optBg').disabled = multi && !gmc; }
   if ($('optStar')) { $('optStarWrap').hidden = md !== 'mob'; $('optStar').checked = starOn(); $('optStar').disabled = multi && !gmc; }
-  renderMysBox(pv, gmc); renderAmmoBox(pv, gmc); renderHpBox(pv, gmc);
+  renderMysBox(pv, gmc); renderAmmoBox(pv, gmc); renderHpBox(pv, gmc); renderCarryBox(pv, gmc);
   const keep = {}; document.querySelectorAll('input[name=pk]').forEach(x => { keep[x.value] = x.checked ? 'a' : ''; });
   document.querySelectorAll('select[name=pk]').forEach(x => { keep[x.dataset.id] = x.value; });
   const card = r => {
@@ -2516,10 +2529,10 @@ $('startBtn').addEventListener('click', () => {
     if (!made.length) { $('setupNote').textContent = '상대할 적을 한 명 이상 만들어 주세요.'; return; }
     if (errs.length) { $('setupNote').textContent = '적 만들기에서 고칠 곳이 있어요: ' + errs.slice(0, 3).join(' / '); return; }
     if (made.reduce((a, m) => a + m.def.count, 0) > 12) { $('setupNote').textContent = '적은 모두 합쳐 12명까지 낼 수 있어요.'; return; }
-    S = E.newBattle(P.A, { mode:'mob', star:starOn(), bg: pickBg('mob', made), mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'mob', star:starOn(), bg: pickBg('mob', made), mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), carry:JSON.parse(JSON.stringify(carryMap())), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
   } else {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
-    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), bg: pickBg('boss') });
+    S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), carry:JSON.parse(JSON.stringify(carryMap())), bg: pickBg('boss') });
   }
   S.bid = Math.random().toString(36).slice(2, 9); lastEvId = 0; picksDocs = {};
   if (NET) for (const r of ROSTER) { const c = preClaim(r.id); if (!c) continue; const uid = S.opts.mode === 'pvp' && c.team === 'b' ? 'b-' + r.id : r.id; if (!S.units[uid]) continue; const d = { pid:c.pid, name:c.name, bid:S.bid, at:Date.now() }; claims[uid] = d; NET.claim(uid, d).catch(() => {}); }
@@ -2694,6 +2707,40 @@ function renderHpBox(pv, gmc) {
 document.addEventListener('click', e => {
   if (e.target.id !== 'hpReset' || !role.gm) return;
   setupCfg.hpLeft = {}; saveHp(); renderSetup();
+});
+/* 흐트러짐·빛·정신력·상태: 전투가 끝나도 그대로 다음 전투로 이어진다 (GM이 '다 되돌리기'로 처음 상태로) */
+function carryMap() {
+  if (!setupCfg.carry || typeof setupCfg.carry !== 'object' || Array.isArray(setupCfg.carry)) { let m = null; if (role.gm) { try { m = JSON.parse(localStorage.getItem(LS + '_carry')); } catch (e) {} } setupCfg.carry = (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; }
+  return setupCfg.carry;
+}
+function saveCarry() { try { localStorage.setItem(LS + '_carry', JSON.stringify(carryMap())); } catch (e) {} if (role.gm) pushState(); }
+function syncCarry() {
+  if (!S || !S.opts || S.opts.mode === 'pvp') return;
+  const M = carryMap(), was = JSON.stringify(M), keep = o => { const q = {}; for (const [k, v] of Object.entries(o || {})) if (v > 0 && !/^kw[A-F]$/.test(k) && k !== 'shield') q[k] = v; return q; };
+  for (const id of S.allies) { const u = S.units[id]; if (!u || u.boss) continue; const r = E.rosterById(u.ref); if (!r) continue;
+    const kw = {}; for (const [k, w] of Object.entries(S.kw || {})) if ((u.s[k] || 0) > 0) kw[w.n] = u.s[k];
+    const c = u.down ? { st:u.mst, lt:u.lt, sp:u.sp, stag:0, s:{}, nx:{}, kw:{} } : { st:Math.max(0, Math.round(u.st)), lt:u.lt, sp:u.sp, stag:u.stag || 0, s:keep(u.s), nx:keep(u.nx), kw };   // 쓰러졌던 사람은 상태를 털고 일어난다
+    if (u.mys && !(r.mys && r.mys.cond === 'always')) c.mys = 1; if (u.jinji) c.jinji = 1;
+    const fresh = c.st >= u.mst && c.lt >= u.mlt && c.sp >= u.msp && !c.stag && !c.mys && !c.jinji && !Object.keys(c.s).length && !Object.keys(c.nx).length && !Object.keys(kw).length;
+    if (fresh) delete M[u.ref]; else M[u.ref] = c; }
+  if (JSON.stringify(M) !== was) saveCarry();
+}
+function renderCarryBox(pv, gmc) {
+  const el = $('carryBox'); if (!el) return; const items = [];
+  const PR = { bleed:'bleedC', burn:'burnC', rup:'rupC', trem:'tremC', poise:'poiseC', regen:'regenC' }, NM = { scar:'상처', painConv:'고통 전환', bleed:'출혈', burn:'화상', rup:'파열', trem:'진동', smoke:'연기', poise:'호흡', charge:'충전', regen:'재생', grudge:'앙금', str:'힘', haste:'신속', end:'인내', frag:'취약', weak:'허약', bind:'속박', para:'마비', prot:'보호', sprot:'흐트 보호', disarm:'무장해제', dmgUp:'피해량+', dmgDn:'피해량−', seal:'봉인', pw:'위력' };
+  for (const [rid, c] of Object.entries(carryMap())) { const r = E.rosterById(rid); if (!r || !c) continue; const L = [];
+    if (c.stag) L.push('흐트러짐 상태'); else if (c.st < r.st) L.push(`흐트러짐 ${c.st}/${r.st}`);
+    if (c.lt < r.lt) L.push(`빛 ${c.lt}/${r.lt}`); if (c.sp < r.sp) L.push(`정신력 ${c.sp}/${r.sp}`);
+    for (const [k, n] of Object.entries(NM)) { const v = (c.s || {})[k], w = (c.nx || {})[k]; if (v) L.push(`${n} ${v}${PR[k] && c.s[PR[k]] ? '/' + c.s[PR[k]] : ''}`); if (w) L.push(`${n} ${w}(다음 턴)`); }
+    for (const [n, v] of Object.entries(c.kw || {})) L.push(`${n} ${v}`);
+    if (c.mys && r.mys) L.push(`신비 ${r.mys.n} 발현`); if (c.jinji) L.push('진지');
+    if (L.length) items.push(`<b>${esc(r.n)}</b> ${esc(L.join(', '))}`); }
+  el.hidden = pv || !items.length;
+  el.innerHTML = `<b>이어지는 상태</b> <span>${items.join(' · ')}</span>` + (gmc && items.length ? ` <button class="pb" id="carryReset">흐트러짐·빛·상태 다 되돌리기</button>` : '');
+}
+document.addEventListener('click', e => {
+  if (e.target.id !== 'carryReset' || !role.gm) return;
+  setupCfg.carry = {}; saveCarry(); renderSetup();
 });
 function renderMysBox(pv, gmc) {
   const el = $('mysBox'); if (!el) return;
@@ -3288,6 +3335,7 @@ document.addEventListener('click', e => {
   if (k === 'ammo') { const wi = b.dataset.w, w = (E.rosterById(u.ref) || { w:[] }).w[wi]; if (w && w.ammo && u.ammo) u.ammo[wi] = Math.max(0, Math.min(w.ammo, (u.ammo[wi] || 0) + v)); syncAmmo(); }
   if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
   if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
+  syncCarry();
   S.log.push({ r:S.round, k:'note', m:`GM 조정: ${u.name} (${b.textContent.trim()})` });
   commit();
 });
@@ -3315,7 +3363,7 @@ $('goBtn').addEventListener('click', () => {
   if (role.mode === 'multi') { S.picks = {}; for (const a of E.controllable(S)) S.picks[a] = getPick(a); }
   const before = S.log.length;
   E.resolveRound(S);
-  syncMys(); syncAmmo(); syncHp();
+  syncMys(); syncAmmo(); syncHp(); syncCarry();
   lastEvId++;
   S.lastEv = S.ev; S.evId = lastEvId;
   saveLocal(); pushState();
@@ -3344,7 +3392,7 @@ $('copyBtn').addEventListener('click', () => { if (!S) return; navigator.clipboa
 $('newBtn').addEventListener('click', () => {
   if (!role.gm) return;
   if (!newArm) { newArm = true; $('newBtn').textContent = '정말 새로? 한 번 더'; setTimeout(() => { newArm = false; $('newBtn').textContent = '새 전투'; }, 3000); return; }
-  newArm = false; $('newBtn').textContent = '새 전투'; S = null; saveLocal(); try { localStorage.removeItem(LS); } catch (e) {}
+  newArm = false; $('newBtn').textContent = '새 전투'; if (S && role.gm) { syncHp(); syncAmmo(); syncCarry(); } S = null; saveLocal(); try { localStorage.removeItem(LS); } catch (e) {}
   if (NET) NET.push({ json:'null', setup:setupCfg, at:Date.now(), evId:0 }).catch(() => {});
   render();
 });
