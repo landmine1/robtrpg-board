@@ -2610,8 +2610,8 @@ function pasTok(k, v) {
 }
 const MOB_WP = [['club','몽둥이'],['sword','검'],['dagger','단검'],['dao','도'],['katana','카타나'],['pistol','권총'],['whip','채찍'],['gauntlet','주먹']];
 const RES_OPT = [['N','보통'],['W','약점'],['F','취약'],['E','견딤'],['R','내성'],['I','면역']];
-/* 보스 디버프 제한 (사용자가 고른 '느슨하게', 2026-12-27): 앞으로 나올 보스에게 켠다. smoke 연기 · t 취약·허약·마비·속박·무장해제 · d 화상·출혈·파열·진동 */
-const BOSS_CAP = { smoke:30, t:5, d:20 }, BOSS_CAP_TXT = '취약·허약·마비·속박·무장해제 5, 연기 30, 화상·출혈·파열·진동 20까지만 쌓인다';
+/* 보스 디버프 제한 (사용자: '느슨하게'에서 연기만 '보통' 15, 2026-12-27): 앞으로 나올 보스에게 켠다. smoke 연기 · t 취약·허약·마비·속박·무장해제 · d 화상·출혈·파열·진동 */
+const BOSS_CAP = { smoke:15, t:5, d:20 }, BOSS_CAP_TXT = '취약·허약·마비·속박·무장해제 5, 연기 15, 화상·출혈·파열·진동 20까지만 쌓인다';
 const newMobDraft = () => ({ n:'깡패', count:2, hp:40, st:20, act:2, smin:2, smax:6, res:['N','N','N'], b:'m', hc:'#2b2622', c1:'#4a3b30', wp:'club',
   sk:[{ n:'쇠파이프', ty:'타', dice:'2~6+1', w:1, unb:false, fx:'진동 2' }, { n:'칼침', ty:'관', dice:'1~5, 1~5', w:1, unb:false, fx:'출혈 2' }], react:{ t:'방어', dice:'2~5' } });
 const KW_GANPA = { n:'간파', max:5, decay:'one', stagLose:false, txt:'흐름을 읽혔다. 로렌초와 그를 따르는 솔다토가 쌓는다. 턴이 끝나면 1 줄어든다.' };
@@ -3530,7 +3530,7 @@ const SERVERS = [
 const RK = 'robtrpg_room_v1';
 /* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
    방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
-const BOARD_VER = '1227-1555-e4ea';
+const BOARD_VER = '1227-1557-42c9';
 const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
 async function checkVer() {
   if (!/^https?:$/.test(location.protocol)) return;
