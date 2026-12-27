@@ -845,7 +845,7 @@ function newBattle(allyIds, opts) {
     const u = S.units[id], r = rosterById(u.ref);
     const P = parseFx(r.pas || '');
     runEffs(S, u, u, P.trig.start || [], {});
-    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
+    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; const c = capOf(u, k); if (c && u.s[k] > c) u.s[k] = c; } u.nx = {};
   }
   if (S.opts.mode === 'pvp') logl(S, 'sys', `대련 시작: 청팀 ${S.allies.map(i => S.units[i].name).join(', ')} vs 홍팀 ${S.enemies.map(i => S.units[i].name).join(', ')}`);
   else if (S.opts.mode === 'mob') logl(S, 'sys', `전투 시작: ${S.allies.map(i => S.units[i].name).join(', ')} vs ${S.enemies.map(i => S.units[i].name).join(', ')}`);
@@ -860,11 +860,14 @@ function logl(S, kind, msg) { S.log.push({ r:S.round, k:kind, m:msg }); if (S.lo
 function evt(S, e) { S.ev.push(e); }
 
 /* ---------- 상태 ---------- */
+const DCAP_K = { smoke:'smoke', frag:'t', weak:'t', para:'t', bind:'t', disarm:'t', burn:'d', bleed:'d', rup:'d', trem:'d' };
+function capOf(u, key) { const c = u.def && u.def.dcap; return c && DCAP_K[key] ? +c[DCAP_K[key]] || 0 : 0; }
 function addSt(u, key, val, now) {
   if (!val) return;
   if (key === 'poise' && val > 0 && u.jinji) val *= 2;   // 진지: 얻는 호흡 위력 2배 (횟수는 그대로)
-  if (TEMP.includes(key) && !now) { u.nx[key] = (u.nx[key] || 0) + val; return; }
-  u.s[key] = Math.max(0, (u.s[key] || 0) + val);
+  const cap = val > 0 ? capOf(u, key) : 0;   // 보스 디버프 제한: 종류마다 쌓이는 최대치
+  if (TEMP.includes(key) && !now) { u.nx[key] = (u.nx[key] || 0) + val; if (cap && u.nx[key] > cap) u.nx[key] = cap; return; }
+  u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (cap && u.s[key] > cap) u.s[key] = cap;
   if (PAIRED[key] && u.s[key] > 0 && !(u.s[PAIRED[key]] > 0)) u.s[PAIRED[key]] = 1;
   const base = Object.keys(PAIRED).find(k => PAIRED[k] === key);
   if (base && u.s[key] > 0 && !(u.s[base] > 0)) u.s[base] = 1;
@@ -969,6 +972,7 @@ function applyEff(S, src, t, e, ctx) {
     if (k === 'burn' || k === 'rup' || k === 'trem') v += pasVal(src, 'kwAmp');
   }
   addSt(t, k, v, e.now);
+  { const c = v > 0 ? capOf(t, k) : 0, h = TEMP.includes(k) && !e.now ? t.nx[k] : t.s[k]; if (c && h >= c) { const L = t.capLog = t.capLog || {}; if (L[k] !== S.round) { L[k] = S.round; logl(S, 'eff', `  ${t.name}: ${ST_NAME[k]}은(는) 최대 ${c}까지만 쌓인다 (보스 디버프 제한)`); } } }
   if (S.kw && S.kw[k] && S.kw[k].max) t.s[k] = Math.min(S.kw[k].max, t.s[k] || 0);   // 고유 키워드 최대치
   if (S.kw && S.kw[k] && S.kw[k].srcLose && v > 0 && t !== src) (t.kwSrc = t.kwSrc || {})[k] = src.id;   // 건 사람이 흐트러지거나 쓰러지면 풀리는 키워드
   if (v > 0 && ST_NAME[k]) evt(S, { t:'st', u:t.id, k, v, nx:TEMP.includes(k) && !e.now });
@@ -1191,7 +1195,7 @@ function startRound(S) {
   S.picks = S.picks || {};
   for (const id of [...S.allies, ...S.enemies]) {
     const u = S.units[id];
-    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; } u.nx = {};
+    for (const k of Object.keys(u.nx)) { u.s[k] = (u.s[k] || 0) + u.nx[k]; const c = capOf(u, k); if (c && u.s[k] > c) u.s[k] = c; } u.nx = {};
     u.paraUsed = 0; u.usedReact = 0; u.noReact = 0; u.wins = 0;
     if (!alive(u)) { u.delayed = null; continue; }
     u.kwHeld = {};
@@ -2606,6 +2610,8 @@ function pasTok(k, v) {
 }
 const MOB_WP = [['club','몽둥이'],['sword','검'],['dagger','단검'],['dao','도'],['katana','카타나'],['pistol','권총'],['whip','채찍'],['gauntlet','주먹']];
 const RES_OPT = [['N','보통'],['W','약점'],['F','취약'],['E','견딤'],['R','내성'],['I','면역']];
+/* 보스 디버프 제한 (사용자가 고른 '느슨하게', 2026-12-27): 앞으로 나올 보스에게 켠다. smoke 연기 · t 취약·허약·마비·속박·무장해제 · d 화상·출혈·파열·진동 */
+const BOSS_CAP = { smoke:30, t:5, d:20 }, BOSS_CAP_TXT = '취약·허약·마비·속박·무장해제 5, 연기 30, 화상·출혈·파열·진동 20까지만 쌓인다';
 const newMobDraft = () => ({ n:'깡패', count:2, hp:40, st:20, act:2, smin:2, smax:6, res:['N','N','N'], b:'m', hc:'#2b2622', c1:'#4a3b30', wp:'club',
   sk:[{ n:'쇠파이프', ty:'타', dice:'2~6+1', w:1, unb:false, fx:'진동 2' }, { n:'칼침', ty:'관', dice:'1~5, 1~5', w:1, unb:false, fx:'출혈 2' }], react:{ t:'방어', dice:'2~5' } });
 const KW_GANPA = { n:'간파', max:5, decay:'one', stagLose:false, txt:'흐름을 읽혔다. 로렌초와 그를 따르는 솔다토가 쌓는다. 턴이 끝나면 1 줄어든다.' };
@@ -2873,7 +2879,8 @@ function mobDef(d, i) {
   // 이 적이 쓰는 고유 키워드의 설명도 패시브 목록에 덧붙인다 (GM이 공개할 수 있게)
   const allF = Object.values(sk).map(x => x.f).join(' ') + ' ' + pasF;
   for (const k of kwList()) if (new RegExp(k.key + '\\b|' + k.key + '\\d|:' + k.key + ':').test(allF) && k.w.txt) pasTxt.push(`「${k.n}」: ${String(k.w.txt).slice(0, 120)}`);
-  return { errs, def:{ n:nm, sub:'직접 만든 적', pasF, scale:['hp','count'].includes(d.scale) ? d.scale : '', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), flee:!!d.flee, count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
+  if (d.dlim) pasTxt.push(`보스 디버프 제한: ${BOSS_CAP_TXT}`);
+  return { errs, def:{ n:nm, sub:'직접 만든 적', pasF, scale:['hp','count'].includes(d.scale) ? d.scale : '', shell:Math.max(0, Math.min(30, Math.round(+d.shell) || 0)), flee:!!d.flee, ...(d.dlim ? { dcap:BOSS_CAP } : {}), count:Math.max(1, Math.min(8, Math.round(+d.count) || 1)), hp:Math.max(1, Math.min(9999, Math.round(+d.hp) || 1)), st:Math.max(1, Math.min(9999, Math.round(+d.st) || 1)),
     act:Math.max(1, Math.min(4, Math.round(+d.act) || 1)), spd:[smin, smax], res:res + '/' + res, sk, txt:pasTxt,
     react:rd ? { n:String(d.react.n || '').trim().slice(0, 12) || { 방어:'막기', 회피:'피하기', 패링:'받아치기' }[rt], t:rt, ty:rt === '패링' ? '참' : '타', d:rd.slice(0, 1), txt:`${rt} ${diceTxt(rd.slice(0, 1))} (한 턴에 한 번, 행동 칸을 쓰지 않음)` } : null,
     look:{ b:d.b === 'f' ? 'f' : 'm', hs:d.b === 'f' ? 'long' : 'short', hc:col(d.hc) || '#2b2622', c1:col(d.c1) || '#4a3b30', c2:'#1d1a18', c3:'#b08a4a', o:'coat', wp } } };
@@ -2887,7 +2894,7 @@ function mobCard(d, i) {
       <label class="f w2">이름<input data-mf="n" maxlength="16" value="${esc(d.n)}"></label>${num('count', d.count, 1, 8, '몇 명')}${num('hp', d.hp, 1, 9999, '체력')}${num('st', d.st, 1, 9999, '흐트러짐')}
       <label class="f">속도 주사위<select data-mf="act">${opt([[1,'1개'],[2,'2개'],[3,'3개'],[4,'4개']].map(([a, b]) => [String(a), b]), String(d.act))}</select></label>${num('smin', d.smin, 1, 30, '속도 최소')}${num('smax', d.smax, 1, 30, '속도 최대')}${num('shell', d.shell || 0, 0, 30, '추진탄')}
       ${['참','관','타'].map((t, k) => `<label class="f">${t} 내성<select data-mf="res.${k}">${opt(RES_OPT, (d.res || [])[k] || 'N')}</select></label>`).join('')}
-      <label class="f w2">인원 맞춤 (4명 기준)<select data-mf="scale">${opt([['','안 함'],['hp','체력·흐트러짐'],['count','머릿수']], d.scale || '')}</select></label><label class="ck"><input type="checkbox" data-mf="flee" ${d.flee ? 'checked' : ''}> 쓰러지면 도망</label>
+      <label class="f w2">인원 맞춤 (4명 기준)<select data-mf="scale">${opt([['','안 함'],['hp','체력·흐트러짐'],['count','머릿수']], d.scale || '')}</select></label><label class="ck"><input type="checkbox" data-mf="flee" ${d.flee ? 'checked' : ''}> 쓰러지면 도망</label><label class="ck" title="${BOSS_CAP_TXT}"><input type="checkbox" data-mf="dlim" ${d.dlim ? 'checked' : ''}> 보스: 디버프 제한</label>
       <label class="f">체형<select data-mf="b">${opt([['m','남'],['f','여']], d.b)}</select></label><label class="f w15">무기 모양<select data-mf="wp">${opt(MOB_WP, d.wp)}</select></label>
       <label class="f c">옷 색<input type="color" data-mf="c1" value="${esc(def.look.c1)}"></label><label class="f c">머리 색<input type="color" data-mf="hc" value="${esc(def.look.hc)}"></label>
     </div></div>
@@ -3371,7 +3378,7 @@ function gmTools(u) {
   return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
     <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button><button data-adj="hp" data-u="${u.id}" data-v="-1">체력 −1</button><button data-adj="hp" data-u="${u.id}" data-v="1">체력 +1</button>
     <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
-    ${u.mob && u.def && u.def.spd ? `<button data-adj="espd" data-u="${u.id}" data-v="-1">속도 −1</button><button data-adj="espd" data-u="${u.id}" data-v="1">속도 +1</button><button data-adj="espd" data-u="${u.id}" data-v="5">속도 +5</button><span class="hint">속도 ${u.def.spd[0]}~${u.def.spd[1]} · 바꾸면 다음 턴부터</span>` : ''}
+    ${u.mob && u.def && u.def.spd ? `<button data-adj="espd" data-u="${u.id}" data-v="-1">속도 −1</button><button data-adj="espd" data-u="${u.id}" data-v="1">속도 +1</button><button data-adj="espd" data-u="${u.id}" data-v="5">속도 +5</button><span class="hint">속도 ${u.def.spd[0]}~${u.def.spd[1]} · 바꾸면 다음 턴부터</span><button data-adj="dcap" data-u="${u.id}" title="${BOSS_CAP_TXT}">보스 디버프 제한 ${u.def.dcap ? '끄기' : '켜기'}</button>` : ''}
     ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${/\bjinji\b/.test((E.rosterById(u.ref) || {}).pas || '') ? `<button data-adj="jinji" data-u="${u.id}">진지 ${u.jinji ? '끄기' : '켜기'}</button>` : ''}${(E.rosterById(u.ref) || {}).star && !isPvp() ? `<button data-adj="star" data-u="${u.id}">주역 버프 ${u.star ? '끄기' : '켜기'}</button>` : ''}${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}${Object.keys(u.ammo || {}).map(wi => { const w = (E.rosterById(u.ref) || { w:[] }).w[wi]; return w ? `<button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="-1">${esc(w.n)} 탄 −1</button><button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="1">${esc(w.n)} 탄 +1</button>` : ''; }).join('')}
   </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
 }
@@ -3385,6 +3392,7 @@ document.addEventListener('click', e => {
   if (k === 'mys') u.mys = !u.mys;
   if (k === 'jinji') u.jinji = !u.jinji;
   if (k === 'star') u.star = u.star ? 0 : 1;
+  if (k === 'dcap' && u.def) { const on = !u.def.dcap, D = Object.assign({}, u.def); delete D.dcap; if (on) D.dcap = BOSS_CAP; u.def = D; if (on) for (const [q, c] of [['smoke', BOSS_CAP.smoke], ...['frag','weak','para','bind','disarm'].map(x => [x, BOSS_CAP.t]), ...['burn','bleed','rup','trem'].map(x => [x, BOSS_CAP.d])]) for (const o of [u.s, u.nx]) if (o && o[q] > c) o[q] = c; }
   if (k === 'espd' && u.def && u.def.spd) { const lo = Math.max(1, Math.min(30, u.def.spd[0] + v)), hi = Math.max(lo, Math.min(30, u.def.spd[1] + v)); u.def = Object.assign({}, u.def, { spd:[lo, hi] }); }   // 적 속도: 다음 턴 주사위부터
   if (k === 'ammo') { const wi = b.dataset.w, w = (E.rosterById(u.ref) || { w:[] }).w[wi]; if (w && w.ammo && u.ammo) u.ammo[wi] = Math.max(0, Math.min(w.ammo, (u.ammo[wi] || 0) + v)); syncAmmo(); }
   if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
@@ -3522,7 +3530,7 @@ const SERVERS = [
 const RK = 'robtrpg_room_v1';
 /* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
    방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
-const BOARD_VER = '1227-1546-2a20';
+const BOARD_VER = '1227-1555-e4ea';
 const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
 async function checkVer() {
   if (!/^https?:$/.test(location.protocol)) return;
