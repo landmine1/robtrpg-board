@@ -887,15 +887,17 @@ function lowest(S, side, key) {
 }
 
 /* ---------- 효과 적용 ---------- */
-function targetsFor(S, src, tgt, who) {
+function targetsFor(S, src, tgt, who, picked) {   // picked: 플레이어가 고른 아군 (없거나 쓰러졌으면 예전처럼 체력이 낮은 순)
   if (who === 's') return [src];
   if (who === 't') return tgt ? [tgt] : [];
   const side = src.side;
   const ids = side === 'ally' ? S.allies : S.enemies;
   const mates = ids.map(i => S.units[i]).filter(alive);
+  const chosen = [...new Set(picked || [])].filter(i => ids.includes(i) && alive(S.units[i])).map(i => S.units[i]);
+  if (who === 'a' && chosen.length) return [chosen[0]];
   if (who === 'a') { const l = lowest(S, side, 'low'); return l ? [l] : []; }
   if (who === 'A') return mates;
-  if (who === 'A2') return mates.slice().sort((a, b) => a.hp / a.mhp - b.hp / b.mhp).slice(0, 2);
+  if (who === 'A2') return chosen.concat(mates.filter(m => !chosen.includes(m)).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)).slice(0, 2);
   if (who === 'O') return mates.filter(m => m !== src);
   if (who === 'partner') { const p = partnerOf(S, src); return p && alive(p) ? [p] : []; }
   if (who === 'L') { const l = leaderOf(S, src); return l ? [l] : []; }   // 윗사람: 나보다 최대 체력이 높은 아군 중 가장 높은 쪽
@@ -914,7 +916,7 @@ function runEffs(S, src, tgt, effs, ctx) {
       if (ctx.log !== false) logl(S, 'note', `${src.name}: ${ST_NAME[e.gate] || e.gate} 부족으로 추가 효과 생략`);
       return;
     }
-    for (const t of targetsFor(S, src, tgt, e.who)) applyEff(S, src, t, e, ctx);
+    for (const t of targetsFor(S, src, tgt, e.who, ctx.mates)) applyEff(S, src, t, e, ctx);
   }
 }
 function applyEff(S, src, t, e, ctx) {
@@ -1264,7 +1266,7 @@ function resolveRound(S) {
     u.spdDice.forEach((spd, i) => {
       const sl = pk.slots && pk.slots[i];
       if (!sl || !sl.sk) { u.reaLeft++; return; } // 안 쓴 행동은 리액션으로
-      acts.push({ id:`${id}-${i}`, uid:id, spd, ref:sl.sk, wi:sl.w, tgt:sl.tgt, clash:sl.clash || null, side:u.side });
+      acts.push({ id:`${id}-${i}`, uid:id, spd, ref:sl.sk, wi:sl.w, tgt:sl.tgt, clash:sl.clash || null, side:u.side, mates:Array.isArray(sl.mates) ? sl.mates.filter(x => typeof x === 'string').slice(0, 2) : [] });
     });
     u.reactPref = pk.react || 'auto';
     u.reactBy = (pk.reactBy && typeof pk.reactBy === 'object') ? pk.reactBy : {};   // 공격마다 고른 수비
@@ -1299,7 +1301,7 @@ function resolveRound(S) {
 function prepAction(S, act) {
   const u = S.units[act.uid];
   const A = buildAction(S, u, act.ref, act.wi);
-  A.spd = act.spd;
+  A.spd = act.spd; A.mates = act.mates || [];   // 아군을 고르는 기술: 고른 아군
   // 빛
   if (!u.boss && A.light) {
     if (u.lt < A.light) { logl(S, 'note', `${u.name}: 빛 부족으로 기본 공격으로 대체`); return prepAction(S, Object.assign({}, act, { ref:'w' + (A.wi || 0) })); }
@@ -1333,8 +1335,8 @@ function bleedTick(S, u) {
 }
 function fireTrig(S, u, A, tgt, name, ctx) {
   if (A.noFx) return;
-  runEffs(S, u, tgt, A.trig[name], Object.assign({ amp:A.amp, ign2:ctx && ctx.oppIgn2 }, ctx || {}));
-  for (const c of (A.trig.cond || [])) if (c.trig === name && condOk(S, u, tgt, c)) runEffs(S, u, tgt, c.effs, Object.assign({ amp:A.amp }, ctx || {}));
+  runEffs(S, u, tgt, A.trig[name], Object.assign({ amp:A.amp, mates:A.mates, ign2:ctx && ctx.oppIgn2 }, ctx || {}));
+  for (const c of (A.trig.cond || [])) if (c.trig === name && condOk(S, u, tgt, c)) runEffs(S, u, tgt, c.effs, Object.assign({ amp:A.amp, mates:A.mates }, ctx || {}));
 }
 function passiveTrig(S, u, tgt, name, ctx) {
   if (u.boss && !u.mob) return;
@@ -3000,6 +3002,12 @@ function optList(u, r) {
   return o;
 }
 function lightSpent(uid, upto) { const r = R(uid), pk = getPick(uid); let t = 0; pk.slots.forEach((sl, i) => { if (i !== upto && sl && sl.sk && sl.sk[0] === 's') t += r.sk[+sl.sk.slice(1)].l || 0; }); return t; }
+/* 아군을 고르는 기술이면 몇 명을 고르는지 (체력이 가장 낮은 아군으로 정해진 기술은 0) */
+function mateN(r, ref) {
+  if (!ref || ref[0] !== 's') return 0; const s = r.sk[+ref.slice(1)]; if (!s || !s.f || /healRoll/.test(s.f)) return 0;
+  let n = 0; for (const es of Object.values(E.parseFx(s.f).trig)) for (const e of es) for (const q of e.effs || [e]) n = Math.max(n, q.who === 'A2' ? 2 : q.who === 'a' ? 1 : 0);
+  return n;
+}
 function kindOf(r, ref) { if (!ref) return ''; if (ref[0] === 'w') return '공격'; return r.sk[+ref.slice(1)].t; }
 function renderMates() {
   if (!S) return;
@@ -3038,12 +3046,14 @@ function renderTeam(ids, el) {
       const showW = r.w.length > 1 && sl.sk && sl.sk[0] === 's' && sk.t !== '행동' && sk.wOnly === undefined;
       const clashSel = kind && kind !== '행동' ? `<select data-u="${id}" data-i="${i}" data-f="clash" ${ed ? '' : 'disabled'} aria-label="합 상대"><option value="">${kind === '공격' ? '합 안 함 (일방 공격)' : '합 상대를 골라 주세요'}</option>${clashOptions(id, spd, sl, kind)}</select>` : '';
       const tgtSel = kind === '공격' && !sl.clash ? `<select data-u="${id}" data-i="${i}" data-f="tgt" ${ed ? '' : 'disabled'} aria-label="대상">${oppOf(id).filter(e => E.alive(S.units[e])).map(e => `<option value="${e}" ${e === sl.tgt ? 'selected' : ''}>대상: ${esc(S.units[e].name)}</option>`).join('')}</select>` : '';
+      const mn = mateN(r, sl.sk), side0 = (S.allies.includes(id) ? S.allies : S.enemies).filter(a => E.alive(S.units[a])), mt = sl.mates || [];
+      const mateSel = Array.from({ length:mn }, (_, q) => `<select data-u="${id}" data-i="${i}" data-f="mate${q}" ${ed ? '' : 'disabled'} aria-label="도와줄 아군 ${q + 1}"><option value="">아군${mn > 1 ? ' ' + (q + 1) : ''}: 자동 (체력이 낮은 순)</option>${side0.map(a => `<option value="${a}" ${a === mt[q] ? 'selected' : ''} ${mt[1 - q] === a && mt[q] !== a ? 'disabled' : ''}>아군${mn > 1 ? ' ' + (q + 1) : ''}: ${esc(S.units[a].name)}${a === id ? ' (자신)' : ''}</option>`).join('')}</select>`).join('');
       const wp = sl.sk && kind === '공격' && !sl.clash ? '<div class="wp">일방 공격: 상대가 리액션으로 막을 수 있어요</div>' : '';
       const desc = sk ? `<div class="hint">${esc(sk.txt)}${sk.note ? ' · ' + esc(sk.note) : ''}</div>` : sl.sk ? `<div class="hint">${esc(r.w[+sl.sk.slice(1)].txt)}</div>` : '';
       const act = ed && lastSlot[id] === i;
       return `<div class="slot ${act ? 'act' : ''}" data-pick="${id}" data-i="${i}"><span class="spd ${side === 'enemy' ? '' : 'a'}">${spd}</span><div class="f"><select data-u="${id}" data-i="${i}" data-f="sk" ${ed ? '' : 'disabled'} aria-label="행동">${opts}</select>
         ${showW ? `<select data-u="${id}" data-i="${i}" data-f="w" ${ed ? '' : 'disabled'} aria-label="무기">${r.w.map((w, k) => `<option value="${k}" ${k === (sl.w || 0) ? 'selected' : ''}>무기: ${esc(w.n)}</option>`).join('')}</select>` : ''}
-        ${clashSel}${tgtSel}${wp}${desc}</div></div>`;
+        ${mateSel}${clashSel}${tgtSel}${wp}${desc}</div></div>`;
     }).join('') : `<p class="hint">${u.fled ? '도망침' : u.down ? '전투 불능' : u.stag ? '흐트러짐: 이번 턴 행동 불가' : ''}</p>`;
     const ammo = Object.entries(u.ammo || {}).map(([k, v]) => `${esc(r.w[k].n)} 탄 ${v}`).join(' · ');
     return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}
@@ -3293,6 +3303,7 @@ document.addEventListener('change', e => {
   if (el.dataset.f === 'sk') { applySk(uid, i, el.value); return; }
   if (el.dataset.f === 'w') sl.w = +el.value;
   if (el.dataset.f === 'tgt') sl.tgt = el.value;
+  if (/^mate\d$/.test(el.dataset.f)) { sl.mates = [0, 1].map(q => (sl.mates || [])[q] || ''); sl.mates[+el.dataset.f.slice(4)] = el.value; }
   if (el.dataset.f === 'clash') { sl.clash = el.value || null; if (sl.clash) { const it = S.intents.find(x => x.id === sl.clash); if (it) sl.tgt = it.uid; else sl.tgt = sl.clash.slice(0, sl.clash.lastIndexOf('-')); } }
   setPick(uid, pk);
 });
