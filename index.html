@@ -3437,7 +3437,7 @@ function onRemoteState(d) {
   if (d && d.setup && !role.gm) setupCfg = copySetup(d.setup);
   let remote = null; try { remote = d && d.json ? JSON.parse(d.json) : null; } catch (e) { remote = null; }
   if (role.gm) {
-    if (firstState) { firstState = false; if (d && d.setup) setupCfg = copySetup(d.setup); if (remote) { S = remote; lastEvId = d.evId || 0; } else pushState(); render(); }
+    if (firstState) { firstState = false; if (d && d.setup) { setupCfg = copySetup(d.setup); document.querySelectorAll('input[name=mode]').forEach(x => { x.checked = x.value === (setupCfg.mode || 'boss'); }); } if (remote) { S = remote; lastEvId = d.evId || 0; } else pushState(); render(); }
     return;
   }
   const wasFirst = firstState; firstState = false;
@@ -3487,7 +3487,7 @@ const SERVERS = [
 const RK = 'robtrpg_room_v1';
 /* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
    방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
-const BOARD_VER = '1227-1529-1de8';
+const BOARD_VER = '1227-1531-523e';
 const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
 async function checkVer() {
   if (!/^https?:$/.test(location.protocol)) return;
