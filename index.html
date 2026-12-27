@@ -153,6 +153,7 @@ button{cursor:pointer}
   <div class="opts">
     <label id="optNWrap">보스 체력 공식 x × n − 1 에서 n = <input type="number" id="optN" min="1" max="20" value="4"></label>
     <label><input type="checkbox" id="optLight" checked> 매 턴 빛 +1 (하우스 룰)</label>
+    <label id="optStarWrap" hidden><input type="checkbox" id="optStar"> 5장 주역 버프: 다치아 「끝나지 않은 추심」</label>
     <label>배경 <select id="optBg" aria-label="배경"><option value="">자동</option><option value="rail">3호선 승강장</option><option value="ruinsN">12구 폐허 (밤)</option><option value="ruinsR">12구 폐허 (결전)</option><option value="pvp">밤거리</option></select></label>
     <span class="hint" id="hpPreview"></span>
   </div>
@@ -449,6 +450,7 @@ const ROSTER = [
    { n:'수금', t:'공격', l:0, mys:1, f:'w4 x2 amp:burn3 hit2: t.seal use: s.bind4', txt:'신비 기술. 주사위 2개, 두 번째 적중시 봉인 / 다음 턴 속박 4' },
    { n:'독촉', t:'행동', l:0, mys:1, f:'use: O.dmgUp2 O.poise3', txt:'신비 기술. 다음 턴 자신 외 아군 전원 피해량 증가 2, 호흡 3' } ],
   sup:{ n:'압박', tgt:'low', from:2, every:2, f:'sheal4', txt:'2턴마다 체력이 가장 낮은 아군 흐트러짐 4 회복' },
+  star:{ n:'끝나지 않은 추심', f:'lastOne atkP2 atkMx2 kwAmp3', txt:'서 있는 동료가 한 명이라도 있으면 쓰러지지 않고 체력 1로 버팀. 공격 위력 +2, 공격 주사위 최댓값 +2, 거는 화상·파열·진동 위력 +3 (5장에서만)' },
   gift:{ n:'회색 먼지', f:'greyDust', txt:'체력 50% 이하가 되면 모든 적에게 고정 체력·흐트러짐 피해 10 (전투당 1번)' } },
 
 { id:'anna', tab:'안나', grp:'svet', n:'바알세르 안나', sub:'2급 해결사', g:'Ⅳ', hp:150, st:71, sp:33, lt:7, spd:0, res:'WWN/WWW',
@@ -754,10 +756,10 @@ function parseFx(str) {
     if ((m = tok.match(/^hpLoss(\d+):(\w+):(\d+)$/))) { P.pas.push({ k:'hpLoss', pct:+m[1], to:m[2], max:+m[3] }); continue; }
     if ((m = tok.match(/^on([참관타]):(oppP|first|atkP|winHeal)[-+]?(\d+)$/))) { P.pas.push({ k:'ty_' + m[2], ty:m[1], amt:+m[3] }); continue; }   // 무기 속성이 맞을 때만 듣는 패시브 (예: 참격이면 상대 위력 −2)
     if ((m = tok.match(/^first:p\+(\d+)$/))) { P.pas.push({ k:'first', amt:+m[1] }); continue; }
-    if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
+    if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind|atkMx|kwAmp)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
     if ((m = tok.match(/^res:(\w+?)(\d+)$/))) { P.pas.push({ k:'res', st:m[1], amt:+m[2] }); continue; }
-    if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst','wolju','brand','grudge','jinji','bleedUse'].includes(tok)) {
+    if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst','wolju','brand','grudge','jinji','bleedUse','lastOne'].includes(tok)) {
       if (['breakDie','burnDmg','burst'].includes(tok)) push({ who:'t', key:tok, val:1 }); else P.pas.push({ k:tok });
       continue;
     }
@@ -805,6 +807,7 @@ function newBattle(allyIds, opts) {
   const S = { v:1, round:0, phase:'plan', opts:Object.assign({ lightRegen:true, n }, opts || {}), units:{}, allies:[], enemies:[],
     intents:[], picks:{}, log:[], ev:[], obj:{ deadline:null, deadlineFor:null, failed:[], done:[] }, result:null };
   for (const id of allyIds) { const r = rosterById(id); if (!r) continue; S.units[id] = makeAlly(r); S.allies.push(id); }
+  if (S.opts.star && S.opts.mode !== 'pvp') for (const id of S.allies) if (rosterById(id).star) S.units[id].star = 1;   // 이번 장 주역 버프
   if (S.opts.mode !== 'pvp') for (const id of (S.opts.mysUsed || [])) if (S.units[id]) S.units[id].mysSpent = 1;   // 신비 기술은 한 장에 한 번
   if (S.opts.mode !== 'pvp' && S.opts.hpLeft) for (const id of S.allies) { const u = S.units[id], v = S.opts.hpLeft[u.ref]; if (v === undefined) continue;   // 지난 전투에서 잃은 체력은 이어진다 (쓰러졌으면 1)
     u.hp = Math.max(1, Math.min(u.mhp, Math.round(+v) || 1)); }
@@ -860,7 +863,7 @@ function pasOf(u) {
   if (u.mob) return parseFx((u.def && u.def.pasF) || '');   // 직접 만든 적의 패시브
   if (u.boss) return parseFx('');
   const r = rosterById(u.ref);
-  return parseFx([r.pas, r.c && r.c.f, r.gift && r.gift.f].filter(Boolean).join(' '));
+  return parseFx([r.pas, r.c && r.c.f, r.gift && r.gift.f, u.star && r.star && r.star.f].filter(Boolean).join(' '));   // star: 이번 장 주역 버프
 }
 const hasPas = (u, k) => pasOf(u).pas.some(p => p.k === k);
 const pasVal = (u, k) => pasOf(u).pas.filter(p => p.k === k).reduce((a, p) => a + (p.amt || 0), 0);
@@ -947,6 +950,7 @@ function applyEff(S, src, t, e, ctx) {
   if (['bleed','burn','smoke','rup','trem'].includes(k) && t !== src && v > 0) {
     v += (ctx.amp && ctx.amp[k]) || 0;
     if (k === 'bleed') v += pasVal(src, 'bleedAmp');
+    if (k === 'burn' || k === 'rup' || k === 'trem') v += pasVal(src, 'kwAmp');
   }
   addSt(t, k, v, e.now);
   if (S.kw && S.kw[k] && S.kw[k].max) t.s[k] = Math.min(S.kw[k].max, t.s[k] || 0);   // 고유 키워드 최대치
@@ -990,6 +994,9 @@ function afterDamage(S, u, by) {
   }
   if (!u.boss && u.hp <= 0 && !u.down && st(u, 'scar') > 0) {
     u.hp = 1; u.s.scar = 0; logl(S, 'big', `${u.name}: 상처가 대신 사라지며 쓰러지지 않는다!`); evt(S, { t:'banner', u:u.id, n:'상처가 버텨 냈다!' }); scarEnd(S, u); return;
+  }
+  if (!u.boss && u.hp <= 0 && !u.down && hasPas(u, 'lastOne') && teamOf(S, u.side).some(i => i !== u.id && alive(S.units[i]))) {   // 서 있는 아군이 한 명이라도 있으면 쓰러지지 않는다
+    u.hp = 1; logl(S, 'big', `${u.name}: 아직 서 있는 동료가 있어 쓰러지지 않는다!`); if (u.fl.lastR !== S.round) { u.fl.lastR = S.round; evt(S, { t:'banner', u:u.id, n:'아직 쓰러질 수 없다!' }); } u.fl.lastN = (u.fl.lastN || 0) + 1; return;
   }
   if (!u.boss && u.hp <= 0 && !u.down) {
     if (hasPas(u, 'defib') && !u.fl.defibUsed) { u.fl.defibUsed = 1; u.hp = Math.ceil(u.mhp / 2); u.defib = 3; addSt(u, 'pw', 3, true); logl(S, 'big', `${u.name}의 긴급 제세동기! 체력 50%로 복귀`); evt(S, { t:'banner', u:u.id, n:'긴급 제세동기!' }); return; }
@@ -1072,6 +1079,7 @@ function buildAction(S, u, ref, wi) {
       const wm = r.mys.wmod || (A.wi === 0 && r.mys.wmod0);
       if (wm) { const MP = parseFx(wm); A.mods.p += MP.m.p; A.mods.mx += MP.m.mx; addTrig(MP); }
     }
+    A.mods.mx += pasVal(u, 'atkMx');
     if (w.ammo) A.ammo = 1;
   }
   if (sk.t === '행동') base = [];
@@ -2423,12 +2431,15 @@ const isReady = uid => { const u = S.units[uid], p = getPick(uid); return !E.can
 
 /* ---------- 준비 화면 ---------- */
 const preClaim = rid => { const c = claims['pre-' + rid]; return c && c.pid ? c : null; };
+/* 5장 주역 버프: GM이 직접 켜고 끄지 않았으면, 5장 적(로렌초·솔다토·일수꾼)이 있을 때 저절로 켜진다 */
+function starOn() { return typeof setupCfg.star === 'boolean' ? setupCfg.star : mobDrafts().some(d => /로렌초|솔다토|일수꾼/.test(String((d && d.n) || ''))); }
 function renderSetup() {
   const box = $('rosterBox'), multi = role.mode === 'multi', gmc = role.gm;
   const md = setupMode(), pv = md === 'pvp';
   document.querySelectorAll('input[name=mode]').forEach(x => { x.checked = x.value === md; x.disabled = multi && !gmc; });
   $('optLight').checked = setupCfg.light !== false; $('optLight').disabled = multi && !gmc;
   if ($('optBg')) { $('optBg').value = setupCfg.bg || ''; $('optBg').disabled = multi && !gmc; }
+  if ($('optStar')) { $('optStarWrap').hidden = md !== 'mob'; $('optStar').checked = starOn(); $('optStar').disabled = multi && !gmc; }
   renderMysBox(pv, gmc); renderAmmoBox(pv, gmc); renderHpBox(pv, gmc);
   const keep = {}; document.querySelectorAll('input[name=pk]').forEach(x => { keep[x.value] = x.checked ? 'a' : ''; });
   document.querySelectorAll('select[name=pk]').forEach(x => { keep[x.dataset.id] = x.value; });
@@ -2473,6 +2484,7 @@ function teamPicks(t) { return [...document.querySelectorAll('select[name=pk]')]
 document.addEventListener('change', e => {
   if (e.target.name === 'mode' && role.gm) { setupCfg.mode = e.target.value; renderSetup(); pushState(); }
   if (e.target.id === 'optLight' && role.gm) { setupCfg.light = e.target.checked; pushState(); }
+  if (e.target.id === 'optStar' && role.gm) { setupCfg.star = e.target.checked; pushState(); }
   if (e.target.id === 'optBg' && role.gm) { setupCfg.bg = e.target.value; pushState(); }
   if (e.target.matches && e.target.matches('select[name=pk]')) { const c = e.target.closest('.rc'); c.classList.toggle('blue', e.target.value === 'a'); c.classList.toggle('red', e.target.value === 'b'); }
   if (e.target.matches && e.target.matches('[name=pk]') && $('rosterBox').querySelector('.cl-head .hint:last-child')) $('rosterBox').querySelector('.cl-head .hint:last-child').textContent = summary();
@@ -2502,7 +2514,7 @@ $('startBtn').addEventListener('click', () => {
     if (!made.length) { $('setupNote').textContent = '상대할 적을 한 명 이상 만들어 주세요.'; return; }
     if (errs.length) { $('setupNote').textContent = '적 만들기에서 고칠 곳이 있어요: ' + errs.slice(0, 3).join(' / '); return; }
     if (made.reduce((a, m) => a + m.def.count, 0) > 12) { $('setupNote').textContent = '적은 모두 합쳐 12명까지 낼 수 있어요.'; return; }
-    S = E.newBattle(P.A, { mode:'mob', bg: pickBg('mob', made), mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
+    S = E.newBattle(P.A, { mode:'mob', star:starOn(), bg: pickBg('mob', made), mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), mobs:made.map(m => m.def), kws:kwList().map(k => ({ n:k.n, max:Math.max(0, Math.min(99, Math.round(+k.w.max) || 0)), decay:['one','all'].includes(k.w.decay) ? k.w.decay : '', stagLose:!!k.w.stagLose, txt:String(k.w.txt || '').slice(0, 120), tick:['bleed','burn','trem','rup'].includes(k.w.tick) ? k.w.tick : '', spd1:!!k.w.spd1, atkDn:Math.max(0, Math.min(10, Math.round(+k.w.atkDn) || 0)), srcLose:!!k.w.srcLose })), lightRegen: $('optLight').checked });
   } else {
     if (!P.A.length) { $('setupNote').textContent = '한 명 이상 있어야 해요.'; return; }
     S = E.newBattle(P.A, { n: +$('optN').value || P.A.length, lightRegen: $('optLight').checked, mysUsed:mysUsedList(), ammoLeft:JSON.parse(JSON.stringify(ammoLeftMap())), hpLeft:JSON.parse(JSON.stringify(hpLeftMap())), bg: pickBg('boss') });
@@ -2852,11 +2864,12 @@ function onMobField(e, push) {
 document.addEventListener('change', e => {
   if (e.target.id !== 'mobPreset' || !role.gm) return;
   const p = MOB_PRESETS[e.target.value]; if (!p) return;
+  delete setupCfg.star;   // 새 적을 불러오면 주역 버프는 다시 저절로 정해진다
   const L = mobDrafts();
   if (L.length === 1 && JSON.stringify(L[0]) === JSON.stringify(newMobDraft())) L.length = 0;   // 손대지 않은 기본 깡패는 치운다
   for (const d of p.group || [p.d]) if (L.length < 6) L.push(JSON.parse(JSON.stringify(d)));
   const K = mobKws(); for (const w of p.kws || []) if (!K.some(x => String(x.n || '').trim() === w.n) && K.length < 6) K.push(Object.assign({}, w));
-  e.target.blur(); saveMobs(true); renderMobBox();
+  e.target.blur(); saveMobs(true); renderMobBox(); if ($('optStar')) $('optStar').checked = starOn();
 });
 function onKwField(e, push) {
   const el = e.target; if (!el.dataset || el.dataset.kf === undefined || !role.gm) return;
@@ -2889,7 +2902,7 @@ document.addEventListener('click', e => {
 /* ---------- 상단 ---------- */
 function renderTop() {
   $('roundPill').textContent = !S ? '준비 중' : S.result ? (isPvp() ? (S.result === 'win' ? '청팀 승리' : '홍팀 승리') : S.result === 'win' ? `승리 · ${S.round}턴` : '패배') : `${S.round}턴`;
-  $('modePill').textContent = role.mode === 'solo' ? '혼자 모드 (이 화면에서 전부 조작)' : role.gm ? 'GM · 실시간 공유' : role.write ? '플레이어 · 내 캐릭터 조작 가능' : '관전 · 실시간 보기';
+  $('modePill').textContent = window.LOBBY_OPEN ? '방을 고르기 전' : role.mode === 'solo' ? '혼자 모드 (이 화면에서 전부 조작)' : role.gm ? 'GM · 실시간 공유' : role.write ? '플레이어 · 내 캐릭터 조작 가능' : '관전 · 실시간 보기';
   const ob = $('objBar');
   if (!S) { ob.innerHTML = setupMode() === 'mob' ? '<span>승리 목표: <b>GM이 만든 적을 모두 쓰러뜨리기</b></span>' : setupMode() === 'pvp' ? '<span>대련: <b>상대 팀을 모두 쓰러뜨리면 승리</b></span>' : '<span>승리 목표: <b>히카리와 타이리츠를 모두 전투에서 제외</b></span>'; return; }
   if (S.opts.mode === 'mob') {
@@ -3012,7 +3025,7 @@ function renderTeam(ids, el) {
     const cl = claimOf(id);
     const who = cl ? (cl.pid === myPid ? '<span class="tag mine">내 캐릭터</span>' : `<span class="tag">${esc(cl.name)} 조작 중</span>`) : (role.mode === 'multi' ? '<span class="tag free">빈 자리</span>' : '');
     const ready = E.canAct(u) && isReady(id) ? '<span class="tag rdy">준비 완료</span>' : '';
-    const head = `<h3>${esc(u.name)} <small>${esc(r.tab)} · ${esc(r.g)} · ${esc(r.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.mys && r.mys ? `<span class="tag mys">신비 ${esc(r.mys.n)}</span>` : ''}${u.jinji ? '<span class="tag mys">진지</span>' : ''}${who}${ready}</h3>`;
+    const head = `<h3>${esc(u.name)} <small>${esc(r.tab)} · ${esc(r.g)} · ${esc(r.sub)}</small>${u.stag ? '<span class="tag stag">흐트러짐</span>' : ''}${u.mys && r.mys ? `<span class="tag mys">신비 ${esc(r.mys.n)}</span>` : ''}${u.jinji ? '<span class="tag mys">진지</span>' : ''}${u.star && r.star ? `<span class="tag mys">★ ${esc(r.star.n)}</span>` : ''}${who}${ready}</h3>`;
     if (!see) {
       const filled = pk.slots.filter(x => x && x.sk).length;
       return `<article class="card ${side} ${E.alive(u) ? '' : 'off'}">${head}${bars(u, side === 'enemy' ? 'e' : 'a')}${resLine(r.res)}<div class="chips">${chipsOf(u)}</div>
@@ -3040,7 +3053,7 @@ function renderTeam(ids, el) {
       ${skillList(u, r, ed)}
       ${slots}
       ${E.canAct(u) ? `<div class="react">맞을 때 <select data-u="${id}" data-f="react" ${ed ? '' : 'disabled'} aria-label="리액션">${[['auto','자동 (가장 센 수비)'],['회피','회피 ' + dstr(r.c.ev)],['방어','방어 ' + dstr(r.c.gu)],['패링','패링 ' + dstr(r.c.pa)],['반격','반격 ' + (r.w && r.w[0] ? (r.w[0].d || []).map(d => dstr([d[0], d[1], Math.max(0, d[2] - (r.ins || 0))])).join(', ') : '')],['none','리액션 안 함']].filter(o => o[0] === 'auto' || o[0] === 'none' || (o[0] === '반격' ? !!(r.w && r.w[0]) : r.c[{ 회피:'ev', 방어:'gu', 패링:'pa' }[o[0]]])).map(([v, t]) => `<option value="${v}" ${v === pk.react ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>${incomingBox(u, r, pk, ed)}` : ''}
-      <details class="sk"><summary>패시브·신비</summary>${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
+      <details class="sk"><summary>패시브·신비</summary>${u.star && r.star ? `<p><b>★ ${esc(r.star.n)}</b> — ${esc(r.star.txt)}</p>` : ''}${r.pasTxt ? `<p>${esc(r.pasTxt)}</p>` : ''}${r.mys ? `<p><b>신비 ${esc(r.mys.n)}</b> — ${esc(r.mys.txt)}</p>` : ''}${r.sup ? `<p><b>서포트 ${esc(r.sup.n)}</b> — ${esc(r.sup.txt)}${r.sup.note ? ' (' + esc(r.sup.note) + ')' : ''}</p>` : ''}${r.gift ? `<p><b>E.G.O gift ${esc(r.gift.n)}</b> — ${esc(r.gift.txt)}</p>` : ''}</details>
       ${gmTools(u)}</article>`;
   }).join('');
 }
@@ -3249,7 +3262,7 @@ function gmTools(u) {
   return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
     <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button><button data-adj="hp" data-u="${u.id}" data-v="-1">체력 −1</button><button data-adj="hp" data-u="${u.id}" data-v="1">체력 +1</button>
     <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
-    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${/\bjinji\b/.test((E.rosterById(u.ref) || {}).pas || '') ? `<button data-adj="jinji" data-u="${u.id}">진지 ${u.jinji ? '끄기' : '켜기'}</button>` : ''}${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}${Object.keys(u.ammo || {}).map(wi => { const w = (E.rosterById(u.ref) || { w:[] }).w[wi]; return w ? `<button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="-1">${esc(w.n)} 탄 −1</button><button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="1">${esc(w.n)} 탄 +1</button>` : ''; }).join('')}
+    ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${/\bjinji\b/.test((E.rosterById(u.ref) || {}).pas || '') ? `<button data-adj="jinji" data-u="${u.id}">진지 ${u.jinji ? '끄기' : '켜기'}</button>` : ''}${(E.rosterById(u.ref) || {}).star && !isPvp() ? `<button data-adj="star" data-u="${u.id}">주역 버프 ${u.star ? '끄기' : '켜기'}</button>` : ''}${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}${Object.keys(u.ammo || {}).map(wi => { const w = (E.rosterById(u.ref) || { w:[] }).w[wi]; return w ? `<button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="-1">${esc(w.n)} 탄 −1</button><button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="1">${esc(w.n)} 탄 +1</button>` : ''; }).join('')}
   </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
 }
 document.addEventListener('click', e => {
@@ -3261,6 +3274,7 @@ document.addEventListener('click', e => {
   if (k === 'mem') u.mem = Math.max(0, (u.mem || 0) + v);
   if (k === 'mys') u.mys = !u.mys;
   if (k === 'jinji') u.jinji = !u.jinji;
+  if (k === 'star') u.star = u.star ? 0 : 1;
   if (k === 'ammo') { const wi = b.dataset.w, w = (E.rosterById(u.ref) || { w:[] }).w[wi]; if (w && w.ammo && u.ammo) u.ammo[wi] = Math.max(0, Math.min(w.ammo, (u.ammo[wi] || 0) + v)); syncAmmo(); }
   if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
   if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
