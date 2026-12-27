@@ -2581,7 +2581,7 @@ const KW_GANPA = { n:'간파', max:5, decay:'one', stagLose:false, txt:'흐름�
 const KW_PUMWI = { n:'품위', max:3, decay:'', stagLose:true, txt:'작은 것 하나도 흐트러뜨리지 않는다. 합에서 이기면 1 쌓이고, 흐트러지면 모두 무너진다.' };
 const KW_DEBT = { n:'채무', max:5, decay:'', stagLose:false, txt:'일수꾼들의 독촉. 쌓여 있다가 갈취에 걸리면 한꺼번에 뜯긴다.' };
 const MOB_PRESETS = {
-  capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:540, st:200, act:4, smin:3, smax:7, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
+  capo:{ label:'동부 엄지 카포 I 로렌초', kws:[KW_GANPA, KW_PUMWI], d:{ n:'카포 I 로렌초', count:1, scale:'hp', hp:540, st:200, act:4, smin:8, smax:12, res:['N','E','W'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:0,
     sk:[{ n:'서툰 찌르기', kind:'공격', ty:'관', dice:'1~8+4', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
       { n:'서툰 연격', kind:'공격', ty:'참', dice:'1~7+4, 1~7+4', fx:'진동 1, 대상 간파만큼 위력 최대 3' },
       { n:'서툰 올려 베기', kind:'공격', ty:'참', dice:'1~8+4', fx:'진동 1, 마비 1, 대상 간파만큼 위력 최대 3' },
@@ -2595,13 +2595,13 @@ const MOB_PRESETS = {
       { n:'품위', k:'rKw:품위', v:1, txt:'작은 것 하나도 신경 쓴다. 턴 시작마다 품위 1' },
       { n:'일은 일이다', k:'winKw:품위', v:1, txt:'합에서 이기면 품위 1 (흐트러지면 모두 무너진다)' }],
     react:{ t:'패링', dice:'3~8+4' } } },
-  s3:{ label:'동부 엄지 솔다토 III (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 III', count:1, scale:'', hp:155, st:60, act:2, smin:2, smax:7, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2f2a27', wp:'sword', shell:3,
+  s3:{ label:'동부 엄지 솔다토 III (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 III', count:1, scale:'', hp:155, st:60, act:2, smin:6, smax:11, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2f2a27', wp:'sword', shell:3,
     sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'1~6+6', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'1~5+6, 1~5+6', fx:'진동 1' },
       { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'2~6+6', fx:'진동 1, 대상 간파만큼 위력 최대 2' },
       { n:'전탄 기폭', kind:'공격', ty:'참', dice:'2~7+7', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
     pas:[{ n:'로렌초를 따르는 자', k:'leadP', v:1, txt:'따르는 카포가 살아 있으면 위력 +1. 오지 않아도 되는 일에 스스로 따라왔다.' }, { n:'가르침', k:'none', v:1, txt:'로렌초에게 상대의 흐름을 읽는 법을 배웠다. 공격으로 간파를 건다.' }],
     react:{ t:'방어', dice:'1~5+5' } } },
-  s4:{ label:'동부 엄지 솔다토 IIII (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 IIII', count:1, scale:'', hp:180, st:70, act:2, smin:3, smax:7, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:4,
+  s4:{ label:'동부 엄지 솔다토 IIII (로렌초를 따르는 자)', kws:[KW_GANPA], d:{ n:'솔다토 IIII', count:1, scale:'', hp:180, st:70, act:2, smin:7, smax:11, res:['N','N','N'], b:'m', hc:'#1d1b1a', c1:'#2a2422', wp:'sword', shell:4,
     sk:[{ n:'총검 베기', kind:'공격', ty:'참', dice:'2~6+6', sh:1, fx:'화상 1, 간파 1' }, { n:'찌르기', kind:'공격', ty:'관', dice:'2~5+6, 2~5+6', fx:'진동 1, 간파 1' },
       { n:'흐름 따라 베기', kind:'공격', ty:'참', dice:'2~7+6', fx:'진동 2, 대상 간파만큼 위력 최대 3' },
       { n:'전탄 기폭', kind:'공격', ty:'참', dice:'3~7+7', sh:2, ult:true, uf:2, ue:3, fx:'화상 2, 작열 폭발' }],
@@ -2614,7 +2614,8 @@ const MOB_PRESETS = {
     react:{ t:'방어', dice:'1~5+4' } } } };
 
 /* 5장 흐름: 다치아가 옛 일수꾼들을 기습(항전) → 그다음 로렌초가 따라온 솔다토들과 나타난다.
-   솔다토와 함께 나올 때는 로렌초 주사위 3개·체력 380, 인원이 늘면 솔다토가 는다. 2026-12-23: 플레이어 체력·흐트러짐이 올라 주사위를 12-08 너프 전으로 되돌림 (파괴 불가는 원래대로 흐름 끊기·일섬만, 일수꾼은 위력 +4 → +5로 반만) */
+   솔다토와 함께 나올 때는 로렌초 주사위 3개·체력 380, 인원이 늘면 솔다토가 는다. 2026-12-23: 플레이어 체력·흐트러짐이 올라 주사위를 12-08 너프 전으로 되돌림 (파괴 불가는 원래대로 흐름 끊기·일섬만, 일수꾼은 위력 +4 → +5로 반만)
+   2026-12-27: 플레이어 속도가 1~6 + 정의가 되어 로렌초 3~7 → 8~12, 솔다토 III 2~7 → 6~11, IIII 3~7 → 7~11 */
 MOB_PRESETS.hangjeon = { label:'★ 항전 · 다치아의 기습 (옛 일수꾼 3)', kws:[KW_DEBT], group:[ MOB_PRESETS.debt.d ] };   // 다치아의 기습: 일수꾼만, 인원 따라 머릿수가 는다
 MOB_PRESETS.lorparty = { label:'★ 항전 다음 · 로렌초와 따라온 솔다토 III', kws:[KW_GANPA, KW_PUMWI],
   group:[ Object.assign({}, MOB_PRESETS.capo.d, { act:3, hp:380, st:145, scale:'' }), Object.assign({}, MOB_PRESETS.s3.d, { count:1, scale:'count' }) ] };   // 인원이 늘면 로렌초 대신 솔다토가 는다 (4명 1, 5명 2, 6명 3)
@@ -3338,6 +3339,7 @@ function gmTools(u) {
   return `<details class="gm"><summary>GM 수동 조정</summary><div class="g">
     <button data-adj="hp" data-u="${u.id}" data-v="-5">체력 −5</button><button data-adj="hp" data-u="${u.id}" data-v="5">체력 +5</button><button data-adj="hp" data-u="${u.id}" data-v="-1">체력 −1</button><button data-adj="hp" data-u="${u.id}" data-v="1">체력 +1</button>
     <button data-adj="st" data-u="${u.id}" data-v="-5">흐트 −5</button><button data-adj="st" data-u="${u.id}" data-v="5">흐트 +5</button>
+    ${u.mob && u.def && u.def.spd ? `<button data-adj="espd" data-u="${u.id}" data-v="-1">속도 −1</button><button data-adj="espd" data-u="${u.id}" data-v="1">속도 +1</button><button data-adj="espd" data-u="${u.id}" data-v="5">속도 +5</button><span class="hint">속도 ${u.def.spd[0]}~${u.def.spd[1]} · 바꾸면 다음 턴부터</span>` : ''}
     ${u.boss && !u.mob ? `<button data-adj="mem" data-u="${u.id}" data-v="1">기억 +1</button><button data-adj="mem" data-u="${u.id}" data-v="-1">기억 −1</button>` : `<button data-adj="lt" data-u="${u.id}" data-v="1">빛 +1</button><button data-adj="lt" data-u="${u.id}" data-v="-1">빛 −1</button><button data-adj="mys" data-u="${u.id}">신비 ${u.mys ? '끄기' : '발현'}</button>${/\bjinji\b/.test((E.rosterById(u.ref) || {}).pas || '') ? `<button data-adj="jinji" data-u="${u.id}">진지 ${u.jinji ? '끄기' : '켜기'}</button>` : ''}${(E.rosterById(u.ref) || {}).star && !isPvp() ? `<button data-adj="star" data-u="${u.id}">주역 버프 ${u.star ? '끄기' : '켜기'}</button>` : ''}${mysSpentOf(u) ? `<button data-adj="mysback" data-u="${u.id}">신비 기술 사용 되돌리기</button>` : ''}`}${Object.keys(u.ammo || {}).map(wi => { const w = (E.rosterById(u.ref) || { w:[] }).w[wi]; return w ? `<button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="-1">${esc(w.n)} 탄 −1</button><button data-adj="ammo" data-w="${wi}" data-u="${u.id}" data-v="1">${esc(w.n)} 탄 +1</button>` : ''; }).join('')}
   </div><div class="g"><select id="adjK-${u.id}" aria-label="상태">${ADJ_ST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input id="adjV-${u.id}" type="number" value="1" aria-label="수치"><button data-adj="addst" data-u="${u.id}">이번 턴에 더하기</button></div></details>`;
 }
@@ -3351,6 +3353,7 @@ document.addEventListener('click', e => {
   if (k === 'mys') u.mys = !u.mys;
   if (k === 'jinji') u.jinji = !u.jinji;
   if (k === 'star') u.star = u.star ? 0 : 1;
+  if (k === 'espd' && u.def && u.def.spd) { const lo = Math.max(1, Math.min(30, u.def.spd[0] + v)), hi = Math.max(lo, Math.min(30, u.def.spd[1] + v)); u.def = Object.assign({}, u.def, { spd:[lo, hi] }); }   // 적 속도: 다음 턴 주사위부터
   if (k === 'ammo') { const wi = b.dataset.w, w = (E.rosterById(u.ref) || { w:[] }).w[wi]; if (w && w.ammo && u.ammo) u.ammo[wi] = Math.max(0, Math.min(w.ammo, (u.ammo[wi] || 0) + v)); syncAmmo(); }
   if (k === 'mysback') { u.mysSpent = 0; setupCfg.mysUsed = (setupCfg.mysUsed || []).filter(x => x !== u.id); saveMys(); }
   if (k === 'addst') { const key = $('adjK-' + u.id).value, val = +$('adjV-' + u.id).value || 0; u.s[key] = Math.max(0, (u.s[key] || 0) + val); if (PAIR[key] && u.s[key] > 0 && !u.s[PAIR[key]]) u.s[PAIR[key]] = 1; }
@@ -3487,7 +3490,7 @@ const SERVERS = [
 const RK = 'robtrpg_room_v1';
 /* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
    방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
-const BOARD_VER = '1227-1531-523e';
+const BOARD_VER = '1227-1537-9487';
 const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
 async function checkVer() {
   if (!/^https?:$/.test(location.protocol)) return;
