@@ -368,7 +368,7 @@ const ROSTER = [
   gift:{ n:'미치광이 우유', f:'hit5Heal1', txt:'주사위 값 5 이상으로 적중시 체력 1 회복' } },
 
 { id:'andrea', tab:'코인', grp:'svet', n:'안드레아 화이트', sub:'4급 해결사', g:'Ⅲ', hp:114, st:66, sp:30, lt:6, spd:0, res:'NNN/NNN',
-  w:[{ n:'충전형 아밍 소드', ty:'참', d:[[1,7,5]], f:'hit: s.charge10 use: s.smoke4', txt:'적중시 충전 +10 / 사용시 자신 연기 4' }],
+  w:[{ n:'충전형 아밍 소드', ty:'타', d:[[1,7,5]], f:'hit: s.charge10 use: s.smoke4', txt:'적중시 충전 +10 / 사용시 자신 연기 4' }],
   c:{ n:'포근한 외투', pa:[1,6,5], gu:[1,4,3], ev:[1,8,5], f:'dr3' },
   pas:'conv:smoke/3>str:5 ifT:smoke>0:p+1', pasTxt:'연기 감응력 강화: 자신의 연기 3당 힘 1(최대 5), 상대에게 연기가 있으면 위력 +1',
   mys:{ n:'포근한 외투', cond:'always', txt:'상시 발현 (의상형)' },
@@ -380,23 +380,23 @@ const ROSTER = [
    { n:'오버클럭', t:'공격', l:0, mys:1, f:'x2 hit: burst t.smoke2', txt:'신비 기술. 주사위 2개, 적중시 진동 폭발, 연기 2' } ],
   sup:{ n:'의료 지원', tgt:'low', from:2, every:1, f:'heal8', txt:'2턴부터 체력이 가장 낮은 아군 체력 8 회복' } },
 
-{ id:'isiyuma', tab:'땃쥐', grp:'svet', n:'이시유마', sub:'2급 해결사', g:'Ⅳ', hp:168, st:71, sp:24, lt:7, spd:0, res:'NNW/NNW',
-  w:[{ n:'누관검', ty:'참', d:[[1,6,6]], f:'hit: s.poise8 s.poiseC3', txt:'적중시 호흡 8, 호흡 횟수 3' },
-     { n:'백루검', ty:'참', d:[[1,8,7]], f:'use: s.dmg2', txt:'사용시 체력 2 감소' }],
-  c:{ n:'정원사', pa:[1,6,3], gu:[1,6,5], ev:[1,8,5] },
-  pas:'oppP-2 first:p+3', pasTxt:'반인반령: 참격 합 진행시 상대 위력 -2, 첫 턴 참격 위력 +3',
+{ id:'isiyuma', tab:'땃쥐', grp:'svet', n:'이시유마', sub:'1급 해결사', g:'Ⅴ', hp:168, st:71, sp:27, lt:8, spd:0, res:'NNW/NNW',
+  w:[{ n:'누관검', ty:'참', d:[[1,7,7]], f:'hit: s.poise8 s.poiseC3', txt:'최댓값 +1, 적중시 호흡 8, 호흡 횟수 3' },
+     { n:'백루검', ty:'타', d:[[1,8,8]], f:'use: s.dmg2', txt:'사용시 체력 2 감소' }],
+  c:{ n:'정원사', pa:[1,6,4], gu:[1,6,5], ev:[1,8,5] },
+  pas:'on참:oppP-2 on참:first+3 on타:winHeal4 on참:atkP1', pasTxt:'반인반령: 참격 위력 +1, 참격 합 진행시 상대 위력 -2, 첫 턴 참격 위력 +3, 타격 합 승리시 체력 4 회복',
   mys:{ n:'요우무의 유령검', cond:'always', txt:'상시 발현 (무기형)' },
   sk:[
-   { n:'미래영겁참', t:'공격', l:2, f:'x3 crit3+50 hit2: s.poise1', txt:'주사위 3개, [II] 적중시 호흡 +1, [III] 크리티컬 피해 +50%' },
-   { n:'삼혼칠백', t:'공격', l:3, f:'w3 mx+4 crit+70 use: s.dmg5', txt:'가중치 3, 최댓값 +4, 크리티컬 피해 +70% / 체력 5 감소' },
-   { n:'칠백기휘', t:'공격', l:1, f:'win: s.str3 s.poise5 use: s.dmg4', txt:'합 승리시 다음 턴 힘 3, 호흡 5 / 체력 4 감소' },
-   { n:'반신대오', t:'공격', l:4, f:'w3 p+4 use: s.dmg4', txt:'가중치 3, 위력 +4 / 체력 4 감소' },
-   { n:'인신검「속제상주」', t:'공격', l:0, mys:1, f:'w2 mx+1 critRe4', txt:'신비 기술. 크리티컬 적중시 호흡 10 소모해 재사용(최대 4, 매번 위력 -2)' },
+   { n:'미래영겁참', t:'공격', l:2, clashP:1, f:'x3 crit3+50 hit2: s.poise1', txt:'주사위 3개, 합 위력 +1, [II] 적중시 호흡 +1, [III] 크리티컬 피해 +50%' },
+   { n:'삼혼칠백', t:'공격', l:3, f:'w3 mx+4 crit+110 use: s.dmg5', txt:'가중치 3, 최댓값 +4, 크리티컬 피해 +110% / 체력 5 감소' },
+   { n:'칠백기휘', t:'공격', l:1, f:'mx+1 win: s.str3 s.poise5 use: s.dmg4', txt:'최댓값 +1, 합 승리시 다음 턴 힘 3, 호흡 5 / 체력 4 감소' },
+   { n:'반신대오', t:'공격', l:4, f:'w3 p+4 crit+50 use: s.dmg4', txt:'가중치 3, 위력 +4, 크리티컬 피해 +50% / 체력 4 감소' },
+   { n:'인신검「속제상주」', t:'공격', l:0, mys:1, f:'w2 p+2 mx+1 crit+40 critRe4', txt:'신비 기술. 가중치 2, 위력 +2, 최댓값 +1, 크리티컬 피해 +40%. 크리티컬 적중시 호흡 10 소모해 재사용(최대 4, 매번 위력 -2)' },
    { n:'대소반사위성참', t:'공격', l:0, mys:1, f:'w4 ilg4 use: s.dmg2', txt:'신비 기술. 이번 턴 리액션을 안 썼으면 위력 +4 / 체력 2 감소' } ],
   sup:{ n:'조식(調息)', tgt:'fast', from:3, every:1, f:'pw1!', txt:'3턴부터 속도가 가장 빠른 아군 합 위력 +1' } },
 
 { id:'blue', tab:'아티', grp:'svet', n:'블루', sub:'2급 해결사', g:'Ⅳ', hp:144, st:68, sp:33, lt:7, spd:0, res:'NEN/NNN',
-  w:[{ n:'케인 소드', ty:'관', d:[[1,6,7]], f:'hit: s.poise6 s.poiseC3 use: s.smoke4', txt:'적중시 호흡 6, 횟수 3 / 사용시 다음 턴 연기 4' }],
+  w:[{ n:'케인 소드', ty:'관', ty2:'타', d:[[1,6,7]], f:'hit: s.poise6 s.poiseC3 use: s.smoke4', txt:'적중시 호흡 6, 횟수 3 / 사용시 다음 턴 연기 4' }],
   c:{ n:'정장', pa:[1,10,8], gu:[1,4,2], ev:[1,4,4] },
   pas:'conv:smoke/3>str:5 imm:smoke', pasTxt:'연기 적응형 약물: 연기 3당 힘 1(최대 5), 연기 추가 피해 무시',
   mys:{ n:'케인 소드', cond:'always', txt:'상시 발현 (무기형)' },
@@ -499,8 +499,8 @@ const ROSTER = [
   sup:{ n:'제압 사격', tgt:'fast', from:3, every:3, f:'followUp:1,4,6', txt:'3턴마다 가장 빠른 아군 공격 후 올빼미(1~4+6) 추가 공격' } },
 
 { id:'dunamis', tab:'듀나메스', grp:'svet', n:'듀나메스', sub:'스베트 사무소 소장', g:'EX', hp:297, st:142, sp:42, lt:13, spd:3, res:'REN/NEN',
-  w:[{ n:'홍옥으로 빚어진 장미', ty:'참', d:[[1,6,11]], f:'x2 p-2 hit: t.bleed4 t.bleedC1 use: s.bleed5', txt:'2연속 공격(위력 -2), 적중시 출혈 4/1 / 자신 출혈 5' },
-     { n:'빛의 검 아르칸셸', ty:'관', d:[[1,6,15]], f:'use: s.stg10', txt:'무한 탄창 / 사용시 자신 흐트러짐 10' }],
+  w:[{ n:'홍옥으로 빚어진 장미', ty:'참', ty2:'관', d:[[1,6,11]], f:'x2 p-2 hit: t.bleed4 t.bleedC1 use: s.bleed5', txt:'2연속 공격(위력 -2), 적중시 출혈 4/1 / 자신 출혈 5' },
+     { n:'빛의 검 아르칸셸', ty:'타', d:[[1,6,15]], f:'use: s.stg10', txt:'무한 탄창 / 사용시 자신 흐트러짐 10' }],
   c:{ n:'검은 후드', pa:[1,6,9], gu:[1,4,9], ev:[1,10,10], f:'extraReact' },
   pas:'imm:bleed bleedAmp6 conv:bleed/3>str:5', pasTxt:'유필리아: 출혈 피해 면역, 부여 출혈 +6, 출혈 3당 힘 1(최대 5)',
   mys:{ n:'홍옥으로 빚어진 장미', cond:'always', txt:'상시 발현 (개화 E.G.O)' },
@@ -669,7 +669,7 @@ const BOSSES = {
   txt:['어두운 기억: 5로 시작, 매 턴 +1, 1당 피해량 +1','죽어야 하는 아이: 매 턴 체력 10 감소, 합을 한 번이라도 이기면 다음 턴 기억 +1, 체력 1이 되면 전투 제외','싸울 수밖에 없다면: 주는 피해 +10%, 받는 피해 +20%. 히카리가 쓰러지면 기억 없이 강화'] }
 };
 /* 시트 '본능' 값 (무기 위력 칸 식 = SUM(무기·신비 위력 증가) + 공격, 공격 = 본능). 반격은 무기 주사위에서 이 몫을 뺀다 */
-const INSTINCT = { adrian:4, isao:6, andrea:5, isiyuma:6, blue:6, miyaka:6, flow:5, dachia:5, anna:6, human:6, kokona:5, dunamis:11, rei:5, aoi:3, scarlet:6, lucy:5, moka:6, garcia:6, yoruka:7, shoichi:6 };
+const INSTINCT = { adrian:4, isao:6, andrea:5, isiyuma:7, blue:6, miyaka:6, flow:5, dachia:5, anna:6, human:6, kokona:5, dunamis:11, rei:5, aoi:3, scarlet:6, lucy:5, moka:6, garcia:6, yoruka:7, shoichi:6 };
 ROSTER.forEach(r => { if (INSTINCT[r.id] !== undefined) r.ins = INSTINCT[r.id]; });
 const GRADE_AR = { 'Ⅲ':[2,2], 'Ⅳ':[2,3], 'Ⅴ':[3,3], 'EX':[3,3] };
 if (typeof module !== 'undefined') module.exports = { ROSTER, BOSSES, GROUPS, GRADE_AR };
@@ -752,6 +752,7 @@ function parseFx(str) {
     // 패시브 전용
     if ((m = tok.match(/^conv:(\w+)\/(\d+)>(\w+):(\d+)$/))) { P.pas.push({ k:'conv', from:m[1], per:+m[2], to:m[3], max:+m[4] }); continue; }
     if ((m = tok.match(/^hpLoss(\d+):(\w+):(\d+)$/))) { P.pas.push({ k:'hpLoss', pct:+m[1], to:m[2], max:+m[3] }); continue; }
+    if ((m = tok.match(/^on([참관타]):(oppP|first|atkP|winHeal)[-+]?(\d+)$/))) { P.pas.push({ k:'ty_' + m[2], ty:m[1], amt:+m[3] }); continue; }   // 무기 속성이 맞을 때만 듣는 패시브 (예: 참격이면 상대 위력 −2)
     if ((m = tok.match(/^first:p\+(\d+)$/))) { P.pas.push({ k:'first', amt:+m[1] }); continue; }
     if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
@@ -1062,7 +1063,7 @@ function buildAction(S, u, ref, wi) {
   let base = sk.d;
   if (!u.boss && !sk.react && sk.t !== '행동') {
     const { w, wi:wii } = weaponFor(u, sk, wi);
-    A.wi = wii; A.wname = w.n; A.ty = w.ty;
+    A.wi = wii; A.wname = w.n; A.ty = w.ty; A.ty2 = w.ty2;
     if (!sk.dice) base = w.d;
     else base = sk.dice;
     if (!sk.basic) { const WP = parseFx(w.f); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; } // 무기 연타(xN)는 기본 공격에만
@@ -1103,7 +1104,7 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   if (!A.flags.ign && !(oppA && oppA.flags.ign)) {
     if (isAtk) { add(st(u, 'str'), '힘'); add(convStr(u), '힘(전환)'); add(-st(u, 'weak'), '허약'); if (A.counter) add(st(u, 'end'), '인내(반격)'); }   // 반격: 공격 위력에 수비 위력도 더한다 (본능 위력만 빠짐)
     else { add(st(u, 'end'), '인내'); add(-st(u, 'disarm'), '무장해제'); }
-    if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) : 0)), '상대 위력 감소');
+    if (oppA) add(-(oppA.mods.oppP + (opp && !opp.boss ? pasOppP(opp) + tyPas(opp, oppA, 'oppP') : 0)), '상대 위력 감소');
     if (opp) add(-st(opp, 'oppPw'), '상대 지원');
     const cn = c => c.who === 'sum' ? `${ST_NAME[c.stat] || c.stat}+상대 ${ST_NAME[c.stat2] || c.stat2}` : (c.who === 't' ? '상대 ' : '') + (c.stat === 'hp' ? '체력' : c.stat === 'stag' ? '흐트러짐' : ST_NAME[c.stat] || c.stat);
     for (const c of A.conds) if (c.mod === 'p' && condOk(S, u, opp, c)) add(c.amt, cn(c) + ' 조건');
@@ -1113,7 +1114,8 @@ function powerOf(S, u, A, opp, oppA, isAtk) {
   }
   add(st(u, 'pw'), '지원');
   if (!u.boss || u.mob) {
-    if (isAtk) add(pasVal(u, 'atkP'), u.mob ? '패시브' : '시술');
+    if (isAtk) add(pasVal(u, 'atkP') + tyPas(u, A, 'atkP'), u.mob ? '패시브' : '시술');
+    if (isAtk && S.round === 1) add(tyPas(u, A, 'first'), '첫 턴');
     const lp = pasVal(u, 'lowP'); if (lp && u.hp <= u.mhp / 2) add(lp, '궁지');
     const rp = pasVal(u, 'rampP'); if (rp) add(Math.min(rp, S.round - 1), '몸이 풀림');
     const ld = pasVal(u, 'leadP'); if (ld && teamOf(S, u.side).some(i => S.units[i] !== u && alive(S.units[i]) && S.units[i].mhp > u.mhp)) add(ld, '위계');
@@ -1131,6 +1133,8 @@ function convStr(u) {
   for (const c of pasOf(u).pas.filter(q => q.k === 'conv')) s += Math.min(c.max, Math.floor(st(u, c.from) / c.per));
   return s;
 }
+const hasTy = (A, ty) => (A.ty || '참') === ty || A.ty2 === ty;
+function tyPas(u, A, k) { return !A || (u.boss && !u.mob) || A.kind !== '공격' ? 0 : pasOf(u).pas.filter(q => q.k === 'ty_' + k && hasTy(A, q.ty)).reduce((a, q) => a + q.amt, 0); }
 function pasOppP(u) { return pasOf(u).pas.filter(q => q.k === 'oppP').reduce((a, q) => a + q.amt, 0) + (parseFx(rosterById(u.ref).pas).m.oppP || 0); }
 function rollDie(S, u, d, A) {
   let mx = d.mx;
@@ -1328,6 +1332,7 @@ function passiveTrig(S, u, tgt, name, ctx) {
   if (u.boss && !u.mob) return;
   const P = u.mob ? pasOf(u) : parseFx(rosterById(u.ref).pas || '');
   runEffs(S, u, tgt, P.trig[name], ctx || {});
+  if (name === 'win' && ctx && ctx.A) { const h = tyPas(u, ctx.A, 'winHeal'); if (h) healU(S, u, h); }
   if (name === 'win') { const h = pasVal(u, 'winHeal'), sh = pasVal(u, 'winSheal'); if (h) healU(S, u, h); if (sh) u.st = Math.min(u.mst, u.st + sh); }
 }
 
@@ -1481,7 +1486,7 @@ function clashSeq(S, ua, A, ub, B, isReaction) {
   } else if (win) {
     logl(S, 'eff', `  ${win.u.name} 합 승리 (${cnt}회)`);
     if (win.u.boss) win.u.wins++;
-    fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2, noSelf: !!(win.A._wx && win.A._wx.k > 0) }); if (!(win.A._wx && win.A._wx.k > 0)) passiveTrig(S, win.u, lose.u, 'win');
+    fireTrig(S, win.u, win.A, lose.u, 'win', { oppIgn2: lose.A.flags.ign2, noSelf: !!(win.A._wx && win.A._wx.k > 0) }); if (!(win.A._wx && win.A._wx.k > 0)) passiveTrig(S, win.u, lose.u, 'win', { A:win.A });
     fireTrig(S, lose.u, lose.A, win.u, 'lose', {});
     // 가중치·광역: 합에서 이기면 다른 대상도 남은 주사위로 공격 (주사위 하나가 한꺼번에 때림)
     const extra = !isReaction && win.A.kind === '공격' ? Math.max(win.A.mods.area || 0, win.A.w || 0) - 1 : 0;
@@ -1576,8 +1581,9 @@ function hitOne(S, u, A, d, v, t, o) {
 /* 피해 계산 */
 function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   if (!alive(t)) return;
-  const ty = TY_IDX[A.ty || '참'] || 0;
   const res = t.boss ? bossDef(t).res : rosterById(t.ref).res;
+  let tyN = A.ty || '참'; if (A.ty2 && RES_MUL[res[TY_IDX[A.ty2]]] > RES_MUL[res[TY_IDX[tyN]]]) tyN = A.ty2;   // 공격 속성이 둘이면 상대가 더 약한 쪽으로 들어감
+  const ty = TY_IDX[tyN] || 0;
   const hpM = t.stag ? 2 : RES_MUL[res[ty]], sgM = t.stag ? 2 : RES_MUL[res[4 + ty]];
   let hp = fixed ? hpBase : Math.floor(hpBase * hpM), sg = Math.floor(sgBase * sgM);
   const brk = A.broken;   // 깨진 파괴 불가 주사위: 때리는 쪽의 피해 증가는 빼고 피해 감소만 받는다
@@ -1598,8 +1604,8 @@ function dealHit(S, u, t, hpBase, sgBase, tag, A, crit, fixed) {
   t.hp -= hp; t.st -= sg; if (hp) t.hit = 1;
   if (!t.boss) gainGrudge(S, t, hp);
   const resTxt = t.stag ? '흐트러짐 상태(×2)' : `${RES_NAME[res[ty]]}`;
-  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${A.ty || '참'}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''})`);
-  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:A.ty || '참', res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
+  logl(S, 'dmg', `  → ${t.name} 체력 -${hp}, 흐트러짐 -${sg}${tag ? ' ' + tag : ''} (${tyN}·${resTxt}${smk ? `·연기 ${st(t, 'smoke')}개로 +${smk}` : ''})`);
+  evt(S, { t:'dmg', u:t.id, by:u.id, hp, sg, crit:!!crit, ty:tyN, res:t.stag ? 'F' : res[ty], smk, hpA:Math.max(0, t.hp), stA:Math.max(0, t.st) });
   afterDamage(S, t, u);
 }
 
