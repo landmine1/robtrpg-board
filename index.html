@@ -432,7 +432,7 @@ const ROSTER = [
   mys:{ n:'Le tour du cité', cond:'always', txt:'상시 발현 (무기형)' },
   sk:[
    { n:'변속 증기 방출', t:'공격', l:1, f:'use: s.burn4 hit: t.smoke3 t.disarm1 s.haste4 if:t.smoke>=6:hit: t.frag1', txt:'적중시 연기 3, 무장해제 1, 신속 4 (연기 6 이상이면 취약 1) / 자신 화상 4' },
-   { n:'Windforce', t:'공격', l:3, f:'x3 w3 use: s.burn4 amp:smoke2 hit: t.smoke1 if:t.smoke>=6:hit2: t.para2 t.weak2 if:t.smoke>=6:hit3: t.para2 t.weak2', txt:'주사위 3개, 가중치 3, [II]·[III] 적중시 연기 6 이상이면 마비 2, 허약 2' },
+   { n:'Windforce', t:'공격', l:3, f:'x3 w3 firstW use: s.burn4 amp:smoke2 if:t.smoke>=6:hit2: t.para2 t.weak2 if:t.smoke>=6:hit3: t.para2 t.weak2', txt:'주사위 3개, 가중치 3, 부여 연기 +2 / 무기 적중 효과는 [I]에만 / [II]·[III] 연기 6 이상이면 마비 2, 허약 2' },
    { n:'Phileas Fog', t:'공격', l:2, f:'mx+5 p+1 use: s.burn4 hit: t.frag1 if:t.smoke>=6:hit: t.frag2 t.weak2', txt:'최댓값 +5, 위력 +1, 적중시 취약 1 (연기 6 이상이면 취약 2, 허약 2)' },
    { n:'증기 꾸러미 주입', t:'행동', l:1, f:'use: a.str2! s.str1 s.haste4 s.rup4', txt:'아군 1명 이번 턴 힘 2 / 다음 턴 힘 1, 신속 4, 파열 4' },
    { n:'최상 최대 최고의 결과물!!', t:'행동', l:0, mys:1, f:'use: A2.str5! s.frag2 s.burn1 s.haste4', txt:'신비 기술. 아군 2명 이번 턴 힘 5 / 자신 취약 2, 화상 1, 신속 4' } ],
@@ -763,6 +763,7 @@ function parseFx(str) {
     if ((m = tok.match(/^(hitHeal|winHeal|winSheal|dr|bleedAmp|atkP|calmHeal|hit5Heal|lowP|rampP|leadP|bindDmg|stagBind|atkMx|kwAmp)\+?(\d+)$/))) { P.pas.push({ k:m[1], amt:+m[2] }); continue; }
     if ((m = tok.match(/^imm:(\w+)$/))) { P.pas.push({ k:'imm', st:m[1] }); continue; }
     if ((m = tok.match(/^res:(\w+?)(\d+)$/))) { P.pas.push({ k:'res', st:m[1], amt:+m[2] }); continue; }
+    if (tok === 'firstW') { P.flags.firstW = 1; continue; }
     if (['extraReact','autoGuard','defib','lowHpDmg','greyDust','goldDie','roseGift','breakDie','burnDmg','burst','wolju','brand','grudge','jinji','bleedUse','lastOne'].includes(tok)) {
       if (['breakDie','burnDmg','burst'].includes(tok)) push({ who:'t', key:tok, val:1 }); else P.pas.push({ k:tok });
       continue;
@@ -1075,6 +1076,11 @@ function weaponFor(u, sk, wi) {
   if (sk.wOnly !== undefined) return { w:r.w[sk.wOnly], wi:sk.wOnly };
   const i = wi !== undefined && r.w[wi] ? wi : 0; return { w:r.w[i], wi:i };
 }
+/* 무기의 적중 효과를 첫 번째 주사위([I])에만 붙인다 (플로우 Windforce, 2026-12-27) */
+function firstDieOnly(WP) {
+  if (WP.trig.hit) { WP.trig.hit1 = (WP.trig.hit1 || []).concat(WP.trig.hit); delete WP.trig.hit; }
+  for (const c of (WP.trig.cond || [])) if (c.trig === 'hit') c.trig = 'hit1';
+}
 /* 행동 하나의 주사위 묶음 */
 function buildAction(S, u, ref, wi) {
   const sk = skillOf(u, ref);
@@ -1088,7 +1094,7 @@ function buildAction(S, u, ref, wi) {
     A.wi = wii; A.wname = w.n; A.ty = w.ty; A.ty2 = w.ty2;
     if (!sk.dice) base = w.d;
     else base = sk.dice;
-    if (!sk.basic) { const WP = parseFx(w.f); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; } // 무기 연타(xN)는 기본 공격에만
+    if (!sk.basic) { const WP = parseFx(w.f); if (sk.P.flags.firstW) firstDieOnly(WP); addTrig(WP); A.mods.oppP += WP.m.oppP; if (WP.flags.soulless) A.flags.soulless = 1; } // 무기 연타(xN)는 기본 공격에만
     const r = rosterById(u.ref);
     if (u.mys && r.mys) {
       const wm = r.mys.wmod || (A.wi === 0 && r.mys.wmod0);
@@ -3468,7 +3474,7 @@ const SERVERS = [
 const RK = 'robtrpg_room_v1';
 /* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
    방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
-const BOARD_VER = '1227-1446-4e5c';
+const BOARD_VER = '1227-1526-ed1e';
 const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
 async function checkVer() {
   if (!/^https?:$/.test(location.protocol)) return;
