@@ -3466,6 +3466,21 @@ const SERVERS = [
   { n:'Mosquitto (8081 포트)', url:'wss://test.mosquitto.org:8081' }
 ];
 const RK = 'robtrpg_room_v1';
+/* 새 판 알아채기: 브라우저가 옛 화면을 10분 동안 기억하므로, 서버의 version.txt와 견주어 다르면 새 주소로 연다.
+   방을 고르기 전이면 저절로, 방 안이면 단추로 (방과 하던 전투는 그대로 남는다) */
+const BOARD_VER = '1227-1446-4e5c';
+const goNew = v => location.replace(location.pathname + '?v=' + encodeURIComponent(v));
+async function checkVer() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  let v = ''; try { const r = await fetch('version.txt?t=' + Date.now(), { cache:'no-store' }); if (!r.ok) return; v = (await r.text()).trim(); } catch (e) { return; }
+  if (!/^[\w-]{6,24}$/.test(v) || v === BOARD_VER) return;
+  if (!room && window.LOBBY_OPEN && new URLSearchParams(location.search).get('v') !== v) { goNew(v); return; }
+  if ($('verBar')) return;
+  const d = document.createElement('div'); d.id = 'verBar'; d.className = 'obj'; d.style.cssText = 'gap:12px;flex-wrap:wrap;align-items:center';
+  d.innerHTML = '<span><b>전투판이 새로 고쳐졌어요.</b> 이번 턴 연출이 끝난 뒤 눌러 주세요. 누르면 같은 방으로 저절로 돌아와요.</span>';
+  const b = document.createElement('button'); b.className = 'btn red'; b.textContent = '새 판으로 열기'; b.addEventListener('click', () => { if (room) { try { sessionStorage.setItem(RK + '_back', JSON.stringify({ code:room.code, gm:room.gm, name:room.name, at:Date.now() })); } catch (e) {} } goNew(v); }); d.appendChild(b);
+  $('objBar').before(d);
+}
 let client = null, room = null, timers = [], cid = 'rob_' + Math.random().toString(36).slice(2, 10), seen = {};
 for (const id of ['lbSrvG', 'lbSrvP']) $(id).innerHTML = '<option value="0">자동 (되는 서버 찾기)</option>' + SERVERS.map((s, i) => `<option value="${i + 1}">${s.n}</option>`).join('');
 try { const nm = localStorage.getItem(RK + '_name'); if (nm) { $('lbNameG').value = nm; $('lbNameP').value = nm; } } catch (e) {}
@@ -3566,6 +3581,11 @@ lb.addEventListener('click', () => {
 });
 $('netCopy').addEventListener('click', () => { navigator.clipboard.writeText($('netCode').textContent).then(() => { $('netCopy').textContent = '복사됨'; setTimeout(() => $('netCopy').textContent = '코드 복사', 1500); }).catch(() => {}); });
 showLobby(true);
+/* 「새 판으로 열기」로 돌아온 경우: 하던 방에 저절로 다시 들어간다 */
+{ let bk = null; try { bk = JSON.parse(sessionStorage.getItem(RK + '_back') || 'null'); sessionStorage.removeItem(RK + '_back'); } catch (e) {} if (bk && bk.code && Date.now() - bk.at < 120000) openRoom(bk.code, !!bk.gm, bk.name || '플레이어', 0); }
+checkVer(); setInterval(checkVer, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVer(); });
+{ const s = document.createElement('small'); s.className = 'hint'; s.textContent = '판 ' + BOARD_VER; s.title = '전투판 버전'; document.querySelector('.top .sp').after(s); }
 }
 
 </script>
